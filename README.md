@@ -1,0 +1,70 @@
+# dijo-games
+
+The games half of a Christmas gift for Kojo: a private, self-hosted party-game night.
+The TV opens a Netflix-style games launcher, someone picks a game, and friends join from
+their phones with a QR code or room code.
+
+Hard deadline: **December 25, 2026.**
+
+> Status: **docs only.** No code until the architecture is decided. See
+> [`docs/decisions.md`](docs/decisions.md) for what is settled and what is open.
+
+## Scope
+
+**In scope (this repo)**
+- Self-hosting [Doot](https://github.com/virgilvox/doot-games) (MIT), the party-game web app.
+- My own [CLASP](https://github.com/lumencanvas/clasp) relay for live game state. No
+  public relay.
+- A Netflix-style launcher in front of Doot: categories, tags, Surprise Us!, game cards
+  (description, player count, one-click host). Library = Doot's built-in games plus my
+  custom games, with mine featured first.
+- An access gate. Only joining a game is public. The launcher, hosting, the builder and
+  Doot's own pages need a secret.
+- Deployment to one small VM, updated remotely. I push, and the TV picks up changes
+  without anyone visiting.
+
+**Out of scope (here)**
+- The TV launcher app / home screen on Kojo's LG TV or a streaming box. That's a separate
+  track. Its contract with this repo is one stable URL (see below).
+- Offline play, retro or fast-input games, and distribution beyond Kojo.
+
+## Architecture (current)
+
+```
+ TV (host screen)            phones (players)
+   │  https                     │  https: QR -> /play/<CODE>
+   ▼                            ▼
+ ┌───────────────────── dijo.didi.build (Caddy, TLS) ─────────────────────┐
+ │ /games/*   launcher (ours)        gated                                │
+ │ /relay     CLASP relay (wss)      public: TV and phones connect here   │
+ │ /play/*    Doot join + lobby      public                               │
+ │ /api/rooms/*  Doot blobs          public (drawings/photos from phones) │
+ │ /_nuxt/*   Doot assets            public                               │
+ │ everything else (Doot host, editor, login, API)   gated                │
+ └────────────────────────────────────────────────────────────────────────┘
+        │                       │                     │
+   Doot (Nuxt, Node)      clasp-relay (Rust)      MinIO (S3 for big blobs)
+        │
+   SQLite file (accounts + custom games), backed up
+```
+
+- **Live game state never touches the Doot server.** The TV and phones talk to the relay
+  directly. Doot serves pages and stores saved games.
+- **One small VM** (about $6/mo, 1 GB). Measured: relay about 10 MB, Doot about 105 MB RAM
+  during a game.
+- **Doot runs at the root of the domain**, because it hard-codes its paths. Our own pieces
+  (the launcher, the relay) live under prefixes.
+
+## Contract with the TV track
+
+The TV app opens one stable URL on `dijo.didi.build` that carries the secret. The server
+turns it into a gate cookie and redirects into the launcher, so the secret can be changed
+server-side without touching the TV. (Gate design is still open.)
+
+## Docs
+
+- [`docs/decisions.md`](docs/decisions.md): decision log (settled and open).
+- [`docs/spikes/01-doot-architecture-and-own-relay.md`](docs/spikes/01-doot-architecture-and-own-relay.md):
+  Doot's routes, the relay, and a full game played on my own relay (passed).
+- Product requirements: "Game Night Stick: PRD v2" (Claude Doc). Partly stale; this repo's
+  decision log wins where they differ.

@@ -107,28 +107,43 @@ Evidence: spike 02 (curl matrix plus a full game through the gate).
 - **Why:** no merge burden, upstream fixes are a one-line pin bump, and our code stays in
   our repo.
 
+### D13. Launcher catalog: Doot's data plus our overlay file (2026-12-06, was P3)
+- **From Doot, at the pinned commit:** `id`, name, description, `minPlayers`, `maxPlayers`,
+  cover `/covers/<id>.jpg`, host link `/host/<id>`.
+- **From us, `catalog/games.yaml`:** category, tags, featured order, hidden, optional blurb
+  or player override. Custom games point at a saved Doot game (`/host/g/<savedId>`) and are
+  featured first.
+- **Sync guard (build/CI):** fail if a visible Doot game has no overlay entry, or an
+  overlay entry names an unknown id.
+- **Hidden:** `retro-arcade`, `pit-party` and the building-block types. That leaves 28
+  games, none hidden by choice.
+- **One shelf per game** (no game in two rows).
+- **Categories, chosen on the review page (2026-12-06):**
+
+| Category | Games |
+|---|---|
+| Laughs | quip-clash, mad-libs, backronym, open-mic, circuit-cypher, story-chain |
+| Trivia (to be split, see O9) | what-you-didnt-know, ballpark, type-the-answer, over-under, wager, survey, quiz-or-die, categories |
+| Bluff & deduce | fib-finder, faker, wavelength, spectrum |
+| Draw | sketch-spot, doodle-chain |
+| Read the room | split-room, hivemind, most-likely, would-you-rather, tier-list, truth-or-share |
+| Host-led | bingo, call-it |
+
+### D14. Player-count filter in the launcher (2026-12-06)
+Alongside the categories, the launcher can filter to games that fit the number of people
+playing.
+- **Data:** every game has `minPlayers` from Doot. Only `quiz-or-die` sets a maximum (10).
+  Doot has no hard room cap (built for 100+ phones; the host can set an optional soft cap).
+- **Rule:** with N players, show games where `minPlayers <= N <= maxPlayers` (no max means
+  no limit).
+- **Overlay may override** `minPlayers`, and may add a "best with" range, where Doot's
+  technical minimum isn't the fun minimum (for example a bluffing game that technically
+  starts at 3).
+- **UI detail is open (O10).**
+
 ## Proposed (awaiting approval)
 
-### P3. Launcher catalog: Doot's data plus our overlay file (answers O3)
-- **From Doot, at the pinned commit:** `id`, name, description, `minPlayers` (all 30
-  playable games), `maxPlayers` (only 3 set it), cover `/covers/<id>.jpg` (all 30 have
-  one), host link `/host/<id>`.
-- **From us, `catalog/games.yaml` in this repo:** category, tags, featured order, hidden,
-  optional blurb or player override. Custom games are entries pointing at a saved Doot
-  game (`/host/g/<savedId>`), featured first.
-- **Sync guard (build/CI check):** fail if a visible Doot game has no overlay entry, or an
-  overlay entry names an unknown id. Upgrading Doot can't silently add or drop cards.
-- **Hidden by default:** `retro-arcade`, `pit-party` (fast-input, out of scope) and the
-  building-block types (`guess`, `rate`, …), which leaves the **28** games from the PRD.
-- **Draft categories** (my suggestion, your call):
-  - **Laughs:** quip-clash, mad-libs, backronym, open-mic, circuit-cypher, story-chain
-  - **Trivia:** what-you-didnt-know, ballpark, type-the-answer, over-under, wager, survey,
-    quiz-or-die, categories
-  - **Bluff and deduce:** fib-finder, faker, wavelength
-  - **Draw:** sketch-spot, doodle-chain
-  - **Read the room:** split-room, hivemind, most-likely, would-you-rather, spectrum,
-    tier-list, truth-or-share
-  - **Host-led:** bingo, call-it
+_None right now._
 
 ## Open
 
@@ -136,9 +151,11 @@ Evidence: spike 02 (curl matrix plus a full game through the gate).
 |---|---|---|
 | O1 | ~~Gate design~~ | **Closed by D11.** |
 | O2 | ~~Fork Doot, or wrap it untouched?~~ | **Closed by D12 (wrap).** |
-| O3 | Where do launcher categories and tags come from, and how do they stay in sync? | **Proposed: P3.** Category assignment under review with a visual page of all 28 games. |
+| O3 | ~~Where do launcher categories and tags come from?~~ | **Closed by D13.** |
 | O4 | How many custom games make v1 feel finished? | |
 | O5 | ~~Is Foreman on the critical path?~~ | **Closed by D10:** no. The games don't run on the Foreman cluster. |
 | O6 | Remote deploy (PRD spike 2) | Routing, gate and `/relay` already proven locally (spike 02). Still to do: e2-micro plus Cloudflare, TLS, `wss://` through the proxy, phones on cellular, R2 blobs. Blocked on the GCP account. |
-| O7 | PRD v3 | Fold in D1 to D10 and retire the stick requirements. |
+| O7 | PRD v3 | A "v3 update" table was added to the top of the PRD doc on 2026-12-06 (covers D1 to D12; gate, wrap and catalog marked proposed there). Refresh it for D11 to D14. |
 | O8 | TLS between Cloudflare and the VM | Cloudflare origin certificate versus Caddy ACME, with "Full (strict)" mode. Decide during O6. |
+| O9 | Split Trivia in two: knowledge quiz versus guess and bet | Proposed: **Quiz** = what-you-didnt-know, type-the-answer, survey, quiz-or-die, categories. **Guess & bet** = ballpark, over-under, wager. |
+| O10 | Player filter UI | Proposed: a row of remote-friendly chips: Any · 2 · 3 · 4 · 5–8 · 9+. |

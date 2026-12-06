@@ -6,8 +6,8 @@ their phones with a QR code or room code.
 
 Hard deadline: **December 25, 2026.**
 
-> Status: **docs only.** No code until the architecture is decided. See
-> [`docs/decisions.md`](docs/decisions.md) for what is settled and what is open.
+> Status: **architecture decided, build plan ready** (2026-12-06). See
+> [`docs/decisions.md`](docs/decisions.md) and [`docs/build-plan.md`](docs/build-plan.md).
 
 ## Scope
 
@@ -72,6 +72,9 @@ it's revoked. (Proposal P1, proven locally in spike 02.)
 ## Docs
 
 - [`docs/decisions.md`](docs/decisions.md): decision log (settled and open).
+- [`docs/build-plan.md`](docs/build-plan.md): v0 build plan; each task is a ready-to-paste
+  agent prompt.
+- [`CLAUDE.md`](CLAUDE.md): rules for coding agents in this repo.
 - [`docs/spikes/01-doot-architecture-and-own-relay.md`](docs/spikes/01-doot-architecture-and-own-relay.md):
   Doot's routes, the relay, and a full game played on my own relay (passed).
 - [`docs/spikes/02-gate-and-relay-path.md`](docs/spikes/02-gate-and-relay-path.md):

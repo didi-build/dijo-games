@@ -1,0 +1,28 @@
+# LOCAL ONLY: build overrides for a machine behind a TLS-intercepting HTTPS proxy
+# (sandboxed agent sessions). Use via deploy/local/build-behind-proxy.sh, which
+# first builds the *-ca base images. CI and production never load this file.
+x-proxy-args: &proxy-args
+  HTTPS_PROXY: ${HTTPS_PROXY:-}
+  https_proxy: ${HTTPS_PROXY:-}
+  NO_PROXY: ${NO_PROXY:-}
+  no_proxy: ${NO_PROXY:-}
+
+services:
+  doot:
+    build:
+      network: host
+      args:
+        <<: *proxy-args
+        NODE_IMAGE: dijo-local/node-ca
+      # Alpine's package CDN is blocked here: take su-exec from a local image.
+      additional_contexts:
+        su-exec: docker-image://dijo-local/su-exec
+  relay:
+    build:
+      network: host
+      args:
+        <<: *proxy-args
+        RUST_IMAGE: dijo-local/rust-ca
+  caddy:
+    build:
+      network: host

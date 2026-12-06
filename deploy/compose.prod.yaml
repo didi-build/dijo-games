@@ -48,3 +48,12 @@ services:
       - "443:443"
     volumes:
       - ${DIJO_TLS_DIR:-/opt/dijo/tls}:/etc/caddy/tls:ro
+
+  # Ops one-offs (compose.yaml, profile ops): the live Doot image from GHCR, capped logs.
+  backup:
+    image: ${DIJO_IMAGES:-ghcr.io/didi-build/dijo-games}/doot:${DIJO_TAG:?set DIJO_TAG (backup-db.sh does)}
+    logging: *logging
+
+  restore:
+    image: ${DIJO_IMAGES:-ghcr.io/didi-build/dijo-games}/doot:${DIJO_TAG:?set DIJO_TAG (restore-db.sh does)}
+    logging: *logging

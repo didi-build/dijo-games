@@ -154,7 +154,20 @@ playing.
 
 ## Proposed (awaiting approval)
 
-_None right now._
+### D16. Backups: our nightly job to a private R2 bucket; Doot's built-in backup off (proposed 2026-12-06, T7)
+- **What:** `backup-db.sh` (systemd timer, ~04:00) runs `deploy/ops/backup.mjs` in a one-off
+  container of the live Doot image: `VACUUM INTO` through Doot's own libSQL (upstream's
+  proven method), `integrity_check`, gzip, upload to `backups/doot-<UTC stamp>.sqlite.gz` in
+  a **separate private bucket** with its own bucket-scoped R2 token (`BACKUP_*`), read-back
+  check, keep the newest 14. Doot runs with `DOOT_BACKUP_DISABLED=1`.
+- **Why:** Doot's built-in backup (hourly, same plugin) writes to Doot's `SPACES_BUCKET`,
+  which serves editor images publicly, under timestamped (guessable) keys, and has no
+  retention (upstream's own docs report 3,341 piled-up snapshots). R2 has no per-object
+  ACL, so a backup with accounts and password hashes must not share a public bucket.
+  A dedicated token also means Doot's key can't delete backups.
+- **Rejected:** Litestream (libSQL WAL, see upstream docs); raw file copies of the live DB;
+  an extra backup image (the Doot image already has Node and libSQL); a bucket lifecycle
+  rule alone (fine as a second net, but no integrity check or "newest N" guarantee).
 
 ## Open
 

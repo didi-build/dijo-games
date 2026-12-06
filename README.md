@@ -38,7 +38,9 @@ Hard deadline: **December 25, 2026.**
  └────────────────────────────────────────────────────────────────────────┘
                                │
  ┌──────────── dijo.didi.build (Caddy on GCP e2-micro, free) ─────────────┐
+ │ /enter/<key>  TV entry: sets gate cookie -> /games/                    │
  │ /games/*   launcher (ours)        gated                                │
+ │ /join      join box (ours)        public: for players who type the URL │
  │ /relay     CLASP relay (wss)      public: TV and phones connect here   │
  │ /play/*    Doot join + lobby      public                               │
  │ /api/rooms/*  Doot blobs          public (drawings/photos from phones) │
@@ -62,14 +64,18 @@ Hard deadline: **December 25, 2026.**
 
 ## Contract with the TV track
 
-The TV app opens one stable URL on `dijo.didi.build` that carries the secret. The server
-turns it into a gate cookie and redirects into the launcher, so the secret can be changed
-server-side without touching the TV. (Gate design is still open.)
+The TV app opens one stable URL, `https://dijo.didi.build/enter/<device key>`, on every
+launch. The server swaps it for a gate cookie and redirects into the launcher. The cookie
+token can be rotated server-side without touching the TV; the device key changes only if
+it's revoked. (Proposal P1, proven locally in spike 02.)
 
 ## Docs
 
 - [`docs/decisions.md`](docs/decisions.md): decision log (settled and open).
 - [`docs/spikes/01-doot-architecture-and-own-relay.md`](docs/spikes/01-doot-architecture-and-own-relay.md):
   Doot's routes, the relay, and a full game played on my own relay (passed).
+- [`docs/spikes/02-gate-and-relay-path.md`](docs/spikes/02-gate-and-relay-path.md):
+  the access gate and `/relay` behind Caddy, a full game through the gate, and
+  CPU/RAM/traffic measurements (passed).
 - Product requirements: "Game Night Stick: PRD v2" (Claude Doc). Partly stale; this repo's
   decision log wins where they differ.

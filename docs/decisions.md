@@ -32,9 +32,10 @@ Doot, relay and Caddy on one 1 GB VM. Measured RAM: relay about 10 MB, Doot abou
 - `/games` is our launcher.
 - `/api` is Doot's. Any launcher API lives under `/games/api`.
 
-### D6. Players land straight in the game lobby (2026-12-05)
-The QR code opens `/play/<CODE>` (Doot already does this). The TV's "Join at <domain> and
-enter the code" text gets changed so nobody is sent to the gated home page.
+### D6. Players land straight in the game lobby (2026-12-05, updated 2026-12-06)
+The QR code opens `/play/<CODE>` (Doot already does this). **No Doot edit is needed for
+the typed path:** "Join at dijo.didi.build and enter the code" sends players to `/`, which
+the gate redirects to our public `/join` box when there's no cookie (spike 02).
 
 ### D7. Object storage: Cloudflare R2 (2026-12-06, replaces "MinIO on the VM")
 Needed only for relay values over about 58 KB (drawing/photo galleries, big results) and
@@ -71,15 +72,73 @@ allows.
   traffic allowance). Free tiers change.
 - **Consequence:** Foreman isn't on the critical path (closes O5).
 
+## Proposed (awaiting approval)
+
+### P1. Gate: device-key link to a gate cookie, enforced in Caddy (answers O1)
+Evidence: spike 02 (curl matrix plus a full game through the gate).
+- **Entry:** the TV app opens `https://dijo.didi.build/enter/<device key>`. Caddy sets
+  `dijo_gate=<gate token>` (HttpOnly, Secure, SameSite=Lax, 1 year) and redirects to
+  `/games/`.
+- **Two secrets, so rotation needs no TV visit:**
+  - The **gate token** (cookie) can be rotated server-side at any time. The TV opens its
+    `/enter` link on every launch, so it picks up the new cookie by itself.
+  - **Device keys** are long-lived, one per device (TV, my phone, my laptop), so one can be
+    revoked without touching the others. Changing the TV's key is a TV-app config change
+    (TV track).
+- **Public allow-list:** `/play/*`, `/api/rooms/*`, `/_nuxt/*`, `/covers/*`, `/audio/*`,
+  `/favicon.svg`, health endpoints, `/relay`, `/join`.
+- **No cookie:**
+  - pages redirect to `/join`;
+  - other `/api/*` returns 403;
+  - `/api/auth/get-session` gets `null` from Caddy (Doot asks on every page).
+- **With the cookie:** Doot's `/` and `/explore` redirect to the launcher. Everything else
+  passes through to Doot.
+- **Secrets live in VM env vars**, never in this repo.
+- **Why Caddy and not a Cloudflare Worker:** one place to test, and it runs the same
+  locally and in production. Cloudflare stays a dumb proxy and cache.
+
+### P2. Wrap Doot, don't fork it (answers O2)
+- Build Doot **from upstream at a pinned commit** with its own Dockerfile, configured only
+  by env vars (`NUXT_PUBLIC_RELAY_URL`, `SPACES_*` → R2, `DATABASE_URL`, `SESSION_PASSWORD`,
+  `PUBLIC_BASE_URL`).
+- All UX adjustments go in Caddy (redirects) and our launcher. Spike 02 showed that every
+  change needed so far (join text, "Home", "Pick another game", hiding Explore/Create)
+  works without touching Doot.
+- **Escape hatch:** if something truly needs Doot code, keep it as a small `patches/*.patch`
+  applied at build time on top of the pinned commit. No long-lived fork branch.
+- **Why:** no merge burden, upstream fixes are a one-line pin bump, and our code stays in
+  our repo.
+
+### P3. Launcher catalog: Doot's data plus our overlay file (answers O3)
+- **From Doot, at the pinned commit:** `id`, name, description, `minPlayers` (all 30
+  playable games), `maxPlayers` (only 3 set it), cover `/covers/<id>.jpg` (all 30 have
+  one), host link `/host/<id>`.
+- **From us, `catalog/games.yaml` in this repo:** category, tags, featured order, hidden,
+  optional blurb or player override. Custom games are entries pointing at a saved Doot
+  game (`/host/g/<savedId>`), featured first.
+- **Sync guard (build/CI check):** fail if a visible Doot game has no overlay entry, or an
+  overlay entry names an unknown id. Upgrading Doot can't silently add or drop cards.
+- **Hidden by default:** `retro-arcade`, `pit-party` (fast-input, out of scope) and the
+  building-block types (`guess`, `rate`, …), which leaves the **28** games from the PRD.
+- **Draft categories** (my suggestion, your call):
+  - **Laughs:** quip-clash, mad-libs, backronym, open-mic, circuit-cypher, story-chain
+  - **Trivia:** what-you-didnt-know, ballpark, type-the-answer, over-under, wager, survey,
+    quiz-or-die, categories
+  - **Bluff and deduce:** fib-finder, faker, wavelength
+  - **Draw:** sketch-spot, doodle-chain
+  - **Read the room:** split-room, hivemind, most-likely, would-you-rather, spectrum,
+    tier-list, truth-or-share
+  - **Host-led:** bingo, call-it
+
 ## Open
 
 | # | Question | Notes |
 |---|---|---|
-| O1 | Gate design | Allow-list: public = `/play/*`, `/api/rooms/*`, `/_nuxt/*`, static files, health, `/relay`. Secret URL to cookie to redirect. Changing the secret must not require a TV visit. |
-| O2 | Fork Doot, or wrap it untouched? | D6 (join text) already needs a Doot edit. Forking costs upstream merges. |
-| O3 | Where do launcher categories and tags come from, and how do they stay in sync? | Doot has a server-safe `catalog.ts` with the built-in game list. |
+| O1 | Gate design | **Proposed: P1.** |
+| O2 | Fork Doot, or wrap it untouched? | **Proposed: P2 (wrap).** |
+| O3 | Where do launcher categories and tags come from, and how do they stay in sync? | **Proposed: P3.** Categories still need your pick. |
 | O4 | How many custom games make v1 feel finished? | |
 | O5 | ~~Is Foreman on the critical path?~~ | **Closed by D10:** no. The games don't run on the Foreman cluster. |
-| O6 | Remote deploy (PRD spike 2) | e2-micro plus Caddy behind Cloudflare, `wss://` through the proxy, phones on cellular, R2 blobs. Not yet run. |
+| O6 | Remote deploy (PRD spike 2) | Routing, gate and `/relay` already proven locally (spike 02). Still to do: e2-micro plus Cloudflare, TLS, `wss://` through the proxy, phones on cellular, R2 blobs. Blocked on the GCP account. |
 | O7 | PRD v3 | Fold in D1 to D10 and retire the stick requirements. |
 | O8 | TLS between Cloudflare and the VM | Cloudflare origin certificate versus Caddy ACME, with "Full (strict)" mode. Decide during O6. |

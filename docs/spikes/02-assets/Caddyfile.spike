@@ -1,0 +1,74 @@
+# SPIKE 02 (throwaway): access gate + relay path, plain HTTP on :8080.
+# Production adds TLS/Cloudflare; the routing logic is what is being tested.
+# Secrets come from env: DIJO_DEVICE_KEY (in the TV app's URL), DIJO_GATE_TOKEN (cookie).
+{
+	auto_https off
+	admin off
+}
+
+:8080 {
+	# Live game state: TV and phones connect here. Public. Prefix stripped -> relay sees "/".
+	handle_path /relay* {
+		reverse_proxy 127.0.0.1:7330
+	}
+
+	# Entry: the TV app (and my bookmark) opens /enter/<device key>.
+	# Swaps the long-lived device key for a rotatable gate cookie, then opens the launcher.
+	@enter path /enter/{$DIJO_DEVICE_KEY}
+	handle @enter {
+		header Set-Cookie "dijo_gate={$DIJO_GATE_TOKEN}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax"
+		redir * /games/ 302
+	}
+
+	# Public allow-list: joining and playing, plus the assets those pages need.
+	@public path /play/* /api/rooms/* /_nuxt/* /covers/* /audio/* /favicon.svg /api/health /api/ready /api/client-errors
+	handle @public {
+		reverse_proxy 127.0.0.1:3000
+	}
+
+	# Our public join box (players who type the domain instead of scanning the QR).
+	handle /join {
+		header Content-Type "text/html; charset=utf-8"
+		respond `<!doctype html><title>Join</title><form onsubmit="location='/play/'+this.c.value.trim().toUpperCase();return false"><input name="c" maxlength="4" placeholder="CODE"><button>Join</button></form>` 200
+	}
+
+	@authed header_regexp gate Cookie (^|;\s*)dijo_gate={$DIJO_GATE_TOKEN}(;|$)
+
+	# Inside the gate: Doot's home and Explore links lead back to our launcher.
+	@authedHome {
+		path / /explore
+		header_regexp gate2 Cookie (^|;\s*)dijo_gate={$DIJO_GATE_TOKEN}(;|$)
+	}
+	handle @authedHome {
+		redir * /games/ 302
+	}
+
+	@authedLauncher {
+		path /games /games/*
+		header_regexp gate3 Cookie (^|;\s*)dijo_gate={$DIJO_GATE_TOKEN}(;|$)
+	}
+	handle @authedLauncher {
+		header Content-Type "text/html; charset=utf-8"
+		respond `<!doctype html><title>Launcher</title><h1>launcher placeholder</h1><a href="/host/votebox">Host VoteBox</a>` 200
+	}
+
+	# Everything else of Doot (host, editor, login, API) needs the cookie.
+	handle @authed {
+		reverse_proxy 127.0.0.1:3000
+	}
+
+	# No cookie: Doot's layout asks "who am I?" on every page (also /play). Answer
+	# "nobody" here instead of exposing the auth API or logging a 403 on phones.
+	handle /api/auth/get-session {
+		header Content-Type "application/json"
+		respond "null" 200
+	}
+
+	# No cookie: APIs get 403, pages go to the public join box.
+	handle /api/* {
+		respond "Forbidden" 403
+	}
+	handle {
+		redir * /join 302
+	}
+}

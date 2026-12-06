@@ -1,0 +1,493 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-06T00:00:00.000Z",
+  "doot": {
+    "commit": "120cc83c7f3b915036b4b38210b4c4e2baa7fcd2"
+  },
+  "shelves": [
+    {
+      "id": "laughs",
+      "name": "Laughs"
+    },
+    {
+      "id": "quiz",
+      "name": "Quiz"
+    },
+    {
+      "id": "guess-and-bet",
+      "name": "Guess & bet"
+    },
+    {
+      "id": "bluff-and-deduce",
+      "name": "Bluff & deduce"
+    },
+    {
+      "id": "draw",
+      "name": "Draw"
+    },
+    {
+      "id": "read-the-room",
+      "name": "Read the room"
+    },
+    {
+      "id": "host-led",
+      "name": "Host-led"
+    }
+  ],
+  "games": [
+    {
+      "id": "quip-clash",
+      "kind": "doot",
+      "name": "Quip Clash",
+      "blurb": "Answer a prompt, then vote for the funniest answer. The room writes the jokes.",
+      "shelf": "laughs",
+      "tags": [],
+      "featured": 1,
+      "players": {
+        "min": 3,
+        "max": null,
+        "bestWith": [
+          4,
+          10
+        ]
+      },
+      "cover": "/covers/quip-clash.jpg",
+      "host": "/host/quip-clash"
+    },
+    {
+      "id": "mad-libs",
+      "kind": "doot",
+      "name": "Mad Libs",
+      "blurb": "Fill in a story's blanks, then vote for the funniest tale. Nobody sees the sentence until the reveal.",
+      "shelf": "laughs",
+      "tags": [],
+      "featured": null,
+      "players": {
+        "min": 3,
+        "max": null,
+        "bestWith": null
+      },
+      "cover": "/covers/mad-libs.jpg",
+      "host": "/host/mad-libs"
+    },
+    {
+      "id": "backronym",
+      "kind": "doot",
+      "name": "Backronym",
+      "blurb": "The screen shows famous initials; invent what they REALLY stand for, then vote the best.",
+      "shelf": "laughs",
+      "tags": [],
+      "featured": null,
+      "players": {
+        "min": 3,
+        "max": null,
+        "bestWith": null
+      },
+      "cover": "/covers/backronym.jpg",
+      "host": "/host/backronym"
+    },
+    {
+      "id": "open-mic",
+      "kind": "doot",
+      "name": "Open Mic",
+      "blurb": "Write a one-liner, let the robots deliver it deadpan, then vote for the funniest bit.",
+      "shelf": "laughs",
+      "tags": [],
+      "featured": null,
+      "players": {
+        "min": 3,
+        "max": null,
+        "bestWith": null
+      },
+      "cover": "/covers/open-mic.jpg",
+      "host": "/host/open-mic"
+    },
+    {
+      "id": "circuit-cypher",
+      "kind": "doot",
+      "name": "Circuit Cypher",
+      "blurb": "A robot rap battle: write rhyming bars, then the robots face off head to head and the crowd votes.",
+      "shelf": "laughs",
+      "tags": [],
+      "featured": null,
+      "players": {
+        "min": 3,
+        "max": null,
+        "bestWith": null
+      },
+      "cover": "/covers/circuit-cypher.jpg",
+      "host": "/host/circuit-cypher"
+    },
+    {
+      "id": "story-chain",
+      "kind": "doot",
+      "name": "Story Chain",
+      "blurb": "Pass-it-on storytelling: write a line, send it on, and watch each tale drift somewhere absurd.",
+      "shelf": "laughs",
+      "tags": [],
+      "featured": null,
+      "players": {
+        "min": 3,
+        "max": null,
+        "bestWith": null
+      },
+      "cover": "/covers/story-chain.jpg",
+      "host": "/host/story-chain"
+    },
+    {
+      "id": "what-you-didnt-know",
+      "kind": "doot",
+      "name": "What, You Didn't Know That?",
+      "blurb": "A trivia gameshow: rising stakes, hidden answers, first to buzz in wins.",
+      "shelf": "quiz",
+      "tags": [],
+      "featured": null,
+      "players": {
+        "min": 1,
+        "max": null,
+        "bestWith": null
+      },
+      "cover": "/covers/what-you-didnt-know.jpg",
+      "host": "/host/what-you-didnt-know"
+    },
+    {
+      "id": "type-the-answer",
+      "kind": "doot",
+      "name": "Type the Answer",
+      "blurb": "Free-text trivia: type the answer on your phone. Spelling and accents are forgiven.",
+      "shelf": "quiz",
+      "tags": [],
+      "featured": null,
+      "players": {
+        "min": 1,
+        "max": null,
+        "bestWith": null
+      },
+      "cover": "/covers/type-the-answer.jpg",
+      "host": "/host/type-the-answer"
+    },
+    {
+      "id": "survey",
+      "kind": "doot",
+      "name": "Survey",
+      "blurb": "Family-feud style: we surveyed the board; name the top answers to score.",
+      "shelf": "quiz",
+      "tags": [],
+      "featured": null,
+      "players": {
+        "min": 1,
+        "max": null,
+        "bestWith": null
+      },
+      "cover": "/covers/survey.jpg",
+      "host": "/host/survey"
+    },
+    {
+      "id": "quiz-or-die",
+      "kind": "doot",
+      "name": "Quiz or Die",
+      "blurb": "A deadly quiz show. Answer right and walk free; answer wrong and meet the host in the Cellar. The last one out the door survives.",
+      "shelf": "quiz",
+      "tags": [],
+      "featured": null,
+      "players": {
+        "min": 2,
+        "max": 10,
+        "bestWith": null
+      },
+      "cover": "/covers/quiz-or-die.jpg",
+      "host": "/host/quiz-or-die"
+    },
+    {
+      "id": "categories",
+      "kind": "doot",
+      "name": "Categories",
+      "blurb": "Scattergories: a letter, a few categories, race to fill them in. Unique answers score.",
+      "shelf": "quiz",
+      "tags": [],
+      "featured": null,
+      "players": {
+        "min": 2,
+        "max": null,
+        "bestWith": null
+      },
+      "cover": "/covers/categories.jpg",
+      "host": "/host/categories"
+    },
+    {
+      "id": "ballpark",
+      "kind": "doot",
+      "name": "Ballpark",
+      "blurb": "Numeric trivia where the closest guess wins. Get in the ballpark; no need to be exact.",
+      "shelf": "guess-and-bet",
+      "tags": [],
+      "featured": null,
+      "players": {
+        "min": 1,
+        "max": null,
+        "bestWith": null
+      },
+      "cover": "/covers/ballpark.jpg",
+      "host": "/host/ballpark"
+    },
+    {
+      "id": "over-under",
+      "kind": "doot",
+      "name": "Over / Under",
+      "blurb": "Estimation trivia: is the real figure over or under the line? Closest call climbs the board.",
+      "shelf": "guess-and-bet",
+      "tags": [],
+      "featured": null,
+      "players": {
+        "min": 1,
+        "max": null,
+        "bestWith": null
+      },
+      "cover": "/covers/over-under.jpg",
+      "host": "/host/over-under"
+    },
+    {
+      "id": "wager",
+      "kind": "doot",
+      "name": "Wager",
+      "blurb": "High-stakes trivia: bet on your answer. Right adds your bet, wrong takes it. Richest wins.",
+      "shelf": "guess-and-bet",
+      "tags": [],
+      "featured": null,
+      "players": {
+        "min": 1,
+        "max": null,
+        "bestWith": null
+      },
+      "cover": "/covers/wager.jpg",
+      "host": "/host/wager"
+    },
+    {
+      "id": "fib-finder",
+      "kind": "doot",
+      "name": "Fib Finder",
+      "blurb": "Invent a believable lie to a trivia question, then spot the one true answer. Fool the room and find the truth.",
+      "shelf": "bluff-and-deduce",
+      "tags": [],
+      "featured": null,
+      "players": {
+        "min": 3,
+        "max": null,
+        "bestWith": null
+      },
+      "cover": "/covers/fib-finder.jpg",
+      "host": "/host/fib-finder"
+    },
+    {
+      "id": "faker",
+      "kind": "doot",
+      "name": "Faker",
+      "blurb": "Everyone gets a secret word except one faker. Give a clue, then sniff out who is bluffing.",
+      "shelf": "bluff-and-deduce",
+      "tags": [],
+      "featured": 2,
+      "players": {
+        "min": 3,
+        "max": null,
+        "bestWith": [
+          4,
+          8
+        ]
+      },
+      "cover": "/covers/faker.jpg",
+      "host": "/host/faker"
+    },
+    {
+      "id": "wavelength",
+      "kind": "doot",
+      "name": "Wavelength",
+      "blurb": "One player sees a secret point on a spectrum and gives a clue. The room guesses where it lands.",
+      "shelf": "bluff-and-deduce",
+      "tags": [],
+      "featured": 4,
+      "players": {
+        "min": 3,
+        "max": null,
+        "bestWith": null
+      },
+      "cover": "/covers/wavelength.jpg",
+      "host": "/host/wavelength"
+    },
+    {
+      "id": "sketch-spot",
+      "kind": "doot",
+      "name": "Sketch & Spot",
+      "blurb": "Sketch the prompt on your phone, then vote for the best drawing. The room makes the art.",
+      "shelf": "draw",
+      "tags": [],
+      "featured": 3,
+      "players": {
+        "min": 3,
+        "max": null,
+        "bestWith": null
+      },
+      "cover": "/covers/sketch-spot.jpg",
+      "host": "/host/sketch-spot"
+    },
+    {
+      "id": "doodle-chain",
+      "kind": "doot",
+      "name": "Doodle Chain",
+      "blurb": "Draw-and-describe telephone: write a prompt, draw what you got, guess the drawing, and watch each chain go sideways.",
+      "shelf": "draw",
+      "tags": [],
+      "featured": null,
+      "players": {
+        "min": 3,
+        "max": null,
+        "bestWith": null
+      },
+      "cover": "/covers/doodle-chain.jpg",
+      "host": "/host/doodle-chain"
+    },
+    {
+      "id": "split-room",
+      "kind": "doot",
+      "name": "Split the Room",
+      "blurb": "Complete a \"would you...?\" dilemma, then the room votes yes or no. Score by dividing the room as close to 50/50 as you can.",
+      "shelf": "read-the-room",
+      "tags": [],
+      "featured": null,
+      "players": {
+        "min": 3,
+        "max": null,
+        "bestWith": null
+      },
+      "cover": "/covers/split-room.jpg",
+      "host": "/host/split-room"
+    },
+    {
+      "id": "hivemind",
+      "kind": "doot",
+      "name": "Hivemind",
+      "blurb": "Answer the prompt the same way as everyone else. Reading the room is the whole game.",
+      "shelf": "read-the-room",
+      "tags": [],
+      "featured": null,
+      "players": {
+        "min": 2,
+        "max": null,
+        "bestWith": null
+      },
+      "cover": "/covers/hivemind.jpg",
+      "host": "/host/hivemind"
+    },
+    {
+      "id": "most-likely",
+      "kind": "doot",
+      "name": "Most Likely To",
+      "blurb": "Vote a player for each 'most likely to...' prompt; the room's pick is revealed.",
+      "shelf": "read-the-room",
+      "tags": [],
+      "featured": null,
+      "players": {
+        "min": 3,
+        "max": null,
+        "bestWith": null
+      },
+      "cover": "/covers/most-likely.jpg",
+      "host": "/host/most-likely"
+    },
+    {
+      "id": "would-you-rather",
+      "kind": "doot",
+      "name": "Would You Rather",
+      "blurb": "Forced-choice dilemmas: the room picks a side and you see how it split.",
+      "shelf": "read-the-room",
+      "tags": [],
+      "featured": null,
+      "players": {
+        "min": 2,
+        "max": null,
+        "bestWith": null
+      },
+      "cover": "/covers/would-you-rather.jpg",
+      "host": "/host/would-you-rather"
+    },
+    {
+      "id": "spectrum",
+      "kind": "doot",
+      "name": "Spectrum",
+      "blurb": "Slide the dial to place each hot take. Land near the room and you score.",
+      "shelf": "read-the-room",
+      "tags": [],
+      "featured": null,
+      "players": {
+        "min": 2,
+        "max": null,
+        "bestWith": null
+      },
+      "cover": "/covers/spectrum.jpg",
+      "host": "/host/spectrum"
+    },
+    {
+      "id": "tier-list",
+      "kind": "doot",
+      "name": "Tier List",
+      "blurb": "Build the S-to-D board together. The room decides where each one lands.",
+      "shelf": "read-the-room",
+      "tags": [],
+      "featured": null,
+      "players": {
+        "min": 2,
+        "max": null,
+        "bestWith": null
+      },
+      "cover": "/covers/tier-list.jpg",
+      "host": "/host/tier-list"
+    },
+    {
+      "id": "truth-or-share",
+      "kind": "doot",
+      "name": "Truth or Share",
+      "blurb": "Put someone in the spotlight with a prompt, answer or pass, and the room reacts. Pick well and you score too.",
+      "shelf": "read-the-room",
+      "tags": [],
+      "featured": null,
+      "players": {
+        "min": 3,
+        "max": null,
+        "bestWith": null
+      },
+      "cover": "/covers/truth-or-share.jpg",
+      "host": "/host/truth-or-share"
+    },
+    {
+      "id": "bingo",
+      "kind": "doot",
+      "name": "Bingo",
+      "blurb": "Everyone gets a unique card. The host calls it; mark yours and race to a line. First bingo wins.",
+      "shelf": "host-led",
+      "tags": [],
+      "featured": null,
+      "players": {
+        "min": 2,
+        "max": null,
+        "bestWith": null
+      },
+      "cover": "/covers/bingo.jpg",
+      "host": "/host/bingo"
+    },
+    {
+      "id": "call-it",
+      "kind": "doot",
+      "name": "Call It",
+      "blurb": "Live predictions for a room with a screen on. The host calls it, you pick, and calling it right scores.",
+      "shelf": "host-led",
+      "tags": [],
+      "featured": null,
+      "players": {
+        "min": 2,
+        "max": null,
+        "bestWith": null
+      },
+      "cover": "/covers/call-it.jpg",
+      "host": "/host/call-it"
+    }
+  ]
+}

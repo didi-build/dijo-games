@@ -146,15 +146,15 @@ playing.
   starts at 3).
 - **UI (was O10):** a row of chips that works with a TV remote: Any · 2 · 3 · 4 · 5–8 · 9+.
 
-## Proposed (awaiting approval)
-
-### P4. Launcher stack: Vite + Vue 3 + TypeScript, static build (would become D15)
+### D15. Launcher stack: Vite + Vue 3 + TypeScript, static build (2026-12-06, was P4)
 - Built to static files that Caddy serves at `/games/` behind the gate.
 - **Why:** same stack as Doot, no server needed, and Vitest plus Playwright for logic and
   remote-navigation tests.
-- **Rejected:** a framework with a server (nothing needs one); vanilla TS (more
-  hand-rolled focus and state code).
-- See `docs/build-plan.md`.
+- **Rejected:** a framework with a server; vanilla TS.
+
+## Proposed (awaiting approval)
+
+_None right now._
 
 ## Open
 

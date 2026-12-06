@@ -34,9 +34,25 @@ Only T6 needs you.
 | Dec 17–21 | Playtests, fixes, v1 custom games if there's time |
 | Dec 22 | **Freeze**: only fixes after this |
 
-## Decision this plan needs
+## Parallel run of T1–T3: branches and file ownership
 
-**D15 (proposed): launcher stack is Vite + Vue 3 + TypeScript (strict), built to static
+Each task runs on its own branch from `main` and touches only the paths it owns. Shared
+groundwork is already on `main`: root `package.json`, `pnpm-workspace.yaml` (lists
+`catalog`, `launcher`), `.gitignore`, `.nvmrc`, `catalog/contract.ts`, and the launcher
+fixture.
+
+| Task | Branch | Owns (may create or edit) | Must not touch |
+|---|---|---|---|
+| T1 | `t1-deploy` | `deploy/**`, `scripts/smoke-*`, `.github/workflows/smoke.yml`, the README "Run locally" section | `catalog/**`, `launcher/**` |
+| T2 | `t2-catalog` | `catalog/**` (keep `contract.ts` compatible), `.github/workflows/catalog.yml` | `launcher/**`, `deploy/**` |
+| T3 | `t3-launcher` | `launcher/**`, `.github/workflows/launcher.yml` | `catalog/**` (import `catalog/contract.ts` read-only), `deploy/**` |
+
+Root `package.json` scripts: add only a delegating script for your own package, if
+anything. Conflicts there are resolved at merge.
+
+## Decision this plan needed (now D15, approved 2026-12-06)
+
+**D15: launcher stack is Vite + Vue 3 + TypeScript (strict), built to static
 files that Caddy serves at `/games/`.**
 - **Why:** it's the same stack as Doot (one mental model), it builds to plain static files,
   and it has a good test story (Vitest for logic, Playwright for keyboard/remote e2e).
@@ -80,8 +96,12 @@ files that Caddy serves at `/games/`.**
 >   160 MB RAM total, about 1.6 MB of static files per device, and tens of KB of relay
 >   traffic.
 >
-> **Environment caveat:** cloud agent sessions may have **no Docker daemon**. Anything that
-> needs Docker must also be verifiable in **GitHub Actions** (Docker is available there).
+> **Environment caveat:** in cloud agent sessions the Docker daemon is not started by
+> default (start it with `dockerd` in the background). Docker Hub may answer 429, so pull
+> base images via `mirror.gcr.io/library/<image>` (make the registry a build arg, defaulting
+> to Docker Hub). Builds that fetch from the network need the agent proxy: use
+> `--network host` and the CA bundle (`/root/.ccr/README.md`). Anything Docker-based must
+> also run in **GitHub Actions**.
 > Chromium for Playwright may be preinstalled at `/opt/pw-browsers/chromium`.
 >
 > **Ground rules:** small, readable modules; no Doot edits (use Caddy or the launcher); no
@@ -187,7 +207,7 @@ and survive Doot version bumps.
      room, Host-led.
    - Use exactly the D13 table.
    - A `hidden` list: `retro-arcade`, `pit-party` and the non-flagship building blocks.
-3. **Merge → `launcher/public/catalog.json`:** for each game, `id`, name, blurb or
+3. **Merge → `catalog/dist/catalog.json`** (shape: `catalog/contract.ts`, v1): for each game, `id`, name, blurb or
    description, shelf, tags, featured, players `{min, max|null, bestWith|null}`,
    `cover: "/covers/<id>.jpg"`, `host: "/host/<id>"`.
    - Shelves array in order. Typed with a TS type and a JSON Schema (or Zod).
@@ -227,8 +247,9 @@ and survive Doot version bumps.
 - **Out:** auth (Caddy does it), editing, custom-game creation.
 
 **Behaviour**
-- **Data:** load `catalog.json` (relative URL; base path `/games/`). Until T2 merges, use a
-  fixture with the same schema.
+- **Data:** load `catalog.json` (relative URL; base path `/games/`), typed by
+  `catalog/contract.ts` (see `docs/catalog-contract.md`). In development and tests, use
+  `launcher/src/fixtures/catalog.sample.json` and its `covers/`.
 - **Player chips** (D14): Any · 2 · 3 · 4 · 5–8 · 9+. They filter every shelf (empty
   shelves hide). For a range chip, show games that fit any count in the range.
 - **Surprise Us!:** picks a random game from the current filter and opens its detail.

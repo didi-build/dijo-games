@@ -20,8 +20,8 @@ Hard deadline: **December 25, 2026.**
   custom games, with mine featured first.
 - An access gate. Only joining a game is public. The launcher, hosting, the builder and
   Doot's own pages need a secret.
-- Deployment to one small VM, updated remotely. I push, and the TV picks up changes
-  without anyone visiting.
+- Deployment to one free Google Cloud VM behind Cloudflare, updated remotely. I push, and
+  the TV picks up changes without anyone visiting. Target cost: $0/month.
 
 **Out of scope (here)**
 - The TV launcher app / home screen on Kojo's LG TV or a streaming box. That's a separate
@@ -34,7 +34,10 @@ Hard deadline: **December 25, 2026.**
  TV (host screen)            phones (players)
    │  https                     │  https: QR -> /play/<CODE>
    ▼                            ▼
- ┌───────────────────── dijo.didi.build (Caddy, TLS) ─────────────────────┐
+ ┌──────── Cloudflare (DNS, proxy, CDN for /_nuxt/*), free ───────────────┐
+ └────────────────────────────────────────────────────────────────────────┘
+                               │
+ ┌──────────── dijo.didi.build (Caddy on GCP e2-micro, free) ─────────────┐
  │ /games/*   launcher (ours)        gated                                │
  │ /relay     CLASP relay (wss)      public: TV and phones connect here   │
  │ /play/*    Doot join + lobby      public                               │
@@ -42,16 +45,18 @@ Hard deadline: **December 25, 2026.**
  │ /_nuxt/*   Doot assets            public                               │
  │ everything else (Doot host, editor, login, API)   gated                │
  └────────────────────────────────────────────────────────────────────────┘
-        │                       │                     │
-   Doot (Nuxt, Node)      clasp-relay (Rust)      MinIO (S3 for big blobs)
+        │                       │
+   Doot (Nuxt, Node)      clasp-relay (Rust)
         │
-   SQLite file (accounts + custom games), backed up
+        ├── SQLite file on the VM (accounts + custom games), backed up
+        └── Cloudflare R2 (S3: big play blobs, image uploads)
 ```
 
 - **Live game state never touches the Doot server.** The TV and phones talk to the relay
   directly. Doot serves pages and stores saved games.
-- **One small VM** (about $6/mo, 1 GB). Measured: relay about 10 MB, Doot about 105 MB RAM
-  during a game.
+- **One free VM** (Google Cloud e2-micro, 1 GB). Measured: relay about 10 MB, Doot about
+  105 MB RAM during a game. Cloudflare caches static assets to stay inside the free
+  outbound-traffic limit. Target cost: $0/month.
 - **Doot runs at the root of the domain**, because it hard-codes its paths. Our own pieces
   (the launcher, the relay) live under prefixes.
 

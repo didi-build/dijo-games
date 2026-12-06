@@ -70,8 +70,10 @@ cp deploy/.env.example deploy/.env          # dummy values work locally; never c
 docker compose -f deploy/compose.yaml up -d --build --wait   # http://localhost:8080
 scripts/smoke-gate.sh                       # gate matrix (D11)
 pnpm install && node scripts/smoke-game.mjs # full VoteBox game through the gate
+node scripts/smoke-v0.mjs                   # v0 loop: launcher -> host -> phones -> back
 ```
-TV entry: `http://localhost:8080/enter/<DIJO_KEY_TV>`. Behind a TLS-intercepting proxy, build with `deploy/local/build-behind-proxy.sh`.
+TV entry: `http://localhost:8080/enter/<DIJO_KEY_TV>` (the launcher, built into the Caddy image).
+Behind a TLS-intercepting proxy, build with `deploy/local/build-behind-proxy.sh`. Screenshots land in `test-results/`.
 
 ## Contract with the TV track
 

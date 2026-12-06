@@ -1,13 +1,17 @@
 name: smoke
 
-# Builds the deploy bundle (Doot, relay, Caddy), starts it with a throwaway
-# .env, and runs the gate matrix plus one full game through the gate.
+# Builds the deploy bundle (Doot, relay, Caddy with the launcher baked in),
+# starts it with a throwaway .env, and runs the gate matrix, one full game
+# through the gate, and the whole v0 loop from the launcher (smoke-v0).
 on:
   push:
     branches: [main]
   pull_request:
     paths:
       - deploy/**
+      - catalog/**
+      - launcher/**
+      - .dockerignore
       - scripts/smoke-*
       - .github/workflows/smoke.yml
       - package.json
@@ -63,6 +67,9 @@ jobs:
       - name: Game smoke test
         run: node scripts/smoke-game.mjs http://localhost:8080
 
+      - name: v0 smoke test (launcher -> game -> back to the launcher)
+        run: node scripts/smoke-v0.mjs http://localhost:8080
+
       - name: Stack status and logs
         if: always()
         run: |
@@ -73,8 +80,10 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: smoke-game-screenshots
-          path: test-results/smoke-game/
+          name: smoke-screenshots
+          path: |
+            test-results/smoke-game/
+            test-results/smoke-v0/
           if-no-files-found: ignore
 
       - name: Stop the stack

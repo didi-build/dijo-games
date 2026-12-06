@@ -1,0 +1,50 @@
+name: launcher
+
+on:
+  push:
+    paths:
+      - 'launcher/**'
+      - 'catalog/contract.ts'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/launcher.yml'
+  pull_request:
+    paths:
+      - 'launcher/**'
+      - 'catalog/contract.ts'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/launcher.yml'
+
+jobs:
+  launcher:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: launcher
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4 # version comes from package.json "packageManager"
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - name: Check the build uses the /games/ base path
+        run: grep -q 'src="/games/assets/' dist/index.html
+      - name: Install Chromium for Playwright
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Playwright e2e (keyboard only, 1920x1080, fixture catalog)
+        run: pnpm e2e
+        env:
+          CI: 'true'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: launcher-screenshots
+          path: |
+            launcher/test-results/
+            launcher/playwright-report/
+          if-no-files-found: ignore

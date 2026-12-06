@@ -6,11 +6,14 @@ import TopBar from './components/TopBar.vue'
 import { useCatalog } from './composables/useCatalog'
 import { focusDefault, focusItem, useSpatialNav } from './composables/useSpatialNav'
 import type { Game } from './lib/catalog'
+import { loadChipId, saveChipId } from './lib/chipMemory'
 import { buildView, chipById } from './lib/filter'
 import { pickSurprise } from './lib/surprise'
 
 const { catalog, error, loading, load } = useCatalog()
-const chipId = ref('any')
+// Restored from this tab's session, so "Pick another game" comes back to the same filter.
+const chipId = ref(loadChipId())
+watch(chipId, (id) => saveChipId(id))
 const detail = shallowRef<Game | null>(null)
 const lastSurprise = ref<string | null>(null)
 const page = ref<HTMLElement | null>(null)

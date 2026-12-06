@@ -166,3 +166,17 @@ for (const size of [
     await page.screenshot({ path: `${shots}/detail-${size.name}.png` })
   })
 }
+
+test('remote: the chosen chip survives leaving the launcher and coming back', async ({ page }) => {
+  await ready(page)
+  await page.keyboard.press('ArrowUp')
+  for (let i = 0; i < 6 && (await focused(page)).chip !== '3'; i++) await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('[data-chip="3"]')).toHaveAttribute('aria-pressed', 'true')
+
+  // A full page load elsewhere and back, like Host -> Doot -> "Pick another game".
+  await page.goto('/host/stub')
+  await ready(page)
+  await expect(page.locator('[data-chip="3"]')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('[data-chip="any"]')).toHaveAttribute('aria-pressed', 'false')
+})

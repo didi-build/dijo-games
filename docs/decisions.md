@@ -72,9 +72,7 @@ allows.
   traffic allowance). Free tiers change.
 - **Consequence:** Foreman isn't on the critical path (closes O5).
 
-## Proposed (awaiting approval)
-
-### P1. Gate: device-key link to a gate cookie, enforced in Caddy (answers O1)
+### D11. Gate: device-key link to a gate cookie, enforced in Caddy (2026-12-06, was P1)
 Evidence: spike 02 (curl matrix plus a full game through the gate).
 - **Entry:** the TV app opens `https://dijo.didi.build/enter/<device key>`. Caddy sets
   `dijo_gate=<gate token>` (HttpOnly, Secure, SameSite=Lax, 1 year) and redirects to
@@ -97,7 +95,7 @@ Evidence: spike 02 (curl matrix plus a full game through the gate).
 - **Why Caddy and not a Cloudflare Worker:** one place to test, and it runs the same
   locally and in production. Cloudflare stays a dumb proxy and cache.
 
-### P2. Wrap Doot, don't fork it (answers O2)
+### D12. Wrap Doot, don't fork it (2026-12-06, was P2)
 - Build Doot **from upstream at a pinned commit** with its own Dockerfile, configured only
   by env vars (`NUXT_PUBLIC_RELAY_URL`, `SPACES_*` → R2, `DATABASE_URL`, `SESSION_PASSWORD`,
   `PUBLIC_BASE_URL`).
@@ -108,6 +106,8 @@ Evidence: spike 02 (curl matrix plus a full game through the gate).
   applied at build time on top of the pinned commit. No long-lived fork branch.
 - **Why:** no merge burden, upstream fixes are a one-line pin bump, and our code stays in
   our repo.
+
+## Proposed (awaiting approval)
 
 ### P3. Launcher catalog: Doot's data plus our overlay file (answers O3)
 - **From Doot, at the pinned commit:** `id`, name, description, `minPlayers` (all 30
@@ -134,9 +134,9 @@ Evidence: spike 02 (curl matrix plus a full game through the gate).
 
 | # | Question | Notes |
 |---|---|---|
-| O1 | Gate design | **Proposed: P1.** |
-| O2 | Fork Doot, or wrap it untouched? | **Proposed: P2 (wrap).** |
-| O3 | Where do launcher categories and tags come from, and how do they stay in sync? | **Proposed: P3.** Categories still need your pick. |
+| O1 | ~~Gate design~~ | **Closed by D11.** |
+| O2 | ~~Fork Doot, or wrap it untouched?~~ | **Closed by D12 (wrap).** |
+| O3 | Where do launcher categories and tags come from, and how do they stay in sync? | **Proposed: P3.** Category assignment under review with a visual page of all 28 games. |
 | O4 | How many custom games make v1 feel finished? | |
 | O5 | ~~Is Foreman on the critical path?~~ | **Closed by D10:** no. The games don't run on the Foreman cluster. |
 | O6 | Remote deploy (PRD spike 2) | Routing, gate and `/relay` already proven locally (spike 02). Still to do: e2-micro plus Cloudflare, TLS, `wss://` through the proxy, phones on cellular, R2 blobs. Blocked on the GCP account. |

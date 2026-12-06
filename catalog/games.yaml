@@ -1,0 +1,102 @@
+# The launcher catalog overlay (D13). Merged with Doot's data at the pinned commit
+# (catalog/doot-games.snapshot.json) into catalog/dist/catalog.json by `pnpm catalog:build`.
+# `pnpm catalog:check` fails if this file and Doot drift apart: every Doot game must be
+# either under `games:` or under `hidden:`, and every id here must exist in Doot.
+#
+# Per game (only `id` and `shelf` are required; everything else falls back to Doot):
+#   id          Doot plugin id
+#   shelf       a shelf id from `shelves:` (one shelf per game)
+#   tags        free-form labels, default []
+#   featured    position in the featured row (lower first); omit or null = not featured
+#   blurb       replaces Doot's description on the card
+#   minPlayers  overrides Doot's minPlayers when the fun minimum is higher (D14)
+#   bestWith    sweet-spot range [low, high], shown on the card
+#
+# Example (not applied):
+#   - id: faker
+#     shelf: bluff-and-deduce
+#     tags: [bluffing, words]
+#     featured: 1
+#     blurb: One of you doesn't know the secret word. Find the faker.
+#     minPlayers: 4
+#     bestWith: [5, 8]
+
+# In display order.
+shelves:
+  - { id: laughs, name: Laughs }
+  - { id: quiz, name: Quiz }
+  - { id: guess-and-bet, name: Guess & bet }
+  - { id: bluff-and-deduce, name: Bluff & deduce }
+  - { id: draw, name: Draw }
+  - { id: read-the-room, name: Read the room }
+  - { id: host-led, name: Host-led }
+
+# Doot games never shown in the launcher.
+hidden:
+  # Flagships we leave out (D13): fast-input / retro games.
+  - retro-arcade
+  - pit-party
+  # Editor building blocks and templates (not flagships).
+  - guess
+  - rate
+  - poll
+  - rank
+  - draw
+  - buzzer
+  - votebox
+  - custom
+
+# Visible Doot games, grouped by shelf in display order (exactly the D13 table).
+games:
+  # Laughs
+  - { id: quip-clash, shelf: laughs }
+  - { id: mad-libs, shelf: laughs }
+  - { id: backronym, shelf: laughs }
+  - { id: open-mic, shelf: laughs }
+  - { id: circuit-cypher, shelf: laughs }
+  - { id: story-chain, shelf: laughs }
+
+  # Quiz
+  - { id: what-you-didnt-know, shelf: quiz }
+  - { id: type-the-answer, shelf: quiz }
+  - { id: survey, shelf: quiz }
+  - { id: quiz-or-die, shelf: quiz }
+  - { id: categories, shelf: quiz }
+
+  # Guess & bet
+  - { id: ballpark, shelf: guess-and-bet }
+  - { id: over-under, shelf: guess-and-bet }
+  - { id: wager, shelf: guess-and-bet }
+
+  # Bluff & deduce
+  - { id: fib-finder, shelf: bluff-and-deduce }
+  - { id: faker, shelf: bluff-and-deduce }
+  - { id: wavelength, shelf: bluff-and-deduce }
+
+  # Draw
+  - { id: sketch-spot, shelf: draw }
+  - { id: doodle-chain, shelf: draw }
+
+  # Read the room
+  - { id: split-room, shelf: read-the-room }
+  - { id: hivemind, shelf: read-the-room }
+  - { id: most-likely, shelf: read-the-room }
+  - { id: would-you-rather, shelf: read-the-room }
+  - { id: spectrum, shelf: read-the-room }
+  - { id: tier-list, shelf: read-the-room }
+  - { id: truth-or-share, shelf: read-the-room }
+
+  # Host-led
+  - { id: bingo, shelf: host-led }
+  - { id: call-it, shelf: host-led }
+
+# Custom games (saved Doot games, hosted at /host/g/<savedId>). None in v0 (D9).
+# Example:
+#   - savedId: abc123
+#     name: Kojo Trivia
+#     blurb: Questions only the family can answer.
+#     shelf: quiz
+#     featured: 0
+#     minPlayers: 2
+#     cover: /covers/what-you-didnt-know.jpg
+custom: []

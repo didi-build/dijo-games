@@ -154,7 +154,53 @@ playing.
 
 ## Proposed (awaiting approval)
 
-### D16. Backups: our nightly job to a private R2 bucket; Doot's built-in backup off (proposed 2026-12-06, T7)
+### P5. TLS between Cloudflare and the VM: origin certificate, Full (strict) (2026-12-06, for O8)
+- Caddy serves a **Cloudflare Origin CA certificate** for `dijo.didi.build` only
+  (`DIJO_TLS=origin`, already the default in `deploy/compose.prod.yaml`). It's valid for 15
+  years and needs no renewal job.
+- SSL mode **Full (strict)**, set for this host only with a Cloudflare Configuration Rule, so
+  other `didi.build` sites keep their own mode. The same rule turns off Browser Integrity
+  Check, Rocket Loader and Email Obfuscation.
+- Google's firewall lets 80/443 in **only from Cloudflare's IP ranges**.
+- **Why not Caddy ACME:** behind the proxy only the HTTP-01 challenge works, and only
+  through Cloudflare. That adds a renewal that can fail silently, for no gain.
+- **Why not Cloudflare Tunnel:** it doesn't remove the paid IPv4 address (see P6). It also
+  needs a `cloudflared` service and compose changes. Revisit with P6.
+- **Evidence:** Cloudflare docs on
+  [Origin CA](https://developers.cloudflare.com/ssl/origin-configuration/origin-ca/)
+  (free on all plans; recommended when the origin only gets proxied traffic),
+  [Full (strict)](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/full-strict/)
+  and the
+  [Configuration Rules settings](https://developers.cloudflare.com/rules/configuration-rules/settings/)
+  (an SSL setting per host; 10 rules on the free plan). Steps are in `docs/runbook-t6.md`,
+  phase 4.
+
+### P6. Amend D10: the free e2-micro's public IPv4 address costs about $3.65/month (2026-12-06)
+- **Finding:** Google bills external IPv4 addresses on VMs at **$0.005/hour**, static or
+  ephemeral. The free tier covers only **1 hour a month**, with no exception for the free
+  e2-micro. That's about $3.65/month. External IPv6 is free. Cloud NAT would cost more
+  (about $1 gateway plus $3.65 IP plus $0.045/GiB). Source:
+  [VPC network pricing](https://cloud.google.com/vpc/network-pricing) (read 2026-12-06),
+  [Cloud NAT pricing](https://cloud.google.com/nat/pricing).
+- **Proposal, Path A (go live, Dec 14):** keep a static IPv4 address, as T5's pipeline
+  expects. The $300 free-trial credit pays for it for 90 days, so it's **$0 out of pocket
+  until about early March 2027**, then about $3.65/month. Upgrade the billing account to
+  paid at signup, so the VM doesn't stop when the trial ends (the credit is kept). Budget
+  alert at $5. This is what `docs/runbook-t6.md` does.
+- **Proposal, Path B (true $0, after Christmas, needs a spike):** dual-stack VM with
+  **external IPv6 only**, Cloudflare proxying an `AAAA` record. GHCR has no IPv6 and GitHub
+  runners have no IPv6 (third-party reports), so:
+  - images move to **Artifact Registry** in the VM's region (0.5 GB free; same-region
+    transfer free; reached via Private Google Access);
+  - deploys SSH through **IAP TCP forwarding** (no charge), with GitHub Workload Identity
+    Federation.
+
+  That rewrites T5's deploy job. Expected cost $0 if the images stay under 0.5 GB with a
+  cleanup policy.
+- **Decide:** accept Path A for v0 (about $11 of credit used by March, then $3.65/month),
+  and whether Path B is worth a January spike.
+
+### P7. Backups: our nightly job to a private R2 bucket; Doot's built-in backup off (2026-12-06, T7; would become D16)
 - **What:** `backup-db.sh` (systemd timer, ~04:00) runs `deploy/ops/backup.mjs` in a one-off
   container of the live Doot image: `VACUUM INTO` through Doot's own libSQL (upstream's
   proven method), `integrity_check`, gzip, upload to `backups/doot-<UTC stamp>.sqlite.gz` in
@@ -178,8 +224,8 @@ playing.
 | O3 | ~~Where do launcher categories and tags come from?~~ | **Closed by D13.** |
 | O4 | How many custom games make v1 feel finished? | |
 | O5 | ~~Is Foreman on the critical path?~~ | **Closed by D10:** no. The games don't run on the Foreman cluster. |
-| O6 | Remote deploy (PRD spike 2) | Routing, gate and `/relay` already proven locally (spike 02). Still to do: e2-micro plus Cloudflare, TLS, `wss://` through the proxy, phones on cellular, R2 blobs. Blocked on the GCP account. |
+| O6 | Remote deploy (PRD spike 2) | Routing, gate and `/relay` already proven locally (spike 02). Still to do: e2-micro plus Cloudflare, TLS, `wss://` through the proxy, phones on cellular, R2 blobs. Blocked on the GCP account. Steps: `docs/runbook-t6.md`; results go in `docs/spikes/03-live.md`. |
 | O7 | ~~PRD v3~~ | **Done 2026-12-06:** the PRD doc has a "v3 update" table at the top covering D1 to D14. The older text below it stays as history. |
-| O8 | TLS between Cloudflare and the VM | Cloudflare origin certificate versus Caddy ACME, with "Full (strict)" mode. Decide during O6. |
+| O8 | TLS between Cloudflare and the VM | Cloudflare origin certificate versus Caddy ACME, with "Full (strict)" mode. Decide during O6. **Proposed: P5** (origin certificate). |
 | O9 | ~~Split Trivia~~ | **Closed by D13:** Quiz plus Guess & bet. |
 | O10 | ~~Player filter UI~~ | **Closed by D14:** chip row. |

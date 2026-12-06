@@ -160,7 +160,7 @@ _None right now._
 | O4 | How many custom games make v1 feel finished? | |
 | O5 | ~~Is Foreman on the critical path?~~ | **Closed by D10:** no. The games don't run on the Foreman cluster. |
 | O6 | Remote deploy (PRD spike 2) | Routing, gate and `/relay` already proven locally (spike 02). Still to do: e2-micro plus Cloudflare, TLS, `wss://` through the proxy, phones on cellular, R2 blobs. Blocked on the GCP account. |
-| O7 | PRD v3 | A "v3 update" table was added to the top of the PRD doc on 2026-12-06 (covers D1 to D12; gate, wrap and catalog marked proposed there). Refresh it for D11 to D14. |
+| O7 | ~~PRD v3~~ | **Done 2026-12-06:** the PRD doc has a "v3 update" table at the top covering D1 to D14. The older text below it stays as history. |
 | O8 | TLS between Cloudflare and the VM | Cloudflare origin certificate versus Caddy ACME, with "Full (strict)" mode. Decide during O6. |
 | O9 | ~~Split Trivia~~ | **Closed by D13:** Quiz plus Guess & bet. |
 | O10 | ~~Player filter UI~~ | **Closed by D14:** chip row. |

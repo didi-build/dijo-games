@@ -3,9 +3,22 @@ name: smoke
 # Builds the deploy bundle (Doot, relay, Caddy with the launcher baked in),
 # starts it with a throwaway .env, and runs the gate matrix, one full game
 # through the gate, and the whole v0 loop from the launcher (smoke-v0).
+#
+# Two modes:
+#   pull_request / manual  builds the images locally from this checkout.
+#   workflow_call          (images.yml, on every push to main) pulls the exact images
+#                          CI just pushed to GHCR, so what gets deployed is what passed.
 on:
-  push:
-    branches: [main]
+  workflow_call:
+    inputs:
+      images:
+        description: Image prefix to pull, e.g. ghcr.io/didi-build/dijo-games
+        type: string
+        required: true
+      tag:
+        description: Image tag to pull (the git SHA)
+        type: string
+        required: true
   pull_request:
     paths:
       - deploy/**
@@ -20,10 +33,13 @@ on:
 
 permissions:
   contents: read
+  packages: read   # pull mode reads the private GHCR images
 
+# Only for PRs: a newer push to the same PR cancels the older run. When called from
+# images.yml, that workflow's own concurrency already orders the runs.
 concurrency:
-  group: smoke-${{ github.ref }}
-  cancel-in-progress: true
+  group: smoke-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   smoke:
@@ -56,10 +72,28 @@ jobs:
           done
 
       - name: Build images
+        if: inputs.tag == ''
         run: $COMPOSE build
 
+      - name: Log in to GHCR
+        if: inputs.tag != ''
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull the pushed images
+        if: inputs.tag != ''
+        env:
+          IMAGES: ${{ inputs.images }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          sed -i "s|^DIJO_IMAGES=.*|DIJO_IMAGES=$IMAGES|; s|^DIJO_TAG=.*|DIJO_TAG=$TAG|" deploy/.env
+          $COMPOSE pull doot relay caddy
+
       - name: Start the stack and wait for health
-        run: $COMPOSE up -d --wait --wait-timeout 240
+        run: $COMPOSE up -d --no-build --wait --wait-timeout 240
 
       - name: Gate smoke test
         run: scripts/smoke-gate.sh http://localhost:8080

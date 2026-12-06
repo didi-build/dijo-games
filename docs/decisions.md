@@ -118,16 +118,21 @@ Evidence: spike 02 (curl matrix plus a full game through the gate).
 - **Hidden:** `retro-arcade`, `pit-party` and the building-block types. That leaves 28
   games, none hidden by choice.
 - **One shelf per game** (no game in two rows).
-- **Categories, chosen on the review page (2026-12-06):**
+- **Categories (chosen on the review page, then refined):**
 
 | Category | Games |
 |---|---|
 | Laughs | quip-clash, mad-libs, backronym, open-mic, circuit-cypher, story-chain |
-| Trivia (to be split, see O9) | what-you-didnt-know, ballpark, type-the-answer, over-under, wager, survey, quiz-or-die, categories |
-| Bluff & deduce | fib-finder, faker, wavelength, spectrum |
+| Quiz | what-you-didnt-know, type-the-answer, survey, quiz-or-die, categories |
+| Guess & bet | ballpark, over-under, wager |
+| Bluff & deduce | fib-finder, faker, wavelength |
 | Draw | sketch-spot, doodle-chain |
-| Read the room | split-room, hivemind, most-likely, would-you-rather, tier-list, truth-or-share |
+| Read the room | split-room, hivemind, most-likely, would-you-rather, spectrum, tier-list, truth-or-share |
 | Host-led | bingo, call-it |
+
+Locked 2026-12-06. Trivia is split into Quiz and Guess & bet (was O9). Spectrum moved from
+Bluff & deduce to Read the room: it's a crowd-consensus dial with no hidden information.
+Wavelength (secret target plus a clue) stays in Bluff & deduce.
 
 ### D14. Player-count filter in the launcher (2026-12-06)
 Alongside the categories, the launcher can filter to games that fit the number of people
@@ -139,7 +144,7 @@ playing.
 - **Overlay may override** `minPlayers`, and may add a "best with" range, where Doot's
   technical minimum isn't the fun minimum (for example a bluffing game that technically
   starts at 3).
-- **UI detail is open (O10).**
+- **UI (was O10):** a row of chips that works with a TV remote: Any · 2 · 3 · 4 · 5–8 · 9+.
 
 ## Proposed (awaiting approval)
 
@@ -157,5 +162,5 @@ _None right now._
 | O6 | Remote deploy (PRD spike 2) | Routing, gate and `/relay` already proven locally (spike 02). Still to do: e2-micro plus Cloudflare, TLS, `wss://` through the proxy, phones on cellular, R2 blobs. Blocked on the GCP account. |
 | O7 | PRD v3 | A "v3 update" table was added to the top of the PRD doc on 2026-12-06 (covers D1 to D12; gate, wrap and catalog marked proposed there). Refresh it for D11 to D14. |
 | O8 | TLS between Cloudflare and the VM | Cloudflare origin certificate versus Caddy ACME, with "Full (strict)" mode. Decide during O6. |
-| O9 | Split Trivia in two: knowledge quiz versus guess and bet | Proposed: **Quiz** = what-you-didnt-know, type-the-answer, survey, quiz-or-die, categories. **Guess & bet** = ballpark, over-under, wager. |
-| O10 | Player filter UI | Proposed: a row of remote-friendly chips: Any · 2 · 3 · 4 · 5–8 · 9+. |
+| O9 | ~~Split Trivia~~ | **Closed by D13:** Quiz plus Guess & bet. |
+| O10 | ~~Player filter UI~~ | **Closed by D14:** chip row. |

@@ -181,17 +181,20 @@ jobs:
             ServerAliveInterval 15
           EOF
 
-      - name: Copy compose files and the deploy script
+      - name: Copy compose files, the deploy script and the ops scripts
         run: |
-          scp deploy/compose.yaml deploy/compose.prod.yaml deploy/remote-deploy.sh \
-            "vm:$DEPLOY_PATH/"
+          # ops/ and systemd/ are the backup, restore and prune tooling (docs/ops.md);
+          # the systemd units are installed by hand once, so copying them changes nothing live.
+          scp -r deploy/compose.yaml deploy/compose.prod.yaml deploy/remote-deploy.sh \
+            deploy/backup-db.sh deploy/restore-db.sh deploy/prune-images.sh \
+            deploy/ops deploy/systemd "vm:$DEPLOY_PATH/"
 
       # Pulls, restarts, health-gates on the VM; rolls back and fails on a bad deploy.
       - name: Deploy ${{ github.sha }}
         run: |
           # Both values expand here on the runner, on purpose (SHA is hex, path is ours).
           # shellcheck disable=SC2029
-          ssh vm "cd '$DEPLOY_PATH' && chmod +x remote-deploy.sh && ./remote-deploy.sh '$GITHUB_SHA'"
+          ssh vm "cd '$DEPLOY_PATH' && chmod +x remote-deploy.sh backup-db.sh restore-db.sh prune-images.sh && ./remote-deploy.sh '$GITHUB_SHA'"
 
       # Final signal through Cloudflare with full TLS verification: the public route.
       - name: Check the public health endpoint

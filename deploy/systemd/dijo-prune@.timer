@@ -1,0 +1,11 @@
+# Weekly, Sunday 04:30 VM time (after the nightly backup).
+[Unit]
+Description=dijo: weekly Docker image prune (as %i)
+
+[Timer]
+OnCalendar=Sun *-*-* 04:30:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

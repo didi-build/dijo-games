@@ -1,0 +1,12 @@
+# Nightly around 04:00 in the VM's time zone (GCP images default to UTC; see
+# docs/ops.md). Persistent: a run missed while the VM was off happens at next boot.
+[Unit]
+Description=dijo: nightly Doot database backup (as %i)
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

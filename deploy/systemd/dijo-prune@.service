@@ -1,0 +1,13 @@
+# Weekly removal of old dijo images and dangling layers (docs/ops.md, Disk and logs).
+# Template instance = the deploy user, as dijo-backup@.service.
+[Unit]
+Description=dijo: prune old Docker images (as %i)
+After=docker.service
+
+[Service]
+Type=oneshot
+User=%i
+WorkingDirectory=/opt/dijo
+ExecStart=/opt/dijo/prune-images.sh
+Nice=10
+IOSchedulingClass=idle

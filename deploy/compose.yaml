@@ -59,8 +59,9 @@ services:
   caddy:
     image: ${DIJO_IMAGES:-dijo-games}/caddy:${DIJO_TAG:-local}
     build:
-      context: .
-      dockerfile: caddy/Dockerfile
+      # Repo root: the image also builds the launcher and its catalog.json.
+      context: ..
+      dockerfile: deploy/caddy/Dockerfile
       args:
         BASE_REGISTRY: ${BASE_REGISTRY:-docker.io/library}
     restart: unless-stopped

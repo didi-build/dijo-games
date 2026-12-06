@@ -111,13 +111,32 @@ http://:2020 {
 		redir * /games/ 302
 	}
 
-	# The launcher (a placeholder until T4 builds it into this image). Gated.
+	# The launcher (D15): static files built into this image at /srv/games, with
+	# catalog.json next to index.html. Gated like everything that isn't public: without
+	# the cookie, /games, its assets and its catalog fall through to the /join redirect.
+	# Cache headers matter once Cloudflare sits in front (D10: never cache anything
+	# gated at the edge), so everything here is "private": browsers may cache it,
+	# shared caches may not.
+	#   /games/assets/*  content-hashed by Vite: cache for a year, never revalidate.
+	#   everything else  (index.html, catalog.json): revalidate on every load (ETag),
+	#                    so a deploy shows up on the TV's next launch.
 	@gatedLauncher {
 		path /games /games/*
 		vars {dijo_gated} yes
 	}
 	handle @gatedLauncher {
 		root * /srv
+		# Only files that exist: a 404 for a missing asset must not stick for a year.
+		@hashed {
+			path /games/assets/*
+			file
+		}
+		@fresh not {
+			path /games/assets/*
+			file
+		}
+		header @hashed Cache-Control "private, max-age=31536000, immutable"
+		header @fresh Cache-Control "private, no-cache"
 		file_server
 	}
 

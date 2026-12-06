@@ -1,4 +1,0 @@
-# Build context of the caddy image is deploy/; send only what it needs (never .env).
-*
-!Caddyfile
-!caddy/

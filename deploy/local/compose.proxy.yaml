@@ -26,3 +26,6 @@ services:
   caddy:
     build:
       network: host
+      args:
+        <<: *proxy-args
+        NODE_IMAGE: dijo-local/node-ca

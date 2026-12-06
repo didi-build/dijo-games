@@ -1,0 +1,17 @@
+# Build context of the caddy image is the repo root (it builds the launcher and
+# the catalog). Send only what that build needs: never deploy/.env, .git,
+# node_modules or build output.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!catalog/
+!launcher/
+!deploy/Caddyfile
+!deploy/caddy/
+**/node_modules
+**/dist
+**/test-results
+**/playwright-report
+**/.env
+**/.env.*

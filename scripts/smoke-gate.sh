@@ -56,6 +56,12 @@ expect() {
   fi
 }
 
+# expect_header <label> <header name> <exact value>: checks a header of the last request.
+expect_header() {
+  local got; got="$(sed -n "s/^$2: *//Ip" "$TMP/headers" | tr -d '\r' | tail -n 1)"
+  if [[ "$got" == "$3" ]]; then report yes "$1" "$2: $got"; else report no "$1" "$2: '$got', want '$3'"; fi
+}
+
 # expect_body <label> <exact body>: checks the body of the last request.
 expect_body() {
   local body; body="$(cat "$TMP/body")"
@@ -81,7 +87,7 @@ expect "/api/auth/get-session answered by Caddy" /api/auth/get-session "" 200
 expect_body "/api/auth/get-session body" "null"
 
 echo "-- gated, no cookie"
-for path in / /explore /games/ /host/votebox /editor/new /login /create /account /decks /mcp /watch/ABCD; do
+for path in / /explore /games /games/ /games/catalog.json /games/assets/index.js /host/votebox /editor/new /login /create /account /decks /mcp /watch/ABCD; do
   expect "$path" "$path" "" 302 /join
 done
 expect "/api/games" /api/games "" 403
@@ -96,6 +102,22 @@ echo "-- with the gate cookie"
 expect "/" / "$GATE" 302 /games/
 expect "/explore" /explore "$GATE" 302 /games/
 expect "/games/ (launcher)" /games/ "$GATE" 200
+expect_header "/games/ is revalidated (no-cache)" Cache-Control "private, no-cache"
+launcher_asset="$(grep -o '/games/assets/[^"]*\.js' "$TMP/body" | head -n 1)"
+if [[ -n "$launcher_asset" ]]; then
+  report yes "/games/ is the built launcher" "$launcher_asset"
+  expect "launcher asset" "$launcher_asset" "$GATE" 200
+  expect_header "launcher asset is long-cached" Cache-Control "private, max-age=31536000, immutable"
+  expect "launcher asset, no cookie" "$launcher_asset" "" 302 /join
+else
+  report no "/games/ is the built launcher" "no /games/assets/*.js link in the HTML"
+fi
+expect "/games/catalog.json" /games/catalog.json "$GATE" 200
+expect_header "/games/catalog.json is revalidated (no-cache)" Cache-Control "private, no-cache"
+if grep -q '"version": 1' "$TMP/body"; then report yes "/games/catalog.json is a v1 catalog" "version 1"; else report no "/games/catalog.json is a v1 catalog" "no \"version\": 1"; fi
+expect "/games/assets/<missing> is not long-cached" /games/assets/missing.js "$GATE" 404
+expect_header "missing asset Cache-Control" Cache-Control "private, no-cache"
+expect "/games redirects to /games/" /games "$GATE" 308 /games/
 expect "/games/ among other cookies" /games/ "a=1; $GATE; b=2" 200
 for path in /host/votebox /editor/new /login /create /account /decks /play/ABCD /join; do
   expect "$path" "$path" "$GATE" 200

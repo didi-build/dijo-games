@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # LOCAL ONLY: build the stack's images behind a TLS-intercepting HTTPS proxy.
 #
-# Wraps the Node and Rust base images with the proxy's CA bundle, then runs
+# Wraps the Node (Doot, launcher) and Rust base images with the proxy's CA bundle, then runs
 # `docker compose build` with deploy/local/compose.proxy.yaml layered on top.
 # The production Dockerfiles stay untouched; CI just runs `docker compose build`.
 #

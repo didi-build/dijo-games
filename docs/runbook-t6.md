@@ -478,8 +478,18 @@ the actual cache headers in step 7.2.
    - the **S3 endpoint** shown for **Default** jurisdiction,
      `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`, saved as **SPACES_ENDPOINT**
 
-**Done when:** the bucket `dijo-games` exists with the lifecycle rule, and "dijo secrets"
-holds the three values above. You'll test them in step 5.3.
+6. **Second bucket, for backups only** (P7/D16: database backups must never share Doot's
+   bucket). **Create bucket** again:
+   - **Name:** `dijo-backups` · Location Automatic · default jurisdiction · Standard class.
+   - **Public access** off. **No** lifecycle rule (the backup job keeps the newest 14 itself).
+7. **Create Account API token** again, for the backup job only:
+   - **Token name:** `dijo-backup` · **Permissions:** Object Read & Write
+   - **Specify bucket(s):** only `dijo-backups` · **TTL:** Forever · **Create API Token**
+   - Save **Access Key ID** as **BACKUP_ACCESS_KEY_ID** and **Secret Access Key** as
+     **BACKUP_SECRET_ACCESS_KEY** in "dijo secrets". The endpoint is the same as above.
+
+**Done when:** `dijo-games` (with its lifecycle rule) and `dijo-backups` (no rule) both
+exist, and "dijo secrets" holds the five values above. You'll test them in step 5.3.
 
 ---
 
@@ -507,9 +517,9 @@ only.
 **Why:** this one file holds every runtime secret ([ops.md, "VM env
 file"](ops.md#vm-env-file-optdijoenv)). The four gate and session secrets are **generated
 on the VM** with `openssl rand -hex 24`, so they never travel anywhere. The block asks you
-to paste the five values from "dijo secrets"; typing is hidden.
+to paste the seven values from "dijo secrets"; typing is hidden.
 
-**Do (VM SSH window):** paste the whole block, then answer the five prompts.
+**Do (VM SSH window):** paste the whole block, then answer the seven prompts.
 
 ```sh
 sudo -u deploy bash <<'SCRIPT'
@@ -522,6 +532,8 @@ read -rsp 'GHCR_TOKEN (hidden): ' GHCR_TOKEN </dev/tty; echo
 read -rp  'SPACES_ENDPOINT (https://<account>.r2.cloudflarestorage.com): ' SPACES_ENDPOINT </dev/tty
 read -rsp 'SPACES_KEY (hidden): ' SPACES_KEY </dev/tty; echo
 read -rsp 'SPACES_SECRET (hidden): ' SPACES_SECRET </dev/tty; echo
+read -rsp 'BACKUP_ACCESS_KEY_ID (hidden): ' BACKUP_ACCESS_KEY_ID </dev/tty; echo
+read -rsp 'BACKUP_SECRET_ACCESS_KEY (hidden): ' BACKUP_SECRET_ACCESS_KEY </dev/tty; echo
 cat > "$f" <<EOF
 # dijo-games production env. See docs/ops.md. Mode 600, owner deploy.
 GHCR_USER=$GHCR_USER
@@ -544,6 +556,13 @@ SPACES_BUCKET=dijo-games
 SPACES_KEY=$SPACES_KEY
 SPACES_SECRET=$SPACES_SECRET
 SPACES_PUBLIC_URL=
+
+BACKUP_ENDPOINT=${SPACES_ENDPOINT%/}
+BACKUP_REGION=auto
+BACKUP_BUCKET=dijo-backups
+BACKUP_ACCESS_KEY_ID=$BACKUP_ACCESS_KEY_ID
+BACKUP_SECRET_ACCESS_KEY=$BACKUP_SECRET_ACCESS_KEY
+BACKUP_PING_URL=
 EOF
 echo "wrote $f"
 SCRIPT
@@ -570,10 +589,12 @@ are in "dijo secrets". (Typo in a pasted value? Fix it with
 sudo -u deploy bash -c 'set -a; . /opt/dijo/.env
   printf "R2 list:  "; curl -sS -o /dev/null -w "%{http_code}\n" --aws-sigv4 "aws:amz:auto:s3" \
     --user "$SPACES_KEY:$SPACES_SECRET" "$SPACES_ENDPOINT/$SPACES_BUCKET?list-type=2"
+  printf "R2 backup list: "; curl -sS -o /dev/null -w "%{http_code}\n" --aws-sigv4 "aws:amz:auto:s3" \
+    --user "$BACKUP_ACCESS_KEY_ID:$BACKUP_SECRET_ACCESS_KEY" "$BACKUP_ENDPOINT/$BACKUP_BUCKET?list-type=2"
   printf "GHCR:     "; printf "%s" "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin'
 ```
 
-**Done when:** `R2 list: 200` and `GHCR: Login Succeeded`. (A `403` from R2 means a wrong
+**Done when:** `R2 list: 200`, `R2 backup list: 200` and `GHCR: Login Succeeded`. (A `403` from R2 means a wrong
 key or secret, or a token not scoped to `dijo-games`. A GHCR "denied" means a wrong token,
 a missing `read:packages` scope, or SSO not authorized.)
 
@@ -631,17 +652,26 @@ watch -n 5 'docker ps --format "table {{.Names}}\t{{.Status}}"'
 
 If anything fails, see [Troubleshooting](#troubleshooting).
 
-### Step 6.2: R2 is reachable from the app
-**Why:** Doot backs up its database to the bucket about 30 seconds after it starts (a
-built-in feature that switches on once `SPACES_*` is set). That's the first real proof that
-the VM can write to R2.
+### Step 6.2: First backup, and the nightly timers
+**Why:** Doot's own hourly backup is switched off (`DOOT_BACKUP_DISABLED=1`, P7), because
+it would write guessable files into Doot's bucket and never delete them. Our backup job
+writes to the private `dijo-backups` bucket instead. Running it once proves the VM can write
+to R2 and that the job works inside the real Doot image (the one thing T7 couldn't test
+off the VM).
 
-**Do:** wait a minute. Then open **Cloudflare > R2 > dijo-games > Objects**.
+**Do (VM, as `deploy`):** follow [ops.md, "Backups"](ops.md) to install the two systemd
+timers once (`dijo-backup@deploy.timer` nightly, `dijo-prune@deploy.timer` weekly), then
+run one backup by hand:
 
-**Done when:** a `backups/db/<year>/<month>/<day>/...sqlite.gz` object exists. If not, run
-`sudo docker logs --tail 100 dijo-doot-1 2>&1 | grep -iE 'backup|storage|lifecycle'`
-on the VM and paste the output (it contains no secrets) to Claude. Retention of these
-backups is handled in T7 ([ops.md](ops.md)).
+```sh
+sudo -iu deploy bash -c 'cd /opt/dijo && ./backup-db.sh'
+systemctl list-timers 'dijo-*'
+```
+
+**Done when:** the backup prints success, **Cloudflare > R2 > dijo-backups > Objects** shows
+one `backups/doot-<timestamp>.sqlite.gz`, and `list-timers` shows both timers with a next
+run. If the backup fails, paste its output (it contains no secrets) to Claude. Doot's own
+bucket is proven later by the drawing game in phase 7 (an `ephemeral/` object appears).
 
 ### Step 6.3: Protect the database from a blank start
 **Why:** from now on, Doot should refuse to start on an empty database (for example,
@@ -951,8 +981,8 @@ carries over unchanged.
 - **Doot and R2 (read at the pinned commit `120cc83`):** game blobs ("ephemeral",
   `apps/web/server/utils/storage.ts`) are stored and read **by the server** with signed
   PUT/GET, are private, need no CORS and no public bucket, and expire through a lifecycle
-  rule on `ephemeral/`. Doot also uploads an hourly database backup to `backups/db/…`
-  whenever `SPACES_*` is set (`server/plugins/backup.ts`). Editor image uploads (custom
+  rule on `ephemeral/`. Doot also has an hourly database backup to `backups/db/…`
+  (`server/plugins/backup.ts`); we switch it off with `DOOT_BACKUP_DISABLED=1` (P7). Editor image uploads (custom
   games, v1) use browser-direct presigned PUTs with `public-read`, so they would need bucket
   CORS plus a public bucket URL (`SPACES_PUBLIC_URL`). That's out of scope for v0.
 

@@ -342,8 +342,9 @@ All free; nothing to install on the VM.
    copy the ping URL (`https://hc-ping.com/<uuid>`) into `.env` as `BACKUP_PING_URL`.
    `backup-db.sh` pings it after each success and `<url>/fail` on failure, so I get an
    email when a backup fails or doesn't run at all.
-3. **GCP billing budget at $1** (cost target $0): Console > Billing > **Budgets & alerts** >
-   Create budget > scope: all projects and services > amount: specified, **$1** > alert
+3. **GCP billing budget at $5** (Path A, P6: a normal month is about $3.65 for the IPv4
+   address; use $1 only if Path B ever removes it). Console > Billing > **Budgets & alerts** >
+   Create budget > scope: all projects and services > amount: specified, **$5** > alert
    thresholds 50 %, 90 %, 100 % (actual) and 100 % (forecasted) > email alerts to billing
    admins > Finish. A budget only alerts; it does not stop spending. Typical causes of a
    charge: egress over 1 GB/month (check Cloudflare caching of `/_nuxt/*`), a non-free

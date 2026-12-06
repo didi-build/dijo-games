@@ -1,0 +1,50 @@
+# Production override for the e2-micro (D10). Used only together with compose.yaml:
+#
+#   docker compose -f compose.yaml -f compose.prod.yaml ...
+#
+# normally through remote-deploy.sh, which sets DIJO_TAG (and DIJO_IMAGES) for you.
+# See docs/ops.md for the VM layout and every variable.
+#
+# Invariant 7: nothing is built on the VM. Every service runs a CI-built image from
+# GHCR; the build sections of compose.yaml are removed here, so a missing image is a
+# pull error, never a surprise build on a 1 GB machine.
+
+# Docker's default json-file driver keeps logs forever; cap each container at 3 x 10 MB.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  doot:
+    image: ${DIJO_IMAGES:-ghcr.io/didi-build/dijo-games}/doot:${DIJO_TAG:?set DIJO_TAG (remote-deploy.sh does)}
+    build: !reset null
+    logging: *logging
+    environment:
+      # The site's identity is fixed in production (D10); not taken from .env.
+      PUBLIC_BASE_URL: https://dijo.didi.build
+      NUXT_PUBLIC_RELAY_URL: wss://dijo.didi.build/relay
+
+  relay:
+    image: ${DIJO_IMAGES:-ghcr.io/didi-build/dijo-games}/relay:${DIJO_TAG:?set DIJO_TAG (remote-deploy.sh does)}
+    build: !reset null
+    logging: *logging
+
+  caddy:
+    image: ${DIJO_IMAGES:-ghcr.io/didi-build/dijo-games}/caddy:${DIJO_TAG:?set DIJO_TAG (remote-deploy.sh does)}
+    build: !reset null
+    logging: *logging
+    environment:
+      DIJO_SITE_ADDRESS: dijo.didi.build
+      # O8 is still open. "origin" (default): a Cloudflare origin certificate, SSL mode
+      # "Full (strict)"; put origin.pem + origin.key in DIJO_TLS_DIR. "acme": Caddy gets a
+      # public certificate itself (needs 80/443 reachable for the challenge; stored in
+      # the caddy-data volume); DIJO_TLS_DIR may then stay empty.
+      DIJO_TLS: ${DIJO_TLS:-origin}
+    # Replaces compose.yaml's 8080 mapping: Caddy serves HTTPS on 443 and redirects 80.
+    ports: !override
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ${DIJO_TLS_DIR:-/opt/dijo/tls}:/etc/caddy/tls:ro

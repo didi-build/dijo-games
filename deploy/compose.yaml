@@ -74,8 +74,8 @@ services:
       DIJO_KEY_TV: ${DIJO_KEY_TV:?set DIJO_KEY_TV in deploy/.env}
       DIJO_KEY_ADMIN: ${DIJO_KEY_ADMIN:?set DIJO_KEY_ADMIN in deploy/.env}
       DIJO_GATE_TOKEN: ${DIJO_GATE_TOKEN:?set DIJO_GATE_TOKEN in deploy/.env}
-    # The only published port. Production (T6) maps 80/443 instead and sets
-    # DIJO_SITE_ADDRESS to the domain.
+    # The only published port. Production (compose.prod.yaml) maps 80/443 instead
+    # and sets DIJO_SITE_ADDRESS to the domain.
     ports:
       - "${DIJO_HTTP_PORT:-8080}:8080"
     volumes:

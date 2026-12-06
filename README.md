@@ -87,6 +87,7 @@ it's revoked. (Proposal P1, proven locally in spike 02.)
 - [`docs/decisions.md`](docs/decisions.md): decision log (settled and open).
 - [`docs/build-plan.md`](docs/build-plan.md): v0 build plan; each task is a ready-to-paste
   agent prompt.
+- [`docs/ops.md`](docs/ops.md): CI/CD, deploy, rollback and logs on the VM.
 - [`CLAUDE.md`](CLAUDE.md): rules for coding agents in this repo.
 - [`docs/spikes/01-doot-architecture-and-own-relay.md`](docs/spikes/01-doot-architecture-and-own-relay.md):
   Doot's routes, the relay, and a full game played on my own relay (passed).

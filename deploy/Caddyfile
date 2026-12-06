@@ -1,0 +1,144 @@
+# dijo-games: the only public entry. Routes Doot, the CLASP relay and our own
+# pages, and enforces the access gate (D11). Production version of
+# docs/spikes/02-assets/Caddyfile.spike.
+#
+# Everything secret or site-specific comes from env (deploy/.env via compose):
+#   DIJO_SITE_ADDRESS  ":8080" locally (plain HTTP), the domain in production
+#   DIJO_TLS           none | acme | origin   (see the tls-* snippets below; O8)
+#   DIJO_KEY_TV        device key of the TV app   -> /enter/<key>
+#   DIJO_KEY_ADMIN     device key of my own devices
+#   DIJO_GATE_TOKEN    value of the dijo_gate cookie (rotatable)
+# The image's entrypoint refuses to start Caddy if a key or the token is empty
+# or short: an empty key would make plain /enter/ hand out the cookie.
+{
+	admin off
+}
+
+# TLS modes, picked by DIJO_TLS.
+# none: the site address is a bare port (or http://...), so Caddy serves plain HTTP.
+(tls-none) {
+}
+# acme: Caddy's automatic HTTPS for the domain in DIJO_SITE_ADDRESS.
+(tls-acme) {
+}
+# origin: a Cloudflare origin certificate mounted at /etc/caddy/tls.
+(tls-origin) {
+	tls /etc/caddy/tls/origin.pem /etc/caddy/tls/origin.key
+}
+
+# Body of both /enter handlers. HttpOnly, SameSite=Lax, one year.
+(enter) {
+	header Set-Cookie "dijo_gate={$DIJO_GATE_TOKEN}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax{dijo_cookie_secure}"
+	header Cache-Control "no-store"
+	redir * /games/ 302
+}
+
+# Internal healthcheck for the container (port not published).
+http://:2020 {
+	bind 127.0.0.1
+	respond /healthz "ok" 200
+}
+
+{$DIJO_SITE_ADDRESS::8080} {
+	import tls-{$DIJO_TLS:none}
+
+	encode zstd gzip
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# Cap request bodies before they reach Node (it buffers whole bodies; 1 GB VM).
+	# Same limits as Doot's own Caddyfile: 8MB for room blobs and /mcp, 3MB otherwise.
+	@bigbody path /mcp /api/rooms/*/blobs*
+	@normalbody not path /mcp /api/rooms/*/blobs*
+	request_body @bigbody {
+		max_size 8MB
+	}
+	request_body @normalbody {
+		max_size 3MB
+	}
+
+	# Gate state for this request: does the dijo_gate cookie hold the current token?
+	# Exact string match (no regex), evaluated lazily by the matchers below.
+	map {http.request.cookie.dijo_gate} {dijo_gated} {
+		{$DIJO_GATE_TOKEN} yes
+		default no
+	}
+	# The cookie is Secure whenever this hop is HTTPS.
+	map {scheme} {dijo_cookie_secure} {
+		https "; Secure"
+		default ""
+	}
+
+	# Live game state: TV and phones connect here. Public. Prefix stripped -> relay sees "/".
+	handle_path /relay* {
+		reverse_proxy relay:7330
+	}
+
+	# Entry: the TV app (and my own devices) open /enter/<device key>.
+	# Swaps a long-lived device key for the rotatable gate cookie, then opens the launcher.
+	# One matcher per key, so either can be revoked on its own.
+	@enterTV path /enter/{$DIJO_KEY_TV}
+	@enterAdmin path /enter/{$DIJO_KEY_ADMIN}
+	handle @enterTV {
+		import enter
+	}
+	handle @enterAdmin {
+		import enter
+	}
+
+	# Public allow-list: joining and playing, plus the assets those pages need.
+	@public path /play/* /api/rooms/* /_nuxt/* /covers/* /audio/* /favicon.svg /api/health /api/ready /api/client-errors
+	handle @public {
+		reverse_proxy doot:3000
+	}
+
+	# Our public join box (players who type the domain instead of scanning the QR).
+	handle /join {
+		root * /srv
+		rewrite * /join/index.html
+		file_server
+	}
+
+	# Inside the gate: Doot's home and Explore links lead back to our launcher.
+	@gatedHome {
+		path / /explore
+		vars {dijo_gated} yes
+	}
+	handle @gatedHome {
+		redir * /games/ 302
+	}
+
+	# The launcher (a placeholder until T4 builds it into this image). Gated.
+	@gatedLauncher {
+		path /games /games/*
+		vars {dijo_gated} yes
+	}
+	handle @gatedLauncher {
+		root * /srv
+		file_server
+	}
+
+	# Everything else of Doot (host, editor, login, API) needs the cookie.
+	@gated vars {dijo_gated} yes
+	handle @gated {
+		reverse_proxy doot:3000
+	}
+
+	# No cookie: Doot's layout asks "who am I?" on every page (also /play). Answer
+	# "nobody" here instead of exposing the auth API or logging a 403 on phones.
+	handle /api/auth/get-session {
+		header Content-Type "application/json"
+		respond "null" 200
+	}
+
+	# No cookie: APIs get 403, pages go to the public join box.
+	handle /api/* {
+		respond "Forbidden" 403
+	}
+	handle {
+		redir * /join 302
+	}
+}

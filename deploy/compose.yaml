@@ -1,0 +1,91 @@
+# dijo-games stack: Doot + CLASP relay behind Caddy (the only public entry, D11).
+#
+#   cp deploy/.env.example deploy/.env      # then fill in real values
+#   docker compose -f deploy/compose.yaml up -d --build --wait
+#
+# Every value comes from deploy/.env (git-ignored); see .env.example. Each
+# service gets only the variables it needs, so the gate secrets never reach Doot.
+
+name: dijo
+
+services:
+  doot:
+    image: ${DIJO_IMAGES:-dijo-games}/doot:${DIJO_TAG:-local}
+    build:
+      context: ./doot
+      args:
+        BASE_REGISTRY: ${BASE_REGISTRY:-docker.io/library}
+    restart: unless-stopped
+    environment:
+      SESSION_PASSWORD: ${SESSION_PASSWORD:?set SESSION_PASSWORD in deploy/.env}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?set PUBLIC_BASE_URL in deploy/.env}
+      # D3: the relay URL is read at runtime; CLASP_RELAY_URL is build-time only.
+      NUXT_PUBLIC_RELAY_URL: ${NUXT_PUBLIC_RELAY_URL:?set NUXT_PUBLIC_RELAY_URL in deploy/.env}
+      DATABASE_URL: file:/app/.data/doot.sqlite
+      DOOT_REQUIRE_EXISTING_DB: ${DOOT_REQUIRE_EXISTING_DB:-}
+      DOOT_ADMIN_EMAILS: ${DOOT_ADMIN_EMAILS:-}
+      # D7: Cloudflare R2 via the S3 interface. Empty locally = no object storage.
+      SPACES_ENDPOINT: ${SPACES_ENDPOINT:-}
+      SPACES_REGION: ${SPACES_REGION:-auto}
+      SPACES_BUCKET: ${SPACES_BUCKET:-}
+      SPACES_KEY: ${SPACES_KEY:-}
+      SPACES_SECRET: ${SPACES_SECRET:-}
+      SPACES_PUBLIC_URL: ${SPACES_PUBLIC_URL:-}
+    volumes:
+      - doot-data:/app/.data   # D8: the SQLite file (accounts + saved games)
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 4s
+      start_period: 60s
+      retries: 5
+
+  relay:
+    image: ${DIJO_IMAGES:-dijo-games}/relay:${DIJO_TAG:-local}
+    build:
+      context: ./relay
+      args:
+        BASE_REGISTRY: ${BASE_REGISTRY:-docker.io/library}
+    restart: unless-stopped
+    # Flags (D2) are the image's default command:
+    #   --ws-port 7330 --health-port 7360 --param-ttl 28800 --signal-ttl 28800
+    healthcheck:
+      test: ["CMD", "busybox", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:7360/healthz"]
+      interval: 10s
+      timeout: 3s
+      start_period: 5s
+      retries: 5
+
+  caddy:
+    image: ${DIJO_IMAGES:-dijo-games}/caddy:${DIJO_TAG:-local}
+    build:
+      context: .
+      dockerfile: caddy/Dockerfile
+      args:
+        BASE_REGISTRY: ${BASE_REGISTRY:-docker.io/library}
+    restart: unless-stopped
+    depends_on:
+      doot: { condition: service_healthy }
+      relay: { condition: service_healthy }
+    environment:
+      DIJO_SITE_ADDRESS: ${DIJO_SITE_ADDRESS:-:8080}
+      DIJO_TLS: ${DIJO_TLS:-none}
+      DIJO_KEY_TV: ${DIJO_KEY_TV:?set DIJO_KEY_TV in deploy/.env}
+      DIJO_KEY_ADMIN: ${DIJO_KEY_ADMIN:?set DIJO_KEY_ADMIN in deploy/.env}
+      DIJO_GATE_TOKEN: ${DIJO_GATE_TOKEN:?set DIJO_GATE_TOKEN in deploy/.env}
+    # The only published port. Production (T6) maps 80/443 instead and sets
+    # DIJO_SITE_ADDRESS to the domain.
+    ports:
+      - "${DIJO_HTTP_PORT:-8080}:8080"
+    volumes:
+      - caddy-data:/data   # certificates, when Caddy manages TLS
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2020/healthz"]
+      interval: 10s
+      timeout: 3s
+      start_period: 5s
+      retries: 5
+
+volumes:
+  doot-data:
+  caddy-data:

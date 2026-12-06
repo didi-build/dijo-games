@@ -62,6 +62,17 @@ Hard deadline: **December 25, 2026.**
 - **Doot runs at the root of the domain**, because it hard-codes its paths. Our own pieces
   (the launcher, the relay) live under prefixes.
 
+## Run locally
+
+Needs Docker, Node 22 and pnpm 10.
+```sh
+cp deploy/.env.example deploy/.env          # dummy values work locally; never commit .env
+docker compose -f deploy/compose.yaml up -d --build --wait   # http://localhost:8080
+scripts/smoke-gate.sh                       # gate matrix (D11)
+pnpm install && node scripts/smoke-game.mjs # full VoteBox game through the gate
+```
+TV entry: `http://localhost:8080/enter/<DIJO_KEY_TV>`. Behind a TLS-intercepting proxy, build with `deploy/local/build-behind-proxy.sh`.
+
 ## Contract with the TV track
 
 The TV app opens one stable URL, `https://dijo.didi.build/enter/<device key>`, on every

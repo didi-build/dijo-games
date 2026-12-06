@@ -1,0 +1,82 @@
+name: smoke
+
+# Builds the deploy bundle (Doot, relay, Caddy), starts it with a throwaway
+# .env, and runs the gate matrix plus one full game through the gate.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - deploy/**
+      - scripts/smoke-*
+      - .github/workflows/smoke.yml
+      - package.json
+      - pnpm-lock.yaml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      COMPOSE: docker compose -f deploy/compose.yaml
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install Playwright
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+
+      - name: Write a throwaway deploy/.env
+        run: |
+          cp deploy/.env.example deploy/.env
+          for name in DIJO_KEY_TV DIJO_KEY_ADMIN DIJO_GATE_TOKEN SESSION_PASSWORD; do
+            value="$(openssl rand -hex 24)"
+            echo "::add-mask::$value"
+            sed -i "s/^$name=.*/$name=$value/" deploy/.env
+          done
+
+      - name: Build images
+        run: $COMPOSE build
+
+      - name: Start the stack and wait for health
+        run: $COMPOSE up -d --wait --wait-timeout 240
+
+      - name: Gate smoke test
+        run: scripts/smoke-gate.sh http://localhost:8080
+
+      - name: Game smoke test
+        run: node scripts/smoke-game.mjs http://localhost:8080
+
+      - name: Stack status and logs
+        if: always()
+        run: |
+          $COMPOSE ps || true
+          $COMPOSE logs --no-color --tail 300 || true
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-game-screenshots
+          path: test-results/smoke-game/
+          if-no-files-found: ignore
+
+      - name: Stop the stack
+        if: always()
+        run: $COMPOSE down -v

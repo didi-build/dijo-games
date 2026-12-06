@@ -4,5 +4,8 @@
   "type": "module",
   "packageManager": "pnpm@10.10.0",
   "engines": { "node": ">=22" },
-  "scripts": {}
+  "scripts": {},
+  "devDependencies": {
+    "playwright": "1.60.0"
+  }
 }

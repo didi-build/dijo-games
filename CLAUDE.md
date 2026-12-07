@@ -6,8 +6,8 @@ and `docs/build-plan.md` (your task) first.
 ## What this is
 A living-room party-game console. Games are **Doot** (self-hosted, MIT, never forked); live
 state runs through our own **CLASP relay**. The direction is hosting everything on an Android
-TV (`tvapp/`, branch `spike-tv-host`, being validated). The invariants below describe the
-earlier cloud-hosted stack on `main` (Caddy as the only public entry, with an access gate);
+TV (`tvapp/`, being validated on hardware). The invariants below describe the
+earlier cloud-hosted stack (Caddy as the only public entry, with an access gate);
 they stay binding for that code until a decision entry replaces them.
 
 ## Invariants (do not break)

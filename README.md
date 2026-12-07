@@ -10,10 +10,8 @@ party-game web app with ~30 Jackbox-style games. Live game state runs through a
 the TV host app, a Netflix-style launcher, a theme, a game catalog, and an update channel.
 
 > **Status: in active development.** The TV-hosted version (Android app in `tvapp/`) is
-> being validated on real hardware on the
-> [`spike-tv-host`](../../tree/spike-tv-host) branch. `main` still holds the earlier
-> cloud-hosted design (see [Earlier approach](#earlier-approach-cloud-hosted)), kept as the
-> fallback until the TV version passes.
+> being validated on real hardware. The earlier cloud-hosted design is still in the repo (see
+> [Earlier approach](#earlier-approach-cloud-hosted)) as the fallback until the TV version passes.
 
 ## How it works
 
@@ -62,8 +60,8 @@ the TV host app, a Netflix-style launcher, a theme, a game catalog, and an updat
 
 | Path | What |
 |---|---|
-| `tvapp/` (branch `spike-tv-host`) | Android TV app: `core/` (server, rules, update client; plain JVM, unit-tested) and `app/` (service, WebView, native launcher) |
-| `theme/` (branch `spike-tv-host`) | The Doot theme: `dijo.css`, test variants, bundled fonts |
+| `tvapp/` | Android TV app: `core/` (server, rules, self-update engine; plain JVM, unit-tested) and `app/` (service, WebView, native launcher) |
+| `theme/` | The Doot theme: `dijo.css`, test variants, bundled fonts |
 | `catalog/` | Game catalog overlay (`games.yaml`: shelves, tags, player counts) merged with Doot's data; drift check against the pinned Doot commit |
 | `launcher/` | Web launcher (Vite + Vue 3 + TypeScript) |
 | `scripts/` | Smoke tests: gate matrix, full Playwright games |
@@ -79,7 +77,7 @@ pnpm catalog:check && pnpm catalog:build
 pnpm --filter launcher dev
 ```
 
-**TV app** (branch `spike-tv-host`; Android SDK 35, JDK 17):
+**TV app** (Android SDK 35, JDK 17):
 ```sh
 spikes/tv-host/build-relay-android.sh                  # relay binaries for both ARM ABIs
 SITE=<Doot static build> spikes/tv-host/build-apk.sh   # APK with Doot + theme
@@ -88,10 +86,10 @@ cd tvapp && ./gradlew :core:test :app:testDebugUnitTest -PsiteDir=<Doot static b
 
 ## Releases and updates
 
-Installed apps update from this repo's Releases. A release is tagged `v<versionCode>`
-(for example `v2`) and has the APK attached. Drafts and pre-releases are ignored, so a
-release can be staged and published when ready. All releases must be signed with the same
-key.
+Installed apps update themselves from this repo's latest release: they read its `update.json`,
+download the APK it names, verify its SHA-256, and offer Install on the launcher's home screen.
+Releases are built and signed by the `tvapp-release` workflow as drafts and only reach TVs when
+published. See [`docs/self-update.md`](docs/self-update.md) and [`docs/releasing.md`](docs/releasing.md).
 
 ## Earlier approach: cloud-hosted
 

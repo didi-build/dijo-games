@@ -12,4 +12,7 @@ Chosen direction (Dec 7): **C3 Glass Spotlight, Iris accent** (`#8E8CFF`).
 - Panels use `backdrop-filter` blur. If the TV's GPU struggles, drop the blur rules and keep
   the rest (same palette, flat panels).
 
-Not decided yet: fonts (Doot default: Baloo 2, Figtree, DM Mono, loaded from Google Fonts).
+Fonts (Dec 7): **Nunito** (headings, 700–900) + **Inter** (body, 400–700). The room code, small
+labels and countdown keep Doot's mono font. For now `dijo.css` loads both from Google Fonts with
+`@import`; before the gift they will be bundled in the app and served from the TV, so nothing
+depends on the internet.

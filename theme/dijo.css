@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap');
 /* dijo theme C3 · Glass Spotlight · Iris accent. Tokens plus a few rules on Doot's shared classes; no layout changes.
    Glass, with secondary controls dimmed and lighter panels so the question and answers lead. */
 :root { color-scheme: dark; }
@@ -32,3 +33,5 @@ body {
 
 /* The countdown ring paints its centre with --surface; keep it solid so the number stays readable. */
 .cd .ring > .inner.mono { background: var(--bg-2); }
+:root, [data-theme], [data-theme="doot"] { --font-display: 'Nunito', system-ui, sans-serif; --font-body: 'Inter', system-ui, sans-serif; }
+h1, h2, h3 { letter-spacing: -0.01em; }

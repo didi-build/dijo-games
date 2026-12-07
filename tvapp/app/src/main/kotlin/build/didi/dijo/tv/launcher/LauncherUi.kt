@@ -312,13 +312,13 @@ private fun TopBar(chip: PlayerChip, onChip: (PlayerChip) -> Unit, onTools: () -
         PlayerChip.entries.forEach { c -> Chip(c.label, selected = c == chip) { onChip(c) } }
     }
     Spacer(Modifier.weight(1f))
-    Box(Modifier.size(8.dp).clip(CircleShape).background(if (status.relayHealthy) Dijo.Ok else Dijo.Bad))
-    Spacer(Modifier.width(10.dp))
-    // An available update takes the join text's place (Doot shows the join address in every
-    // lobby anyway), so the bar never overflows a 1080p screen.
+    // An available update takes the place of the relay dot and join text (Doot shows the join
+    // address in every lobby anyway): one calm signal, and the bar never overflows a 1080p screen.
     if (status.updateReady != null) {
         UpdatePill(onClick = onUpdate)
     } else {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(if (status.relayHealthy) Dijo.Ok else Dijo.Bad))
+        Spacer(Modifier.width(10.dp))
         Text(
             status.joinAddress?.let { "Phones join at $it" } ?: "Not on Wi-Fi: phones can't join",
             color = Dijo.InkSoft, fontFamily = Dijo.Body, fontSize = 14.sp, maxLines = 1,

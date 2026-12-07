@@ -4,9 +4,11 @@ Rules for any agent working in this repo. Read `README.md`, `docs/decisions.md` 
 and `docs/build-plan.md` (your task) first.
 
 ## What this is
-The games half of a private gift. A TV opens a launcher at `https://dijo.didi.build/games/`;
-games are **Doot** (self-hosted, MIT); live state runs through our own **CLASP relay**;
-**Caddy** is the only public entry and enforces the access gate.
+A living-room party-game console. Games are **Doot** (self-hosted, MIT, never forked); live
+state runs through our own **CLASP relay**. The direction is hosting everything on an Android
+TV (`tvapp/`, branch `spike-tv-host`, being validated). The invariants below describe the
+earlier cloud-hosted stack on `main` (Caddy as the only public entry, with an access gate);
+they stay binding for that code until a decision entry replaces them.
 
 ## Invariants (do not break)
 1. **Never fork or edit Doot.** Build it from upstream at the pinned commit in

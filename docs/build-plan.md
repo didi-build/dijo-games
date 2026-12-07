@@ -4,7 +4,7 @@ Written 2026-12-06. Deadline **2026-12-25**. Every task below is a self-containe
 a coding agent. Paste the whole task, including **Shared context**, into a fresh session on
 this repo.
 
-**v0 definition of done:** Kojo opens the TV app, picks a game from the launcher, friends
+**v0 definition of done:** someone opens the TV app, picks a game from the launcher, friends
 join by QR, the game finishes, and "Pick another game" returns to the launcher. Everything
 runs on `dijo.didi.build` for $0/month. Custom games are v1 (O4) and get their own plan.
 
@@ -63,7 +63,7 @@ files that Caddy serves at `/games/`.**
 
 ## Shared context (paste this above every task)
 
-> **Project.** `dijo-games` is the games half of a private Christmas gift: a TV opens a
+> **Project.** `dijo-games` is a private party-game night: a TV opens a
 > Netflix-style launcher at `https://dijo.didi.build/games/`, someone picks a party game, and
 > friends join from phones by QR. Games are provided by **Doot** (github.com/virgilvox/doot-games,
 > MIT), self-hosted and **never forked**. Live game state goes through our own **CLASP relay**.
@@ -233,7 +233,7 @@ and survive Doot version bumps.
 
 **Goal.** A static Vite + Vue 3 + TS app (D15) at `/games/` that a TV remote can drive.
 
-**Why.** It's the face of the gift. It's used from a sofa with a D-pad, not a mouse.
+**Why.** It's the face of the product. It's used from a sofa with a D-pad, not a mouse.
 
 **Scope**
 - **In:**

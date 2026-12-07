@@ -50,7 +50,7 @@ speaks SQLite/libSQL). Back it up.
 SQLite file), needed only to save custom games. Players never sign in.
 
 ### D9. v0 can ship without custom games (2026-12-05)
-The built-in games need nothing saved. Custom games are a v1 goal before Christmas if time
+The built-in games need nothing saved. Custom games are a v1 goal before launch if time
 allows.
 
 ### D10. Hosting: Google Cloud free tier, with Cloudflare in front (2026-12-06)

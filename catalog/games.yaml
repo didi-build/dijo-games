@@ -93,7 +93,7 @@ games:
 # Custom games (saved Doot games, hosted at /host/g/<savedId>). None in v0 (D9).
 # Example:
 #   - savedId: abc123
-#     name: Kojo Trivia
+#     name: House Trivia
 #     blurb: Questions only the family can answer.
 #     shelf: quiz
 #     featured: 0

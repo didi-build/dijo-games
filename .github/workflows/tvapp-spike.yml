@@ -1,0 +1,103 @@
+# Spike (TV as host): build the Android TV APK on a GitHub runner, which has the
+# Android SDK that the agent sandbox can't download (dl.google.com is blocked there).
+#
+# Produces two APKs from ONE job, so they share the runner's debug signing key:
+#   dijo-tv-v1.apk  install this on the TV first
+#   dijo-tv-v2.apk  identical but versionCode 2, to test the in-app update path
+# Both contain the real site: Doot's static build (pinned commit, relay URL placeholder)
+# plus our launcher + catalog at /games/. See docs/spikes/03-*.md and 04-*.md.
+name: tvapp-spike
+
+on:
+  push:
+    branches: [spike-tv-host]
+    paths:
+      - 'tvapp/**'
+      - 'spikes/tv-host/**'
+      - 'launcher/**'
+      - 'catalog/**'
+      - '.github/workflows/tvapp-spike.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: tvapp-spike-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOOT_REPO: https://github.com/virgilvox/doot-games.git
+  DOOT_COMMIT: 120cc83c7f3b915036b4b38210b4c4e2baa7fcd2
+  RELAY_PLACEHOLDER: ws://dijo-relay-placeholder.invalid:7330
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.10.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Relay for Android (static musl, arm64-v8a + armeabi-v7a)
+        env:
+          BUILD_DIR: ${{ runner.temp }}/relay
+          CLASP_SRC: ${{ runner.temp }}/no-local-clasp   # forces a fresh clone at the pinned commit
+        run: spikes/tv-host/build-relay-android.sh
+
+      - name: Doot static build at the pinned commit
+        run: |
+          git init -q "$RUNNER_TEMP/doot" && cd "$RUNNER_TEMP/doot"
+          git fetch -q --depth 1 "$DOOT_REPO" "$DOOT_COMMIT" && git checkout -q FETCH_HEAD
+          pnpm install --frozen-lockfile
+          # SESSION_PASSWORD is only needed by Nitro's prerenderer; it is not shipped.
+          SESSION_PASSWORD="$(openssl rand -hex 24)" \
+          CLASP_RELAY_URL="$RELAY_PLACEHOLDER" NUXT_PUBLIC_RELAY_URL="$RELAY_PLACEHOLDER" \
+            pnpm --filter @doot-games/web generate
+          test -f apps/web/.output/public/200.html
+          grep -rlq "$RELAY_PLACEHOLDER" apps/web/.output/public
+          # Nothing secret may end up in the APK.
+          ! grep -rIl "SESSION_PASSWORD" apps/web/.output/public
+
+      - name: Launcher + catalog, assembled into one site
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm catalog:check
+          pnpm catalog:build
+          pnpm launcher:build
+          SITE="$RUNNER_TEMP/site"
+          cp -r "$RUNNER_TEMP/doot/apps/web/.output/public" "$SITE"
+          rm -rf "$SITE/games" && cp -r launcher/dist "$SITE/games"
+          cp catalog/dist/catalog.json "$SITE/games/catalog.json"
+          echo "SITE=$SITE" >> "$GITHUB_ENV"
+          du -sh "$SITE"
+
+      - name: APK v1 (install first)
+        run: |
+          VERSION_CODE=1 spikes/tv-host/build-apk.sh
+          mkdir -p "$RUNNER_TEMP/out"
+          cp tvapp/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/out/dijo-tv-v1.apk"
+
+      - name: APK v2 (same signing key; for the update test)
+        run: |
+          VERSION_CODE=2 spikes/tv-host/build-apk.sh
+          cp tvapp/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/out/dijo-tv-v2.apk"
+          cd "$RUNNER_TEMP/out" && sha256sum -- *.apk | tee SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dijo-tv-apks
+          path: ${{ runner.temp }}/out/
+          retention-days: 14

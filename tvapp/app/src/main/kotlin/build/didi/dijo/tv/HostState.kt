@@ -16,6 +16,9 @@ object HostState {
     @Volatile var relayLastExit: Int? = null
     @Volatile var updateStatus: String = "idle"
     @Volatile var error: String? = null
+    /** Test switches, set from the phone page (/__tv/): theme look for Doot pages, FPS meter. */
+    @Volatile var look = build.didi.dijo.tv.core.SiteRules.Look.FULL
+    @Volatile var fps = false
 
     private val log = ArrayDeque<String>()
 

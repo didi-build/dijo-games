@@ -42,6 +42,7 @@ class HostService : Service() {
                     host = "0.0.0.0",   // phones on the Wi-Fi must reach it
                     blobs = BlobStore(File(cacheDir, "blobs")),
                     extraRoutes = tvRoutes(applicationContext),
+                    look = { HostState.look to HostState.fps },
                 ).also { it.start() }
                 HostState.serverRunning = true
             } catch (e: Exception) {

@@ -40,6 +40,8 @@ class SiteServer(
     private val relayPort: Int = SiteRules.RELAY_PORT,   // only changed for host-side tests
     private val blobs: BlobStore,
     private val extraRoutes: Route.() -> Unit = {},
+    /** Current look and FPS-meter setting for Doot pages (the app lets a phone switch them). */
+    private val look: () -> Pair<SiteRules.Look, Boolean> = { SiteRules.Look.FULL to false },
 ) {
     private var server: EmbeddedServer<*, *>? = null
     /** Theme is applied only when the site ships one (the stand-in site does not). */
@@ -75,7 +77,7 @@ class SiteServer(
             // The body depends on the Host header (phone vs TV), so tell caches.
             call.response.header(HttpHeaders.Vary, "Host")
             var html = SiteRules.rewriteHtml(file.readText(Charsets.UTF_8), call.request.header(HttpHeaders.Host), relayPort)
-            if (themed) html = SiteRules.injectTheme(html, path)
+            if (themed) look().let { (l, fps) -> html = SiteRules.injectTheme(html, path, l, fps) }
             call.respondText(html, ContentType.Text.Html.withCharset(Charsets.UTF_8))
         } else {
             call.respond(LocalFileContent(file, ContentType.parse(type)))

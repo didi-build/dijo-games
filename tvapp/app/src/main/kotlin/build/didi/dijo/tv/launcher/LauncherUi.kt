@@ -38,6 +38,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,21 +68,43 @@ import build.didi.dijo.tv.core.launcher.buildView
 import kotlinx.coroutines.delay
 
 /** Status shown in the top bar: where phones join and whether the relay is healthy. */
-data class HostStatus(val joinAddress: String?, val relayHealthy: Boolean)
+data class HostStatus(val joinAddress: String?, val relayHealthy: Boolean, val fpsMeter: Boolean = false)
 
 /** TV-safe margins: ~5% of a 960x540 dp screen. */
 private val SafeX = 48.dp
 private val SafeY = 27.dp
 
 @Composable
-fun LauncherApp(catalog: Catalog?, error: String?, status: HostStatus, onHost: (Game) -> Unit) {
+fun LauncherApp(catalog: Catalog?, error: String?, status: HostStatus, onTools: () -> Unit = {}, onHost: (Game) -> Unit) {
     Box(Modifier.fillMaxSize().background(Dijo.Bg).drawBehind { glows() }) {
         when {
             error != null -> Message("Couldn't load the games", error)
             catalog == null -> Message("Getting the games ready…", null)
-            else -> Screens(catalog, status, onHost)
+            else -> Screens(catalog, status, onTools, onHost)
+        }
+        if (status.fpsMeter) FpsMeter(Modifier.align(Alignment.TopCenter).padding(top = 6.dp))
+    }
+}
+
+/** Same readout as the web pages' meter (theme/live.js): frames per second and the longest
+ *  gap between frames over the last second, measured on Compose's frame clock. */
+@Composable
+private fun FpsMeter(modifier: Modifier) {
+    var text by remember { mutableStateOf("… fps") }
+    LaunchedEffect(Unit) {
+        var frames = 0; var worst = 0L
+        var last = withFrameNanos { it }; var start = last
+        while (true) {
+            val t = withFrameNanos { it }
+            worst = maxOf(worst, t - last); last = t; frames++
+            if (t - start >= 1_000_000_000L) {
+                text = "${(frames * 1e9 / (t - start)).toInt()} fps · worst ${worst / 1_000_000} ms"
+                frames = 0; worst = 0; start = t
+            }
         }
     }
+    Text(text, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+        modifier = modifier.clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = 0.72f)).padding(horizontal = 10.dp, vertical = 6.dp))
 }
 
 /** The same three soft glows as the Doot theme's page background. */
@@ -103,7 +126,7 @@ private fun Message(title: String, detail: String?) = Column(
 }
 
 @Composable
-private fun Screens(catalog: Catalog, status: HostStatus, onHost: (Game) -> Unit) {
+private fun Screens(catalog: Catalog, status: HostStatus, onTools: () -> Unit, onHost: (Game) -> Unit) {
     var chip by remember { mutableStateOf(PlayerChip.ANY) }
     var open by remember { mutableStateOf<Game?>(null) }
     var restoreFocusTo by remember { mutableStateOf<String?>(null) }
@@ -116,7 +139,7 @@ private fun Screens(catalog: Catalog, status: HostStatus, onHost: (Game) -> Unit
         Detail(catalog, game, onHost = { onHost(game) }, onBack = { restoreFocusTo = game.id; open = null })
     } else {
         Home(
-            catalog, status, chip, onChip = { chip = it }, columnState, rowStates,
+            catalog, status, chip, onChip = { chip = it }, onTools, columnState, rowStates,
             restoreFocusTo = restoreFocusTo, onRestored = { restoreFocusTo = null },
             onOpen = { open = it },
         )
@@ -137,6 +160,7 @@ private fun Home(
     status: HostStatus,
     chip: PlayerChip,
     onChip: (PlayerChip) -> Unit,
+    onTools: () -> Unit,
     columnState: LazyListState,
     rowStates: MutableMap<String, LazyListState>,
     restoreFocusTo: String?,
@@ -157,7 +181,7 @@ private fun Home(
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(chip, onChip, status)
+        TopBar(chip, onChip, onTools, status)
         Hero(hero, catalog, Modifier.fillMaxWidth().height(250.dp))
         if (view.all.isEmpty()) {
             Text("No games for that many players.", color = Dijo.InkSoft, fontFamily = Dijo.Body, fontSize = 18.sp, modifier = Modifier.padding(horizontal = SafeX, vertical = 24.dp))
@@ -185,7 +209,7 @@ private fun Home(
 }
 
 @Composable
-private fun TopBar(chip: PlayerChip, onChip: (PlayerChip) -> Unit, status: HostStatus) = Row(
+private fun TopBar(chip: PlayerChip, onChip: (PlayerChip) -> Unit, onTools: () -> Unit, status: HostStatus) = Row(
     Modifier.fillMaxWidth().padding(start = SafeX, end = SafeX, top = SafeY, bottom = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
@@ -203,6 +227,9 @@ private fun TopBar(chip: PlayerChip, onChip: (PlayerChip) -> Unit, status: HostS
         status.joinAddress?.let { "Phones join at $it" } ?: "Not on Wi-Fi: phones can't join",
         color = Dijo.InkSoft, fontFamily = Dijo.Body, fontSize = 14.sp,
     )
+    Spacer(Modifier.width(16.dp))
+    // Spike only: the TV's own debug/update page (installs are only allowed from the TV).
+    Chip("TV tools", selected = false, onClick = onTools)
 }
 
 @Composable

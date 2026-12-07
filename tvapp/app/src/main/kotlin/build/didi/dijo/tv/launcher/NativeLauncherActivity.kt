@@ -36,8 +36,10 @@ class NativeLauncherActivity : ComponentActivity() {
             LaunchedEffect(Unit) {
                 try { catalog = CatalogSource.load() } catch (e: Exception) { error = e.message ?: e.toString() }
             }
-            LaunchedEffect(Unit) { while (true) { status = currentStatus(); delay(2000) } }
-            LauncherApp(catalog, error, status, onHost = { game ->
+            LaunchedEffect(Unit) { while (true) { status = currentStatus(); delay(1000) } }
+            LauncherApp(catalog, error, status, onTools = {
+                startActivity(Intent(this, GameActivity::class.java).putExtra(MainActivity.EXTRA_PATH, "/__tv/"))
+            }, onHost = { game ->
                 startActivity(
                     Intent(this, GameActivity::class.java).putExtra(MainActivity.EXTRA_PATH, game.host),
                 )
@@ -52,6 +54,6 @@ class NativeLauncherActivity : ComponentActivity() {
 
     private fun currentStatus(): HostStatus {
         val ip = LanAddress.current(this).also { HostState.lanIp = it }
-        return HostStatus(ip?.let { "$it:${BuildConfig.HTTP_PORT}" }, HostState.relayHealthy)
+        return HostStatus(ip?.let { "$it:${BuildConfig.HTTP_PORT}" }, HostState.relayHealthy, HostState.fps)
     }
 }

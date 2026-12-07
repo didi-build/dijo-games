@@ -33,17 +33,29 @@ object SiteRules {
         body.replace(RELAY_PLACEHOLDER, relayUrlFor(hostHeader, relayPort))
 
     /** Our Doot theme (repo `theme/`, copied into the site as `dijo/`): colours, glass and fonts
-     *  only, applied by linking one stylesheet. Doot itself stays unmodified. */
+     *  only, applied by linking stylesheets. Doot itself stays unmodified. */
     const val THEME_FILE = "dijo/theme.css"
-    const val THEME_LINK = "<link rel=\"stylesheet\" id=\"dijo-theme\" href=\"/$THEME_FILE\">"
 
-    /** Link the theme into a Doot page (the site-relative [path] it is served for). Our launcher
-     *  under games/ has its own styles and is left alone. The link goes last in <head> so it
-     *  wins over Doot's own stylesheets at equal specificity. */
-    fun injectTheme(html: String, path: String): String {
-        if (path == "games" || path.startsWith("games/")) return html
+    /** Which look Doot pages get (switchable live from a phone, for testing on the TV). */
+    enum class Look { FULL, NO_BLUR, OFF }
+
+    /**
+     * Link the theme into a Doot page (the site-relative [path] it is served for). Our launcher
+     * under games/ has its own styles: it only gets live.js, for the FPS meter. Tags go last in <head> so they win over
+     * Doot's own stylesheets at equal specificity. Both stylesheets are always present and
+     * switched with `media` ("not all" = off), so `dijo/live.js` can flip the look (and the
+     * FPS meter) without a reload, mid-game.
+     */
+    fun injectTheme(html: String, path: String, look: Look = Look.FULL, fps: Boolean = false): String {
         val at = html.indexOf("</head>")
-        return if (at < 0) html else html.substring(0, at) + THEME_LINK + html.substring(at)
+        if (at < 0) return html
+        val script = "<script src=\"/dijo/live.js\" data-fps=\"$fps\" defer></script>"
+        if (path == "games" || path.startsWith("games/")) return html.substring(0, at) + script + html.substring(at)
+        fun media(on: Boolean) = if (on) "all" else "not all"
+        val tags = "<link rel=\"stylesheet\" id=\"dijo-theme\" href=\"/$THEME_FILE\" media=\"${media(look != Look.OFF)}\">" +
+            "<link rel=\"stylesheet\" id=\"dijo-noblur\" href=\"/dijo/no-blur.css\" media=\"${media(look == Look.NO_BLUR)}\">" +
+            script
+        return html.substring(0, at) + tags + html.substring(at)
     }
 
     /**

@@ -1,6 +1,7 @@
 package build.didi.dijo.tv
 
 import android.content.Context
+import build.didi.dijo.tv.core.SiteRules
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
@@ -33,6 +34,18 @@ fun tvRoutes(context: Context): Route.() -> Unit = {
         }
         call.respondText(json.toString(), ContentType.Application.Json)
     }
+    // Test switches: open to the whole LAN on purpose (they only change looks), so they can be
+    // flipped from a phone while the TV shows a game. Doot pages follow within ~2 s (live.js).
+    get("/__tv/look") { call.respondText(lookJson(), ContentType.Application.Json) }
+    get("/__tv/look/set") {
+        when (call.request.queryParameters["look"]) {
+            "full" -> HostState.look = SiteRules.Look.FULL
+            "noblur" -> HostState.look = SiteRules.Look.NO_BLUR
+            "off" -> HostState.look = SiteRules.Look.OFF
+        }
+        call.request.queryParameters["fps"]?.let { HostState.fps = it == "1" }
+        call.respondText(lookJson(), ContentType.Application.Json)
+    }
     get("/__tv/relay-log") { call.respondText(HostState.relayLog().joinToString("\n")) }
     get("/__tv/") {
         val html = context.assets.open("tvdebug/index.html").bufferedReader().readText()
@@ -58,6 +71,11 @@ fun tvRoutes(context: Context): Route.() -> Unit = {
         call.respondText("started")
     }
 }
+
+private fun lookJson() = buildJsonObject {
+    put("look", when (HostState.look) { SiteRules.Look.FULL -> "full"; SiteRules.Look.NO_BLUR -> "noblur"; SiteRules.Look.OFF -> "off" })
+    put("fps", HostState.fps)
+}.toString()
 
 /** True if the request came from this TV (loopback, or the TV's own LAN address). */
 private fun ApplicationCall.fromThisTv(): Boolean {

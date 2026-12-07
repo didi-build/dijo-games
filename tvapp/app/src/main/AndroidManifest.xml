@@ -30,22 +30,15 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:banner="@drawable/banner"
-            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <!-- The Android TV home screen lists apps with this category. -->
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-                <!-- Phones/tablets/emulators, for testing. -->
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density" />
+        <!-- The web launcher: no home-screen entry (Google TV shows one tile per app, the native
+             launcher below). Reached from the native launcher's TV tools page, or by adb:
+             adb shell am start -n build.didi.dijo.tv/.MainActivity -->
 
-        <!-- Spike: the same launcher drawn natively (Compose for TV), as a second home-screen
-             tile so both can be compared on the TV. Its own task, so the two don't mix. -->
+        <!-- The home-screen tile: the native launcher (Compose for TV). Its own task. -->
         <activity
             android:name=".launcher.NativeLauncherActivity"
             android:exported="true"
-            android:label="@string/native_name"
             android:banner="@drawable/banner_native"
             android:taskAffinity="build.didi.dijo.tv.native"
             android:launchMode="singleTask"

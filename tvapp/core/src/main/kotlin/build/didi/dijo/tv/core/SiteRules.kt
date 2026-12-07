@@ -32,6 +32,20 @@ object SiteRules {
     fun rewriteHtml(body: String, hostHeader: String?, relayPort: Int = RELAY_PORT): String =
         body.replace(RELAY_PLACEHOLDER, relayUrlFor(hostHeader, relayPort))
 
+    /** Our Doot theme (repo `theme/`, copied into the site as `dijo/`): colours, glass and fonts
+     *  only, applied by linking one stylesheet. Doot itself stays unmodified. */
+    const val THEME_FILE = "dijo/theme.css"
+    const val THEME_LINK = "<link rel=\"stylesheet\" id=\"dijo-theme\" href=\"/$THEME_FILE\">"
+
+    /** Link the theme into a Doot page (the site-relative [path] it is served for). Our launcher
+     *  under games/ has its own styles and is left alone. The link goes last in <head> so it
+     *  wins over Doot's own stylesheets at equal specificity. */
+    fun injectTheme(html: String, path: String): String {
+        if (path == "games" || path.startsWith("games/")) return html
+        val at = html.indexOf("</head>")
+        return if (at < 0) html else html.substring(0, at) + THEME_LINK + html.substring(at)
+    }
+
     /**
      * Normalise a request path to a site-relative path ("" = site root), or null if it tries
      * to escape the site (`..`) or is malformed. Query strings must already be stripped.

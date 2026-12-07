@@ -1,5 +1,7 @@
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
@@ -7,6 +9,8 @@ import org.gradle.api.tasks.TaskAction
 plugins {
     id("com.android.application") version "8.7.3"
     kotlin("android") version "2.2.21"
+    // Compose compiler for the native launcher spike (launcher/).
+    id("org.jetbrains.kotlin.plugin.compose") version "2.2.21"
 }
 
 // Which static site goes into the APK (assets/www): the committed stand-in by default, or a
@@ -35,7 +39,8 @@ android {
         buildConfigField("String", "UPDATE_REPO", "\"didi-build/dijo-tv-apk\"")
     }
 
-    buildFeatures { buildConfig = true }
+    buildFeatures { buildConfig = true; compose = true }
+    testOptions { unitTests.isIncludeAndroidResources = true }
 
     packaging {
         jniLibs {
@@ -60,20 +65,66 @@ android {
 
 dependencies {
     implementation(project(":core"))
+    // Native launcher spike: Compose for TV.
+    implementation(platform("androidx.compose:compose-bom:2024.12.01"))
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.tv:tv-material:1.0.0")
+    implementation("androidx.activity:activity-compose:1.9.3")
+
+    // Renders the native launcher on the JVM (Robolectric, native graphics) to PNGs, so the
+    // layout can be checked without a TV or emulator. See LauncherScreensTest.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 
-/** Copies the chosen site into a generated assets dir as assets/www/. */
+// Robolectric's Android jar, resolved by Gradle (proxy, retries, cache) rather than by
+// Robolectric's own downloader; the tests then run offline.
+val robolectricSdk: Configuration by configurations.creating
+dependencies {
+    // 14 = the sdk the test runs on; 15 = compileSdk, which Robolectric reads resources from.
+    robolectricSdk("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
+    robolectricSdk("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
+}
+val robolectricJars = layout.buildDirectory.dir("robolectric-jars")
+val copyRobolectricSdk = tasks.register<Copy>("copyRobolectricSdk") { from(robolectricSdk); into(robolectricJars) }
+
+// -PsiteDir also feeds the screen test real covers and the real catalog.
+tasks.withType<Test>().configureEach {
+    dependsOn(copyRobolectricSdk)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", robolectricJars.get().asFile.path)
+    systemProperty("siteDir", siteDir)
+    systemProperty("screensDir", layout.buildDirectory.dir("screens").get().asFile.path)
+}
+
+/** Copies the chosen site into a generated assets dir as assets/www/, plus our Doot theme
+ *  (repo theme/: dijo.css and its fonts) as www/dijo/ when building with a real Doot site. */
 abstract class CopySite : DefaultTask() {
     @get:InputDirectory abstract val source: DirectoryProperty
+    @get:InputDirectory abstract val theme: DirectoryProperty
+    @get:Input abstract val withTheme: Property<Boolean>
     @get:OutputDirectory abstract val outputDir: DirectoryProperty
     @TaskAction fun copy() {
         val out = outputDir.get().asFile.resolve("www")
         out.deleteRecursively()
         source.get().asFile.copyRecursively(out)
         out.resolve("README.md").delete()
+        if (withTheme.get()) {
+            val t = theme.get().asFile
+            t.resolve("dijo.css").copyTo(out.resolve("dijo/theme.css"))
+            t.resolve("fonts").copyRecursively(out.resolve("dijo/fonts"))
+        }
     }
 }
-val copySite = tasks.register<CopySite>("copySite") { source.set(file(siteDir)) }
+val copySite = tasks.register<CopySite>("copySite") {
+    source.set(file(siteDir))
+    theme.set(rootProject.file("../theme"))
+    // The stand-in site is not Doot, so it gets no Doot theme. -PnoTheme builds an unthemed APK.
+    withTheme.set(siteDir != rootProject.file("site-standin").path && !hasProperty("noTheme"))
+}
 androidComponents {
     onVariants { variant -> variant.sources.assets?.addGeneratedSourceDirectory(copySite, CopySite::outputDir) }
 }

@@ -34,7 +34,10 @@ import kotlin.concurrent.thread
  * Debug entry point (Tuesday): `adb shell am start -n build.didi.dijo.tv/.MainActivity --es path /__tv/`
  * opens any path on our server instead of /games/.
  */
-class MainActivity : Activity() {
+open class MainActivity : Activity() {
+    /** Leaving this screen stops the servers, unless another screen of ours is still open. */
+    protected open val keepServerOnExit = false
+
     private lateinit var web: WebView
     private lateinit var status: TextView
     private val ui = Handler(Looper.getMainLooper())
@@ -91,7 +94,7 @@ class MainActivity : Activity() {
             HostState.error = "no LAN address: connect the TV to Wi-Fi/Ethernet; QR codes won't work"
             status.visibility = View.VISIBLE
         } else if (HostState.error?.startsWith("no LAN") == true) HostState.error = null
-        val path = intent.getStringExtra("path") ?: "/games/"
+        val path = intent.getStringExtra(EXTRA_PATH) ?: "/games/"
         web.loadUrl("http://${ip ?: "127.0.0.1"}:$port$path")
     }
 
@@ -139,8 +142,20 @@ class MainActivity : Activity() {
         getSystemService(ConnectivityManager::class.java)!!.unregisterNetworkCallback(netCallback)
         ui.removeCallbacksAndMessages(null)
         // Back out of the app = closed: stop the servers. (Home keeps them running.)
-        if (isFinishing) HostService.stop(this)
+        if (isFinishing && !keepServerOnExit) HostService.stop(this)
         web.destroy()
         super.onDestroy()
     }
+
+    companion object {
+        const val EXTRA_PATH = "path"
+    }
+}
+
+/**
+ * A Doot page opened from the native launcher spike: same WebView screen, but a standard
+ * activity on top of the launcher (Back returns to it) that leaves the servers running.
+ */
+class GameActivity : MainActivity() {
+    override val keepServerOnExit = true
 }

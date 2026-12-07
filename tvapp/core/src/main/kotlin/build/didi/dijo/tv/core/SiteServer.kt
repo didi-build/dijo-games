@@ -42,6 +42,8 @@ class SiteServer(
     private val extraRoutes: Route.() -> Unit = {},
 ) {
     private var server: EmbeddedServer<*, *>? = null
+    /** Theme is applied only when the site ships one (the stand-in site does not). */
+    private val themed = File(siteRoot, SiteRules.THEME_FILE).isFile
 
     fun start() {
         blobs.cleanup()
@@ -72,7 +74,8 @@ class SiteServer(
         if (type.startsWith("text/html")) {
             // The body depends on the Host header (phone vs TV), so tell caches.
             call.response.header(HttpHeaders.Vary, "Host")
-            val html = SiteRules.rewriteHtml(file.readText(Charsets.UTF_8), call.request.header(HttpHeaders.Host), relayPort)
+            var html = SiteRules.rewriteHtml(file.readText(Charsets.UTF_8), call.request.header(HttpHeaders.Host), relayPort)
+            if (themed) html = SiteRules.injectTheme(html, path)
             call.respondText(html, ContentType.Text.Html.withCharset(Charsets.UTF_8))
         } else {
             call.respond(LocalFileContent(file, ContentType.parse(type)))

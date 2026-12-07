@@ -24,6 +24,15 @@ class SiteRulesTest {
         assertEquals("""<script>a="ws://10.0.0.5:7330";b="ws://10.0.0.5:7330"</script>""", SiteRules.rewriteHtml(html, "10.0.0.5:8090"))
     }
 
+    @Test fun `theme is linked last in head of doot pages only`() {
+        val html = "<html><head><link rel=\"stylesheet\" href=\"/_nuxt/a.css\"></head><body></body></html>"
+        val themed = SiteRules.injectTheme(html, "host/over-under")
+        assertEquals("<html><head><link rel=\"stylesheet\" href=\"/_nuxt/a.css\">${SiteRules.THEME_LINK}</head><body></body></html>", themed)
+        assertEquals(html, SiteRules.injectTheme(html, "games"))
+        assertEquals(html, SiteRules.injectTheme(html, "games/shelf/party"))
+        assertEquals("no head", SiteRules.injectTheme("no head", ""))
+    }
+
     @Test fun `normalize rejects traversal`() {
         assertEquals("", SiteRules.normalize("/"))
         assertEquals("play/ABCD", SiteRules.normalize("/play//ABCD/"))

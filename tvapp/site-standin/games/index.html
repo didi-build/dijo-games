@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>dijo TV host test</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The server replaces the placeholder below with ws://<Host header>:7330. -->
+<script>window.__RELAY__ = "ws://dijo-relay-placeholder.invalid:7330";</script>
+<link rel="stylesheet" href="/games/app.css">
+</head><body>
+<h1>dijo TV host: test page</h1>
+<table>
+  <tr><th>Page URL (QR target)</th><td id="origin"></td></tr>
+  <tr><th>Relay URL (rewritten)</th><td id="relay"></td></tr>
+  <tr><th>Relay WebSocket</th><td id="ws">not tried</td></tr>
+  <tr><th>Secure context</th><td id="secure"></td></tr>
+  <tr><th>localStorage</th><td id="storage"></td></tr>
+  <tr><th>Last key</th><td id="key">press a D-pad key</td></tr>
+</table>
+<nav>
+  <button id="btn-ws" autofocus>Connect to relay</button>
+  <button id="btn-beep">Play a beep (autoplay)</button>
+  <a href="/play/ABCD">SPA route /play/ABCD</a>
+  <a href="/games/missing.js">Missing asset (404)</a>
+  <a href="/__tv/">TV debug page</a>
+</nav>
+<p class="hint">Phones: open <b id="join"></b> in a browser on the same Wi-Fi.</p>
+<script src="/games/app.js"></script>
+</body></html>

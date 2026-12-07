@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 320x180 dp TV banner (vector, so no binary PNG in git). A real one comes later. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp" android:height="180dp"
+    android:viewportWidth="320" android:viewportHeight="180">
+    <path android:fillColor="#FF1B2A49" android:pathData="M0,0h320v180h-320z" />
+    <path android:fillColor="#FFFFC400" android:pathData="M60,50h40a40,40 0,0 1,0 80h-40z" />
+    <path android:fillColor="#FF1B2A49" android:pathData="M78,68h20a22,22 0,0 1,0 44h-20z" />
+    <path android:fillColor="#FFFF5A5F" android:pathData="M150,90m-28,0a28,28 0,1 1,56 0a28,28 0,1 1,-56 0" />
+    <path android:fillColor="#FF4CC9F0" android:pathData="M210,62h56v56h-56z" />
+</vector>

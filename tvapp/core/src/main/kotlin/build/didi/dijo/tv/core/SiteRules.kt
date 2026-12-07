@@ -15,7 +15,7 @@ object SiteRules {
      * whatever host it loaded. Anything that is not a plain hostname / IPv4 / [IPv6] (a
      * hostile or garbled header) falls back to 127.0.0.1 rather than being echoed into HTML.
      */
-    fun relayUrlFor(hostHeader: String?): String = "ws://${hostnameOf(hostHeader)}:$RELAY_PORT"
+    fun relayUrlFor(hostHeader: String?, relayPort: Int = RELAY_PORT): String = "ws://${hostnameOf(hostHeader)}:$relayPort"
 
     internal fun hostnameOf(hostHeader: String?): String {
         val h = hostHeader?.trim().orEmpty()
@@ -29,8 +29,8 @@ object SiteRules {
 
     /** Replace the placeholder in an HTML body. Only text/html is rewritten (S1: the
      *  placeholder only appears in HTML), which keeps JS/CSS byte-identical and cacheable. */
-    fun rewriteHtml(body: String, hostHeader: String?): String =
-        body.replace(RELAY_PLACEHOLDER, relayUrlFor(hostHeader))
+    fun rewriteHtml(body: String, hostHeader: String?, relayPort: Int = RELAY_PORT): String =
+        body.replace(RELAY_PLACEHOLDER, relayUrlFor(hostHeader, relayPort))
 
     /**
      * Normalise a request path to a site-relative path ("" = site root), or null if it tries

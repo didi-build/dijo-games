@@ -18,7 +18,6 @@ import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
-import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
 import java.io.File
 
@@ -32,28 +31,24 @@ import java.io.File
  *
  * @param extraRoutes the app's own routes (status, debug, update), added before the
  *        catch-all static route.
- * @param roomsApi placeholder for Doot's blob API (/api/rooms/<code>/blobs...), which the
- *        static build lacks. TODO(S4): implement the contract from the parent spike.
+ * @param blobs storage for Doot's blob API ([dootApi]), which the static build lacks.
  */
 class SiteServer(
     private val siteRoot: File,
     private val port: Int,
     private val host: String = "0.0.0.0",
-    private val roomsApi: suspend (ApplicationCall) -> Unit = {
-        it.respondText("""{"error":"blob API not implemented yet"}""", ContentType.Application.Json, HttpStatusCode.NotImplemented)
-    },
+    private val relayPort: Int = SiteRules.RELAY_PORT,   // only changed for host-side tests
+    private val blobs: BlobStore,
     private val extraRoutes: Route.() -> Unit = {},
 ) {
     private var server: EmbeddedServer<*, *>? = null
 
     fun start() {
+        blobs.cleanup()
         server = embeddedServer(CIO, port = port, host = host) {
             install(PartialContent)
             routing {
-                // Doot's layout calls this on every page; the static build has no auth server.
-                // `null` = "not signed in", which is what we want on the TV.
-                get("/api/auth/get-session") { call.respondText("null", ContentType.Application.Json) }
-                route("/api/rooms/{rest...}") { handle { roomsApi(call) } }
+                dootApi(blobs)
                 extraRoutes()
                 get("{rest...}") { serveStatic(call) }
             }
@@ -77,7 +72,7 @@ class SiteServer(
         if (type.startsWith("text/html")) {
             // The body depends on the Host header (phone vs TV), so tell caches.
             call.response.header(HttpHeaders.Vary, "Host")
-            val html = SiteRules.rewriteHtml(file.readText(Charsets.UTF_8), call.request.header(HttpHeaders.Host))
+            val html = SiteRules.rewriteHtml(file.readText(Charsets.UTF_8), call.request.header(HttpHeaders.Host), relayPort)
             call.respondText(html, ContentType.Text.Html.withCharset(Charsets.UTF_8))
         } else {
             call.respond(LocalFileContent(file, ContentType.parse(type)))

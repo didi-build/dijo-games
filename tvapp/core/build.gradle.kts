@@ -26,3 +26,14 @@ tasks.test {
     systemProperty("standinSite", rootProject.file("site-standin").absolutePath)
     testLogging { events("passed", "failed", "skipped"); showStandardStreams = true }
 }
+
+tasks.register<JavaExec>("runSite") {
+    description = "Run the TV web server on this machine (host-side testing)."
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("build.didi.dijo.tv.core.DevMainKt")
+    args(
+        (findProperty("site") as String?) ?: rootProject.file("site-standin").path,
+        (findProperty("port") as String?) ?: "8090",
+        (findProperty("relayPort") as String?) ?: "7330",
+    )
+}

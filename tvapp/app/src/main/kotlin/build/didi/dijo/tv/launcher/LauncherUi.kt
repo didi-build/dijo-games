@@ -68,19 +68,32 @@ import build.didi.dijo.tv.core.launcher.buildView
 import kotlinx.coroutines.delay
 
 /** Status shown in the top bar: where phones join and whether the relay is healthy. */
-data class HostStatus(val joinAddress: String?, val relayHealthy: Boolean, val fpsMeter: Boolean = false)
+data class HostStatus(
+    val joinAddress: String?,
+    val relayHealthy: Boolean,
+    val fpsMeter: Boolean = false,
+    /** Label for the update button ("Update to v2", "Downloading 40%"), or null = no update. */
+    val update: String? = null,
+)
 
 /** TV-safe margins: ~5% of a 960x540 dp screen. */
 private val SafeX = 48.dp
 private val SafeY = 27.dp
 
 @Composable
-fun LauncherApp(catalog: Catalog?, error: String?, status: HostStatus, onTools: () -> Unit = {}, onHost: (Game) -> Unit) {
+fun LauncherApp(
+    catalog: Catalog?,
+    error: String?,
+    status: HostStatus,
+    onTools: () -> Unit = {},
+    onUpdate: () -> Unit = {},
+    onHost: (Game) -> Unit,
+) {
     Box(Modifier.fillMaxSize().background(Dijo.Bg).drawBehind { glows() }) {
         when {
             error != null -> Message("Couldn't load the games", error)
             catalog == null -> Message("Getting the games ready…", null)
-            else -> Screens(catalog, status, onTools, onHost)
+            else -> Screens(catalog, status, onTools, onUpdate, onHost)
         }
         if (status.fpsMeter) FpsMeter(Modifier.align(Alignment.TopCenter).padding(top = 6.dp))
     }
@@ -126,7 +139,7 @@ private fun Message(title: String, detail: String?) = Column(
 }
 
 @Composable
-private fun Screens(catalog: Catalog, status: HostStatus, onTools: () -> Unit, onHost: (Game) -> Unit) {
+private fun Screens(catalog: Catalog, status: HostStatus, onTools: () -> Unit, onUpdate: () -> Unit, onHost: (Game) -> Unit) {
     var chip by remember { mutableStateOf(PlayerChip.ANY) }
     var open by remember { mutableStateOf<Game?>(null) }
     var restoreFocusTo by remember { mutableStateOf<String?>(null) }
@@ -139,7 +152,7 @@ private fun Screens(catalog: Catalog, status: HostStatus, onTools: () -> Unit, o
         Detail(catalog, game, onHost = { onHost(game) }, onBack = { restoreFocusTo = game.id; open = null })
     } else {
         Home(
-            catalog, status, chip, onChip = { chip = it }, onTools, columnState, rowStates,
+            catalog, status, chip, onChip = { chip = it }, onTools, onUpdate, columnState, rowStates,
             restoreFocusTo = restoreFocusTo, onRestored = { restoreFocusTo = null },
             onOpen = { open = it },
         )
@@ -161,6 +174,7 @@ private fun Home(
     chip: PlayerChip,
     onChip: (PlayerChip) -> Unit,
     onTools: () -> Unit,
+    onUpdate: () -> Unit,
     columnState: LazyListState,
     rowStates: MutableMap<String, LazyListState>,
     restoreFocusTo: String?,
@@ -181,7 +195,7 @@ private fun Home(
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(chip, onChip, onTools, status)
+        TopBar(chip, onChip, onTools, onUpdate, status)
         Hero(hero, catalog, Modifier.fillMaxWidth().height(250.dp))
         if (view.all.isEmpty()) {
             Text("No games for that many players.", color = Dijo.InkSoft, fontFamily = Dijo.Body, fontSize = 18.sp, modifier = Modifier.padding(horizontal = SafeX, vertical = 24.dp))
@@ -209,7 +223,7 @@ private fun Home(
 }
 
 @Composable
-private fun TopBar(chip: PlayerChip, onChip: (PlayerChip) -> Unit, onTools: () -> Unit, status: HostStatus) = Row(
+private fun TopBar(chip: PlayerChip, onChip: (PlayerChip) -> Unit, onTools: () -> Unit, onUpdate: () -> Unit, status: HostStatus) = Row(
     Modifier.fillMaxWidth().padding(start = SafeX, end = SafeX, top = SafeY, bottom = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
@@ -223,10 +237,17 @@ private fun TopBar(chip: PlayerChip, onChip: (PlayerChip) -> Unit, onTools: () -
     Spacer(Modifier.weight(1f))
     Box(Modifier.size(8.dp).clip(CircleShape).background(if (status.relayHealthy) Dijo.Ok else Dijo.Bad))
     Spacer(Modifier.width(10.dp))
-    Text(
-        status.joinAddress?.let { "Phones join at $it" } ?: "Not on Wi-Fi: phones can't join",
-        color = Dijo.InkSoft, fontFamily = Dijo.Body, fontSize = 14.sp,
-    )
+    // An available update takes the join text's place (Doot shows the join address in every
+    // lobby anyway), so the bar never overflows a 1080p screen.
+    val update = status.update
+    if (update != null) {
+        ActionButton(update, primary = true, small = true, onClick = onUpdate)
+    } else {
+        Text(
+            status.joinAddress?.let { "Phones join at $it" } ?: "Not on Wi-Fi: phones can't join",
+            color = Dijo.InkSoft, fontFamily = Dijo.Body, fontSize = 14.sp, maxLines = 1,
+        )
+    }
     Spacer(Modifier.width(16.dp))
     // Spike only: the TV's own debug/update page (installs are only allowed from the TV).
     Chip("TV tools", selected = false, onClick = onTools)
@@ -384,7 +405,7 @@ private fun Detail(catalog: Catalog, game: Game, onHost: () -> Unit, onBack: () 
 }
 
 @Composable
-private fun ActionButton(label: String, primary: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) = Surface(
+private fun ActionButton(label: String, primary: Boolean, modifier: Modifier = Modifier, small: Boolean = false, onClick: () -> Unit) = Surface(
     onClick = onClick,
     modifier = modifier,
     shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
@@ -398,5 +419,8 @@ private fun ActionButton(label: String, primary: Boolean, modifier: Modifier = M
     scale = ClickableSurfaceDefaults.scale(focusedScale = 1.06f),
     glow = ClickableSurfaceDefaults.glow(focusedGlow = if (primary) Glow(Dijo.Iris.copy(alpha = 0.6f), 16.dp) else Glow.None),
 ) {
-    Text(label, fontFamily = Dijo.Body, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, modifier = Modifier.padding(horizontal = 30.dp, vertical = 13.dp))
+    Text(
+        label, fontFamily = Dijo.Body, fontWeight = FontWeight.SemiBold, fontSize = if (small) 15.sp else 18.sp, maxLines = 1, softWrap = false,
+        modifier = if (small) Modifier.padding(horizontal = 18.dp, vertical = 7.dp) else Modifier.padding(horizontal = 30.dp, vertical = 13.dp),
+    )
 }

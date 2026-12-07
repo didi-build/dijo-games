@@ -35,8 +35,9 @@ android {
         // Many Android TVs run a 32-bit userspace on a 64-bit CPU, so ship both ARM ABIs.
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
         buildConfigField("int", "HTTP_PORT", "8090")
-        // Public GHCR package that CI pushes the APK to (no token in the APK). Proposed name.
-        buildConfigField("String", "UPDATE_REPO", "\"didi-build/dijo-tv-apk\"")
+        // Update channel: this public repo's GitHub Releases (tag v<versionCode>, APK attached).
+        // No token in the APK, so the repo must be public.
+        buildConfigField("String", "UPDATE_REPO", "\"didi-build/dijo-games\"")
     }
 
     buildFeatures { buildConfig = true; compose = true }

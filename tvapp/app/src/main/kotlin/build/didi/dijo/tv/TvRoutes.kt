@@ -54,8 +54,8 @@ fun tvRoutes(context: Context): Route.() -> Unit = {
     post("/__tv/update/check") {
         if (!call.fromThisTv()) return@post call.forbidden()
         val text = try {
-            Updater.checkGhcr()?.let { "latest: versionCode ${it.versionCode} (${it.versionName}), installed: ${BuildConfig.VERSION_CODE}" }
-                ?: "no APK in ${BuildConfig.UPDATE_REPO}"
+            Updater.checkLatest()?.let { "latest: ${it.tag} (${it.apkName}), installed: v${BuildConfig.VERSION_CODE}" }
+                ?: "no release with an APK in ${BuildConfig.UPDATE_REPO}"
         } catch (e: Exception) { "check failed: $e" }
         call.respondText(Updater.status(text))
     }
@@ -65,7 +65,7 @@ fun tvRoutes(context: Context): Route.() -> Unit = {
         // Long-running: download + install on a plain thread; the page polls /__tv/status.
         thread(name = "update") {
             try {
-                if (url.isNullOrBlank()) Updater.installLatestFromGhcr(context) else Updater.installFromUrl(context, url)
+                if (url.isNullOrBlank()) Updater.installLatest(context) else Updater.installFromUrl(context, url)
             } catch (e: Exception) { Updater.status("update failed: $e") }
         }
         call.respondText("started")

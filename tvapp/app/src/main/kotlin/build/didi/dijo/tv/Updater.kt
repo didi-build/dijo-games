@@ -8,7 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.util.Log
-import build.didi.dijo.tv.core.GhcrClient
+import build.didi.dijo.tv.core.GithubReleases
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -31,26 +31,44 @@ import java.net.URL
 object Updater {
     private const val TAG = "dijo-update"
 
-    fun checkGhcr(): GhcrClient.ApkRelease? = GhcrClient(BuildConfig.UPDATE_REPO).latest()
+    /** The latest release in the update repo (GitHub Releases), or null if none. Network: call off the main thread. */
+    fun checkLatest(): GithubReleases.ApkRelease? = GithubReleases(BuildConfig.UPDATE_REPO).latest()
 
-    /** Returns a short status for the debug page. Runs on a background thread. */
-    fun installLatestFromGhcr(context: Context): String {
-        val rel = checkGhcr() ?: return status("no APK found in ${BuildConfig.UPDATE_REPO}")
-        if (rel.versionCode <= BuildConfig.VERSION_CODE) return status("up to date (${rel.versionCode} <= ${BuildConfig.VERSION_CODE})")
-        val apk = File(context.cacheDir, "update.apk")
-        status("downloading ${rel.versionName ?: rel.versionCode} (${rel.size / 1024} KiB)")
-        GhcrClient(BuildConfig.UPDATE_REPO).download(rel.digest, apk)
-        return install(context, apk)
+    /** The latest release if it is newer than this build. */
+    fun newerRelease(): GithubReleases.ApkRelease? = checkLatest()?.takeIf { it.versionCode > BuildConfig.VERSION_CODE }
+
+    /** Check and install in one go (debug page). Runs on a background thread. */
+    fun installLatest(context: Context): String {
+        val rel = checkLatest() ?: return status("no release with an APK in ${BuildConfig.UPDATE_REPO}")
+        if (rel.versionCode <= BuildConfig.VERSION_CODE) return status("up to date (latest ${rel.tag}, installed v${BuildConfig.VERSION_CODE})")
+        return installRelease(context, rel)
     }
 
-    /** For the Tuesday test: install an APK served from a laptop, e.g. http://192.168.1.5:8000/app-v2.apk */
-    fun installFromUrl(context: Context, url: String): String {
+    fun installRelease(context: Context, rel: GithubReleases.ApkRelease): String =
+        installFromUrl(context, rel.apkUrl, label = rel.tag)
+
+    /** Download an APK (GitHub release asset, or a laptop's http.server as a fallback) and install it. */
+    fun installFromUrl(context: Context, url: String, label: String = url): String {
         val apk = File(context.cacheDir, "update.apk")
-        status("downloading $url")
+        status("downloading $label")
+        // Follows GitHub's redirect to its download host (both https).
         val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = 15_000; c.readTimeout = 30_000
         try {
             if (c.responseCode != 200) return status("download failed: HTTP ${c.responseCode}")
-            c.inputStream.use { input -> apk.outputStream().use { input.copyTo(it) } }
+            val total = c.contentLengthLong
+            var done = 0L; var shown = -1
+            c.inputStream.use { input ->
+                apk.outputStream().use { out ->
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = input.read(buf); if (n < 0) break
+                        out.write(buf, 0, n); done += n
+                        val pct = if (total > 0) (done * 100 / total).toInt() else -1
+                        if (pct != shown && pct % 5 == 0) { shown = pct; status("downloading $label: $pct%") }
+                    }
+                }
+            }
         } finally { c.disconnect() }
         return install(context, apk)
     }

@@ -51,7 +51,7 @@ class LauncherScreensTest {
         val catalog = CatalogSource.parse(File(site, "games/catalog.json").readText())
         val hosted = mutableListOf<Game>()
         compose.setContent {
-            LauncherApp(catalog, null, HostStatus("192.168.1.20:8090", relayHealthy = true)) { hosted += it }
+            LauncherApp(catalog, null, HostStatus("192.168.1.20:8090", relayHealthy = true, update = "Update to v2")) { hosted += it }
         }
         // Covers decode on a background dispatcher; give them a moment.
         compose.mainClock.advanceTimeBy(600); Thread.sleep(1500); compose.mainClock.advanceTimeBy(600)

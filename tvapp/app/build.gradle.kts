@@ -40,6 +40,37 @@ android {
         buildConfigField("String", "UPDATE_REPO", "\"didi-build/dijo-games\"")
     }
 
+    // Signing keys never live in the repo. CI decodes them from GitHub secrets into temp files
+    // and passes the paths in the environment (see .github/workflows/tvapp-release.yml).
+    signingConfigs {
+        // Release key, created and held by the owner (secrets DIJO_KEYSTORE_BASE64,
+        // DIJO_KEYSTORE_PASSWORD; optional DIJO_KEY_PASSWORD if it differs). Alias "dijo".
+        create("release") {
+            System.getenv("DIJO_KEYSTORE_FILE")?.let { path ->
+                storeFile = file(path)
+                storePassword = System.getenv("DIJO_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("DIJO_KEY_ALIAS") ?: "dijo"
+                keyPassword = System.getenv("DIJO_KEY_PASSWORD") ?: System.getenv("DIJO_KEYSTORE_PASSWORD")
+            }
+        }
+        // Spike builds: the saved debug key (secret DIJO_SPIKE_KEYSTORE_BASE64), so a spike APK
+        // built anywhere can update the spike builds already installed. Without it, the
+        // machine's own debug key is used.
+        getByName("debug") {
+            System.getenv("DIJO_SPIKE_KEYSTORE_FILE")?.let { path ->
+                storeFile = file(path)
+                storePassword = "android"; keyAlias = "androiddebugkey"; keyPassword = "android"
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = false   // not yet: Ktor and kotlinx need keep rules first
+        }
+    }
+
     buildFeatures { buildConfig = true; compose = true }
     testOptions { unitTests.isIncludeAndroidResources = true }
 
@@ -129,6 +160,16 @@ val copySite = tasks.register<CopySite>("copySite") {
 }
 androidComponents {
     onVariants { variant -> variant.sources.assets?.addGeneratedSourceDirectory(copySite, CopySite::outputDir) }
+}
+
+// A release APK must be signed with the owner's key: fail with the fix rather than produce an
+// unsigned or debug-signed "release".
+tasks.configureEach {
+    if (name == "packageRelease") doFirst {
+        check(System.getenv("DIJO_KEYSTORE_FILE") != null && System.getenv("DIJO_KEYSTORE_PASSWORD") != null) {
+            "release signing needs DIJO_KEYSTORE_FILE and DIJO_KEYSTORE_PASSWORD (CI: secrets DIJO_KEYSTORE_BASE64, DIJO_KEYSTORE_PASSWORD)"
+        }
+    }
 }
 
 // The relay binaries are built, not committed. Fail early with the fix instead of shipping

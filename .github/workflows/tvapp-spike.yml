@@ -6,7 +6,7 @@
 #   dijo-tv-v1.apk  install this on the TV first
 #   dijo-tv-v2.apk  identical but versionCode 2, to test the in-app update path
 # Both contain the real site: Doot's static build (pinned commit, relay URL placeholder)
-# plus our launcher + catalog at /games/. See docs/spikes/03-*.md and 04-*.md.
+# plus the launcher catalog at /games/catalog.json. See docs/spikes/03-*.md and 04-*.md.
 name: tvapp-spike
 
 on:
@@ -15,7 +15,6 @@ on:
     paths:
       - 'tvapp/**'
       - 'spikes/tv-host/**'
-      - 'launcher/**'
       - 'catalog/**'
       - '.github/workflows/tvapp-spike.yml'
       - '.github/actions/tv-site/**'

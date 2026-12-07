@@ -53,8 +53,11 @@ object AppUpdates {
         if (UpdateSync.dueOnOpen(e.lastChecked, Instant.now())) scope.launch { e.check() }
     }
 
-    /** "Check now" on the TV tools page. */
+    /** "Check now" on the debug page (/__tv/). */
     fun checkNow() { engine?.let { e -> scope.launch { e.check() } } }
+
+    /** The launcher's "Check for updates": one check now; true when it succeeded (404 included). */
+    suspend fun checkAndWait(): Boolean = engine?.check() ?: false
 
     /** Install, from the launcher. A file that changed since it was verified is fetched again. */
     fun install() {

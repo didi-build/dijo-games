@@ -92,7 +92,7 @@ class LauncherScreensTest {
         var installs = 0
         compose.setContent {
             LauncherApp(
-                catalog, null, HostStatus("192.168.1.20:8090", relayHealthy = true, updateReady = "v4"),
+                catalog, null, HostStatus("192.168.1.20:8090", relayHealthy = true, updateReady = "v4", checkLabel = null),
                 onInstallUpdate = { installs++ },
             ) {}
         }

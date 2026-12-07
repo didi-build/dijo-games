@@ -16,16 +16,19 @@ import build.didi.dijo.tv.HostService
 import build.didi.dijo.tv.HostState
 import build.didi.dijo.tv.LanAddress
 import build.didi.dijo.tv.GameActivity
-import build.didi.dijo.tv.MainActivity
 import build.didi.dijo.tv.update.AppUpdates
+import build.didi.dijo.tv.core.update.CheckPhase
 import build.didi.dijo.tv.core.update.UpdateStatus
+import build.didi.dijo.tv.core.update.checkButtonLabel
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import build.didi.dijo.tv.core.launcher.Catalog
 import kotlinx.coroutines.delay
 
 /**
- * Spike: the launcher drawn natively with Compose for TV, to compare against the web launcher
- * (MainActivity at /games/). Same server, relay, catalog and covers; picking a game opens
- * Doot's host page in MainActivity's WebView, and Back returns here.
+ * The app's home screen: the games launcher, drawn natively with Compose for TV. Picking a game
+ * opens Doot's host page in [GameActivity]; Back returns here. Backing out of the launcher closes
+ * the app and stops the web server and relay (Home keeps them running).
  */
 class NativeLauncherActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,11 +45,22 @@ class NativeLauncherActivity : ComponentActivity() {
             LaunchedEffect(Unit) { while (true) { status = currentStatus(); delay(1000) } }
             val update by AppUpdates.status.collectAsState()
             val ready = (update as? UpdateStatus.ReadyToInstall)?.version
-            LauncherApp(catalog, error, status.copy(updateReady = ready), onInstallUpdate = AppUpdates::install, onTools = {
-                startActivity(Intent(this, GameActivity::class.java).putExtra(MainActivity.EXTRA_PATH, "/__tv/"))
-            }, onHost = { game ->
+            var checkPhase by remember { mutableStateOf(CheckPhase.IDLE) }
+            val scope = rememberCoroutineScope()
+            LauncherApp(
+                catalog, error,
+                status.copy(updateReady = ready, checkLabel = checkButtonLabel(update, checkPhase)),
+                onInstallUpdate = AppUpdates::install,
+                onCheckUpdates = {
+                    if (checkPhase != CheckPhase.CHECKING) scope.launch {
+                        checkPhase = CheckPhase.CHECKING
+                        checkPhase = if (AppUpdates.checkAndWait()) CheckPhase.UP_TO_DATE else CheckPhase.FAILED
+                        delay(4000)
+                        checkPhase = CheckPhase.IDLE
+                    }
+                }, onHost = { game ->
                 startActivity(
-                    Intent(this, GameActivity::class.java).putExtra(MainActivity.EXTRA_PATH, game.host),
+                    Intent(this, GameActivity::class.java).putExtra(GameActivity.EXTRA_PATH, game.host),
                 )
             })
         }
@@ -56,6 +70,11 @@ class NativeLauncherActivity : ComponentActivity() {
         super.onResume()
         HostService.start(this)   // idempotent; brings the servers back if something stopped them
         AppUpdates.onAppOpened()
+    }
+
+    override fun onDestroy() {
+        if (isFinishing) HostService.stop(this)
+        super.onDestroy()
     }
 
     private fun currentStatus(): HostStatus {

@@ -2,7 +2,7 @@
   "name": "catalog",
   "private": true,
   "type": "module",
-  "description": "Builds the launcher's catalog.json from Doot's pinned game data plus games.yaml.",
+  "description": "Builds the TV launcher's catalog.json from Doot's pinned game data plus games.yaml.",
   "scripts": {
     "extract": "tsx src/cli/extract.ts",
     "build": "tsx src/cli/build.ts",

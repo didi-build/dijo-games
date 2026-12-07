@@ -1,7 +1,7 @@
 # Shared by the spike and release workflows: everything the APK build needs besides the
 # Android project itself. Builds the relay for both ARM ABIs (into tvapp/app/src/main/jniLibs)
-# and assembles the static site (Doot at the pinned commit + our launcher and catalog), then
-# exports SITE=<dir> for the Gradle build (-PsiteDir).
+# and assembles the static site (Doot at the pinned commit + the catalog the native launcher
+# reads, at games/catalog.json), then exports SITE=<dir> for the Gradle build (-PsiteDir).
 name: TV site and relay
 description: Relay binaries and the static site for the dijo TV app
 runs:
@@ -49,16 +49,14 @@ runs:
         # Nothing secret may end up in the APK.
         ! grep -rIl "SESSION_PASSWORD" apps/web/.output/public
 
-    - name: Launcher + catalog, assembled into one site
+    - name: Catalog, assembled into the site
       shell: bash
       run: |
         pnpm install --frozen-lockfile
         pnpm catalog:check
         pnpm catalog:build
-        pnpm launcher:build
         SITE="$RUNNER_TEMP/site"
         cp -r "$RUNNER_TEMP/doot/apps/web/.output/public" "$SITE"
-        rm -rf "$SITE/games" && cp -r launcher/dist "$SITE/games"
-        cp catalog/dist/catalog.json "$SITE/games/catalog.json"
+        mkdir -p "$SITE/games" && cp catalog/dist/catalog.json "$SITE/games/catalog.json"
         echo "SITE=$SITE" >> "$GITHUB_ENV"
         du -sh "$SITE"

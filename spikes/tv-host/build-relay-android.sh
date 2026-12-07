@@ -49,8 +49,8 @@ if [ ! -d "$SRC" ]; then
   fi
   mkdir -p "$SRC"
   git -C "$CLASP_SRC" archive "$CLASP_COMMIT" | tar -x -C "$SRC"
-  # Same lockfile as the proven server build (deploy/relay/Cargo.lock in this repo).
-  cp "$REPO_ROOT/deploy/relay/Cargo.lock" "$SRC/deploy/relay/Cargo.lock"
+  # Pinned lockfile kept in this repo (tvapp/relay/Cargo.lock), from the proven build.
+  cp "$REPO_ROOT/tvapp/relay/Cargo.lock" "$SRC/deploy/relay/Cargo.lock"
   # Static OpenSSL: one extra dependency line in the copy only.
   sed -i 's/^\[dependencies\]$/[dependencies]\nopenssl = { version = "0.10", features = ["vendored"] }/' \
     "$SRC/deploy/relay/Cargo.toml"
@@ -89,7 +89,7 @@ for pair in $TARGETS; do
   target=${pair%%:*}; abi=${pair##*:}
   rustup target add "$target" >/dev/null
   # Not --locked: adding openssl's vendored feature adds openssl-src to the lockfile;
-  # every other crate stays at the version in deploy/relay/Cargo.lock.
+  # every other crate stays at the version in tvapp/relay/Cargo.lock.
   $BUILD --release --target "$target"
   out="target/$target/release/clasp-relay"
   mkdir -p "$JNILIBS/$abi"

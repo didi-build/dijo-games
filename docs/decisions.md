@@ -38,12 +38,14 @@ the typed path:** "Join at dijo.didi.build and enter the code" sends players to 
 the gate redirects to our public `/join` box when there's no cookie (spike 02).
 
 ### D7. Object storage: Cloudflare R2 (2026-12-06, replaces "MinIO on the VM")
+_Superseded by D16._
 Needed only for relay values over about 58 KB (drawing/photo galleries, big results) and
 for editor image uploads. Text-only games don't need it. Doot talks to storage through the
 S3 interface (`SPACES_*` env vars, aws4fetch), which R2 supports, so this is
 configuration, not code. It keeps the free VM lean and puts blobs and backups off its disk.
 
 ### D8. Database: Doot's SQLite file on the VM (2026-12-05)
+_Superseded by D16._
 Zero setup; Doot supports it natively. Cloudflare D1 is not a drop-in replacement (Doot
 speaks SQLite/libSQL). Back it up.
 "Signed-in account" means one admin login on *my own* Doot instance (stored in the same
@@ -54,6 +56,7 @@ The built-in games need nothing saved. Custom games are a v1 goal before launch 
 allows.
 
 ### D10. Hosting: Google Cloud free tier, with Cloudflare in front (2026-12-06)
+_Superseded by D16._
 - **Goal:** $0/month. The $6/mo VM was the cost to avoid.
 - **Server:** one Google Cloud `e2-micro` in a free-tier US region (1 GB RAM, 30 GB disk,
   1 GB/month outbound). It runs Doot, the relay and Caddy, the exact stack proven in spike
@@ -73,6 +76,7 @@ allows.
 - **Consequence:** Foreman isn't on the critical path (closes O5).
 
 ### D11. Gate: device-key link to a gate cookie, enforced in Caddy (2026-12-06, was P1)
+_Superseded by D16._
 Evidence: spike 02 (curl matrix plus a full game through the gate).
 - **Entry:** the TV app opens `https://dijo.didi.build/enter/<device key>`. Caddy sets
   `dijo_gate=<gate token>` (HttpOnly, Secure, SameSite=Lax, 1 year) and redirects to
@@ -147,10 +151,39 @@ playing.
 - **UI (was O10):** a row of chips that works with a TV remote: Any · 2 · 3 · 4 · 5–8 · 9+.
 
 ### D15. Launcher stack: Vite + Vue 3 + TypeScript, static build (2026-12-06, was P4)
+_Superseded by D17._
 - Built to static files that Caddy serves at `/games/` behind the gate.
 - **Why:** same stack as Doot, no server needed, and Vitest plus Playwright for logic and
   remote-navigation tests.
 - **Rejected:** a framework with a server; vanilla TS.
+
+### D16. The TV is the host; the cloud stack is removed (2026-12-07)
+- The Android TV app serves Doot's static build, runs the CLASP relay, and stores play blobs
+  itself; phones join over the home Wi-Fi. No VM, domain, Cloudflare, Caddy gate or object
+  storage. Spikes 03 and 04; the app installs, updates and shows the launcher on the TV
+  (2026-12-07). A full game played on the TV is still to be confirmed.
+- **Why:** $0/month with nothing to keep running, no public surface (the Wi-Fi is the gate), and
+  one app to update.
+- **Supersedes:** D7 (R2), D8 (SQLite on a VM), D10 (Google Cloud hosting), D11 (Caddy gate),
+  and the routing parts of D6. Their code (`deploy/`, `scripts/smoke-*`, `docs/ops.md`, the
+  image and smoke workflows) is removed; it remains in git history. Doot is still wrapped,
+  never forked (D12), and the relay pin (D2) holds.
+
+### D17. Native launcher; the web launcher is removed (2026-12-07)
+- The launcher is native Kotlin (Compose for TV, `tvapp/app/.../launcher/`), the app's only
+  home-screen tile. Game screens stay Doot's web pages in a WebView.
+- **Why:** compared on the TV, the native launcher feels far better with the remote. Google TV
+  also shows one tile per app, so there is room for one launcher only.
+- **Supersedes:** D15 (Vite + Vue launcher; `launcher/` is removed). D13's catalog and D14's
+  player chips carry over unchanged: the native launcher reads the same `catalog.json`
+  (`games/catalog.json` in the APK's site) and applies the same rules.
+
+### D18. Self-update from GitHub Releases, released on every push (2026-12-07)
+- The app reads `update.json` from this repo's latest release, downloads quietly, verifies its
+  SHA-256, and offers Install ("Update ready" on the launcher; "Check for updates" checks now).
+  Every app change pushed to `main` is built, checked, signed with the release key and
+  published as the latest release, as in dijo-tv. Details: `docs/self-update.md`,
+  `docs/releasing.md`.
 
 ## Proposed (awaiting approval)
 
@@ -165,8 +198,8 @@ _None right now._
 | O3 | ~~Where do launcher categories and tags come from?~~ | **Closed by D13.** |
 | O4 | How many custom games make v1 feel finished? | |
 | O5 | ~~Is Foreman on the critical path?~~ | **Closed by D10:** no. The games don't run on the Foreman cluster. |
-| O6 | Remote deploy (PRD spike 2) | Routing, gate and `/relay` already proven locally (spike 02). Still to do: e2-micro plus Cloudflare, TLS, `wss://` through the proxy, phones on cellular, R2 blobs. Blocked on the GCP account. |
+| O6 | ~~Remote deploy (PRD spike 2)~~ | **Closed by D16:** no remote deploy. |
 | O7 | ~~PRD v3~~ | **Done 2026-12-06:** the PRD doc has a "v3 update" table at the top covering D1 to D14. The older text below it stays as history. |
-| O8 | TLS between Cloudflare and the VM | Cloudflare origin certificate versus Caddy ACME, with "Full (strict)" mode. Decide during O6. |
+| O8 | ~~TLS between Cloudflare and the VM~~ | **Closed by D16.** |
 | O9 | ~~Split Trivia~~ | **Closed by D13:** Quiz plus Guess & bet. |
 | O10 | ~~Player filter UI~~ | **Closed by D14:** chip row. |

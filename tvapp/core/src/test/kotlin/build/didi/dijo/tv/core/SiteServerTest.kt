@@ -63,7 +63,7 @@ class SiteServerTest {
         assertTrue(head.startsWith("HTTP/1.1 200"), head)
         assertTrue(head.lowercase().contains("cache-control: no-cache"), head)
         assertTrue(body.contains("SPA fallback: 200.html") && body.contains("ws://10.1.2.3:7330"))
-        assertTrue(get("/games/some/deep/route").body().contains("dijo TV host: test page"))
+        assertTrue(get("/games/some/deep/route").body().contains("SPA fallback: 200.html"))
         assertEquals(404, get("/games/missing.js").statusCode())
         assertTrue(get("/..%2f..%2fetc/passwd").statusCode() in setOf(400, 404))
     }

@@ -3,17 +3,13 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.10.0",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "catalog:extract": "pnpm --filter catalog extract",
     "catalog:build": "pnpm --filter catalog build",
     "catalog:check": "pnpm --filter catalog check",
-    "catalog:test": "pnpm --filter catalog test",
-    "launcher:dev": "pnpm --filter launcher dev",
-    "launcher:build": "pnpm --filter launcher build",
-    "launcher:test": "pnpm --filter launcher test"
-  },
-  "devDependencies": {
-    "playwright": "1.60.0"
+    "catalog:test": "pnpm --filter catalog test"
   }
 }

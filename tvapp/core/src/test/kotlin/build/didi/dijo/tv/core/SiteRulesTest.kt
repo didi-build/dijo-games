@@ -25,16 +25,11 @@ class SiteRulesTest {
         assertEquals("""<script>a="ws://10.0.0.5:7330";b="ws://10.0.0.5:7330"</script>""", SiteRules.rewriteHtml(html, "10.0.0.5:8090"))
     }
 
-    @Test fun `theme is linked last in head of doot pages, launcher gets only the meter`() {
+    @Test fun `theme is linked last in head of doot pages`() {
         val html = "<html><head><link rel=\"stylesheet\" href=\"/_nuxt/a.css\"></head><body></body></html>"
         val themed = SiteRules.injectTheme(html, "host/over-under")
         assertTrue(themed.startsWith("<html><head><link rel=\"stylesheet\" href=\"/_nuxt/a.css\"><link rel=\"stylesheet\" id=\"dijo-theme\""))
         assertTrue(themed.endsWith("</script></head><body></body></html>"))
-        // Our launcher: no theme, only the FPS-meter script.
-        for (launcher in listOf("games", "games/shelf/party")) {
-            val l = SiteRules.injectTheme(html, launcher)
-            assertTrue("dijo-theme" !in l && "/dijo/live.js" in l)
-        }
         assertEquals("no head", SiteRules.injectTheme("no head", ""))
     }
 
@@ -77,7 +72,7 @@ class SiteRulesTest {
 
     @Test fun `unknown routes get the SPA shell, missing assets 404`() {
         assertEquals(Resolution.File("200.html", true), r("play/ABCD"))
-        assertEquals(Resolution.File("games/index.html", true), r("games/category/party"))
+        assertEquals(Resolution.File("200.html", true), r("games/category/party"))   // one shell: Doot's
         assertEquals(Resolution.NotFound, r("_nuxt/missing.js"))
         assertEquals(Resolution.NotFound, r("covers/nope.webp"))
     }

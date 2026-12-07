@@ -21,7 +21,6 @@ on:
     paths:
       - 'tvapp/**'
       - 'theme/**'
-      - 'launcher/**'
       - 'catalog/**'
       - '.github/actions/tv-site/**'
       - '.github/workflows/tvapp-release.yml'

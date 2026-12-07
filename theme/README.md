@@ -18,4 +18,4 @@ latin-ext woff2, SIL OFL) and served from the TV, so nothing depends on the inte
 
 How it gets in: the APK build copies this folder into the site as `dijo/` (`theme.css` +
 `fonts/`), and the TV server links `/dijo/theme.css` at the end of `<head>` in every Doot page
-(not our launcher under `/games/`). See `SiteRules.injectTheme`.
+See `SiteRules.injectTheme`.

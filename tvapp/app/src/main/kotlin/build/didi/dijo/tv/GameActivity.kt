@@ -26,18 +26,13 @@ import java.net.URL
 import kotlin.concurrent.thread
 
 /**
- * Full-screen WebView showing the games, loaded from our own server via the TV's LAN IP
- * (so Doot's join link / QR code point phones at the TV). A one-line status bar shows the
- * address, server and relay health; it is visible for the first 30 s and toggled with the
+ * One Doot page (a game's host screen) full-screen in a WebView, loaded from our own server via
+ * the TV's LAN IP so Doot's join link and QR code point phones at the TV. Opened by the native
+ * launcher with [EXTRA_PATH] (e.g. /host/over-under); Back returns to the launcher. A one-line
+ * status bar shows the address, server and relay health for the first 30 s and toggles with the
  * remote's Info / red / Menu key.
- *
- * Debug entry point (Tuesday): `adb shell am start -n build.didi.dijo.tv/.MainActivity --es path /__tv/`
- * opens any path on our server instead of /games/.
  */
-open class MainActivity : Activity() {
-    /** Leaving this screen stops the servers, unless another screen of ours is still open. */
-    protected open val keepServerOnExit = false
-
+class GameActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var status: TextView
     private val ui = Handler(Looper.getMainLooper())
@@ -94,7 +89,7 @@ open class MainActivity : Activity() {
             HostState.error = "no LAN address: connect the TV to Wi-Fi/Ethernet; QR codes won't work"
             status.visibility = View.VISIBLE
         } else if (HostState.error?.startsWith("no LAN") == true) HostState.error = null
-        val path = intent.getStringExtra(EXTRA_PATH) ?: "/games/"
+        val path = intent.getStringExtra(EXTRA_PATH) ?: "/"
         web.loadUrl("http://${ip ?: "127.0.0.1"}:$port$path")
     }
 
@@ -146,8 +141,6 @@ open class MainActivity : Activity() {
     override fun onDestroy() {
         getSystemService(ConnectivityManager::class.java)!!.unregisterNetworkCallback(netCallback)
         ui.removeCallbacksAndMessages(null)
-        // Back out of the app = closed: stop the servers. (Home keeps them running.)
-        if (isFinishing && !keepServerOnExit) HostService.stop(this)
         web.destroy()
         super.onDestroy()
     }
@@ -155,12 +148,4 @@ open class MainActivity : Activity() {
     companion object {
         const val EXTRA_PATH = "path"
     }
-}
-
-/**
- * A Doot page opened from the native launcher spike: same WebView screen, but a standard
- * activity on top of the launcher (Back returns to it) that leaves the servers running.
- */
-class GameActivity : MainActivity() {
-    override val keepServerOnExit = true
 }

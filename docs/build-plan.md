@@ -1,5 +1,9 @@
 # Build plan (v0)
 
+> **Historical.** This was the plan for the cloud-hosted v0. Hosting moved to the TV (D16)
+> and the launcher went native (D17); the cloud and web-launcher code is removed. Kept as a
+> record of how the work was split.
+
 Written 2026-12-06. Deadline **2026-12-25**. Every task below is a self-contained prompt for
 a coding agent. Paste the whole task, including **Shared context**, into a fresh session on
 this repo.

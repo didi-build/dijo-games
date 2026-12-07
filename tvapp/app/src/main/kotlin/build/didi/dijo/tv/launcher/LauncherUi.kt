@@ -77,6 +77,8 @@ data class HostStatus(
     val fpsMeter: Boolean = false,
     /** Version of a downloaded, verified update waiting for Install (e.g. "v4"); null = none. */
     val updateReady: String? = null,
+    /** The "Check for updates" chip's label; null hides it (the Update ready pill replaces it). */
+    val checkLabel: String? = "Check for updates",
 )
 
 /** TV-safe margins: ~5% of a 960x540 dp screen. */
@@ -88,7 +90,7 @@ fun LauncherApp(
     catalog: Catalog?,
     error: String?,
     status: HostStatus,
-    onTools: () -> Unit = {},
+    onCheckUpdates: () -> Unit = {},
     onInstallUpdate: () -> Unit = {},
     onHost: (Game) -> Unit,
 ) {
@@ -97,7 +99,7 @@ fun LauncherApp(
         when {
             error != null -> Message("Couldn't load the games", error)
             catalog == null -> Message("Getting the games ready…", null)
-            else -> Screens(catalog, status, onTools, onUpdate = { updatePanel = true }, onHost)
+            else -> Screens(catalog, status, onCheckUpdates, onUpdate = { updatePanel = true }, onHost)
         }
         val ready = status.updateReady
         if (updatePanel && ready != null) {
@@ -216,7 +218,7 @@ private fun Message(title: String, detail: String?) = Column(
 }
 
 @Composable
-private fun Screens(catalog: Catalog, status: HostStatus, onTools: () -> Unit, onUpdate: () -> Unit, onHost: (Game) -> Unit) {
+private fun Screens(catalog: Catalog, status: HostStatus, onCheckUpdates: () -> Unit, onUpdate: () -> Unit, onHost: (Game) -> Unit) {
     var chip by remember { mutableStateOf(PlayerChip.ANY) }
     var open by remember { mutableStateOf<Game?>(null) }
     var restoreFocusTo by remember { mutableStateOf<String?>(null) }
@@ -229,7 +231,7 @@ private fun Screens(catalog: Catalog, status: HostStatus, onTools: () -> Unit, o
         Detail(catalog, game, onHost = { onHost(game) }, onBack = { restoreFocusTo = game.id; open = null })
     } else {
         Home(
-            catalog, status, chip, onChip = { chip = it }, onTools, onUpdate, columnState, rowStates,
+            catalog, status, chip, onChip = { chip = it }, onCheckUpdates, onUpdate, columnState, rowStates,
             restoreFocusTo = restoreFocusTo, onRestored = { restoreFocusTo = null },
             onOpen = { open = it },
         )
@@ -250,7 +252,7 @@ private fun Home(
     status: HostStatus,
     chip: PlayerChip,
     onChip: (PlayerChip) -> Unit,
-    onTools: () -> Unit,
+    onCheckUpdates: () -> Unit,
     onUpdate: () -> Unit,
     columnState: LazyListState,
     rowStates: MutableMap<String, LazyListState>,
@@ -272,7 +274,7 @@ private fun Home(
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(chip, onChip, onTools, onUpdate, status)
+        TopBar(chip, onChip, onCheckUpdates, onUpdate, status)
         Hero(hero, catalog, Modifier.fillMaxWidth().height(250.dp))
         if (view.all.isEmpty()) {
             Text("No games for that many players.", color = Dijo.InkSoft, fontFamily = Dijo.Body, fontSize = 18.sp, modifier = Modifier.padding(horizontal = SafeX, vertical = 24.dp))
@@ -300,7 +302,7 @@ private fun Home(
 }
 
 @Composable
-private fun TopBar(chip: PlayerChip, onChip: (PlayerChip) -> Unit, onTools: () -> Unit, onUpdate: () -> Unit, status: HostStatus) = Row(
+private fun TopBar(chip: PlayerChip, onChip: (PlayerChip) -> Unit, onCheckUpdates: () -> Unit, onUpdate: () -> Unit, status: HostStatus) = Row(
     Modifier.fillMaxWidth().padding(start = SafeX, end = SafeX, top = SafeY, bottom = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
@@ -320,13 +322,12 @@ private fun TopBar(chip: PlayerChip, onChip: (PlayerChip) -> Unit, onTools: () -
         Box(Modifier.size(8.dp).clip(CircleShape).background(if (status.relayHealthy) Dijo.Ok else Dijo.Bad))
         Spacer(Modifier.width(10.dp))
         Text(
-            status.joinAddress?.let { "Phones join at $it" } ?: "Not on Wi-Fi: phones can't join",
+            status.joinAddress?.let { "Join at $it" } ?: "Not on Wi-Fi: phones can't join",
             color = Dijo.InkSoft, fontFamily = Dijo.Body, fontSize = 14.sp, maxLines = 1,
         )
     }
     Spacer(Modifier.width(16.dp))
-    // Spike only: the TV's own debug/update page (installs are only allowed from the TV).
-    Chip("TV tools", selected = false, onClick = onTools)
+    status.checkLabel?.let { Chip(it, selected = false, onClick = onCheckUpdates) }
 }
 
 @Composable
@@ -344,7 +345,7 @@ private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) = Surfac
     ),
     scale = ClickableSurfaceDefaults.scale(focusedScale = 1.06f),
 ) {
-    Text(label, fontFamily = Dijo.Body, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp))
+    Text(label, fontFamily = Dijo.Body, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp))
 }
 
 @Composable

@@ -1,36 +1,38 @@
 # CLAUDE.md
 
-Rules for any agent working in this repo. Read `README.md`, `docs/decisions.md` (binding)
-and `docs/build-plan.md` (your task) first.
+Rules for any agent working in this repo. Read `README.md` and `docs/decisions.md` (binding)
+first.
 
 ## What this is
-A living-room party-game console. Games are **Doot** (self-hosted, MIT, never forked); live
-state runs through our own **CLASP relay**. The direction is hosting everything on an Android
-TV (`tvapp/`, being validated on hardware). The invariants below describe the
-earlier cloud-hosted stack (Caddy as the only public entry, with an access gate);
-they stay binding for that code until a decision entry replaces them.
+A living-room party-game console that runs entirely on an Android TV (`tvapp/`). The app
+serves **Doot** (MIT, never forked) from local files, runs our own **CLASP relay**, shows a
+native launcher (Compose for TV), and updates itself from this repo's GitHub Releases. Phones
+join over the home Wi-Fi in their browser.
 
 ## Invariants (do not break)
-1. **Never fork or edit Doot.** Build it from upstream at the pinned commit in
-   `docs/build-plan.md` (shared context). UX changes go in Caddy redirects or the launcher.
-   If code truly must change, a small `patches/*.patch` applied at build time, approved first.
-2. **The gate lives in Caddy** (D11). Public: `/play/*`, `/api/rooms/*`, `/_nuxt/*`,
-   `/covers/*`, `/audio/*`, `/favicon.svg`, health, `/relay`, `/join`. Everything else needs the
-   `dijo_gate` cookie. Don't widen the public list without a decision entry.
-3. **Secrets are never committed.** Device keys, gate token, session password, R2 keys and
-   deploy keys come from env or CI secrets. `.env.example` holds dummy values only.
-4. **Doot runs at the domain root**; our pieces live under prefixes (`/games`, `/relay`, `/join`,
-   `/enter`). Launcher APIs, if ever needed, go under `/games/api`.
-5. **The relay URL is set at runtime** with `NUXT_PUBLIC_RELAY_URL`; never rely on
-   `CLASP_RELAY_URL`.
-6. **Pinned versions** (Doot, CLASP relay) change only deliberately, followed by
-   `pnpm catalog:check` and the smoke tests.
-7. **Cost target $0/month** on a 1 GB e2-micro: build images in CI, not on the VM.
+1. **Never fork or edit Doot** (D12). It is built from upstream at the pinned commit in
+   `.github/actions/tv-site/action.yml`. Its look changes only through `theme/` (linked into
+   its pages by the TV server). If code truly must change, a small patch applied at build
+   time, approved first.
+2. **Secrets are never committed.** The release keystore and its password exist only as
+   GitHub secrets (and the owner's backups). The release key is never generated or handled in
+   an agent session; throwaway keys for dry runs and tests only.
+3. **Releases are signed with the release key** and checked against
+   `tvapp/release-cert.sha256` before they publish. A release with a different key would
+   download on the TV and then fail to install.
+4. **versionCode only goes up.** The release workflow assigns it; never reuse or lower one.
+5. **The relay URL follows the client's Host header** (`SiteRules.relayUrlFor`), so the QR code
+   and phones always reach the TV's LAN address. Never hard-code an address.
+6. **Pinned versions** (Doot, CLASP relay with `tvapp/relay/Cargo.lock`) change only
+   deliberately, followed by `pnpm catalog:check` and the TV app's tests.
+7. **Every site file must be in the APK** (`tvapp/scripts/check-apk-site.sh`). Android's asset
+   packaging can drop files silently.
 
 ## Working norms
-- Small, readable modules; strict TypeScript; no clever hacks to satisfy tests.
-- Test at the right seam: pure logic with Vitest; routing with the gate smoke script; the
-  whole loop with the Playwright smoke game. Verify before calling a task done.
-- Docker may be unavailable in agent sessions: make anything Docker-based runnable in CI.
-- A change to a decision is written into `docs/decisions.md` in the same PR.
+- Small, readable modules; no clever hacks to satisfy tests.
+- Test at the right seam: pure rules as plain Kotlin/TypeScript unit tests (`tvapp/core`,
+  `catalog/`); the launcher with Robolectric screen tests driven by D-pad keys; the packaged
+  APK's site through the app's own server; release artifacts through the release checks.
+  Verify before calling a task done.
+- A change to a decision is written into `docs/decisions.md` in the same change.
 - Commit messages: plain, imperative, explain why.

@@ -42,7 +42,7 @@ is set, and checks every APK against it.
 
 Releases build and publish themselves, as in dijo-tv:
 
-1. **Push to `main`** (any change under `tvapp/`, `theme/`, `launcher/`, `catalog/`, or the
+1. **Push to `main`** (any change under `tvapp/`, `theme/`, `catalog/`, or the
    release workflow). **tvapp-release** takes the next version number after the highest `v<n>`,
    runs the tests, builds the site and relay, signs the APK with the release key, writes
    `update.json` (its `apkUrl` points at `releases/download/v<n>/...`), and checks: the signer

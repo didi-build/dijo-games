@@ -22,7 +22,7 @@ import io.ktor.server.routing.routing
 import java.io.File
 
 /**
- * The TV's web server: Doot's static build (plus our launcher under /games/) from a
+ * The TV's web server: Doot's static build (plus the launcher's catalog and our theme) from a
  * directory, with the SPA fallback and relay-URL rewrite from [SiteRules].
  *
  * On Android the app extracts the site from the APK's assets into its files dir first, so

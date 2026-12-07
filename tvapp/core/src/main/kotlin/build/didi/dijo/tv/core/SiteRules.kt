@@ -40,8 +40,7 @@ object SiteRules {
     enum class Look { FULL, NO_BLUR, OFF }
 
     /**
-     * Link the theme into a Doot page (the site-relative [path] it is served for). Our launcher
-     * under games/ has its own styles: it only gets live.js, for the FPS meter. Tags go last in <head> so they win over
+     * Link the theme into a Doot page (the site-relative [path] it is served for). Tags go last in <head> so they win over
      * Doot's own stylesheets at equal specificity. Both stylesheets are always present and
      * switched with `media` ("not all" = off), so `dijo/live.js` can flip the look (and the
      * FPS meter) without a reload, mid-game.
@@ -50,7 +49,6 @@ object SiteRules {
         val at = html.indexOf("</head>")
         if (at < 0) return html
         val script = "<script src=\"/dijo/live.js\" data-fps=\"$fps\" defer></script>"
-        if (path == "games" || path.startsWith("games/")) return html.substring(0, at) + script + html.substring(at)
         fun media(on: Boolean) = if (on) "all" else "not all"
         val tags = "<link rel=\"stylesheet\" id=\"dijo-theme\" href=\"/$THEME_FILE\" media=\"${media(look != Look.OFF)}\">" +
             "<link rel=\"stylesheet\" id=\"dijo-noblur\" href=\"/dijo/no-blur.css\" media=\"${media(look == Look.NO_BLUR)}\">" +
@@ -80,8 +78,7 @@ object SiteRules {
      * Same order as S1's reference server (tv-server.mjs), which passed a full game:
      * the file itself, then dir/index.html, then path.html; a missing path *with an
      * extension* is a real 404 (never serve HTML as JS); anything else gets the SPA
-     * fallback. Fallbacks are tried by prefix so our own launcher under /games/ can have its
-     * own shell; Doot's is 200.html at the root.
+     * fallback (Doot's 200.html). Fallbacks are tried by prefix.
      */
     fun resolve(
         path: String,
@@ -99,7 +96,7 @@ object SiteRules {
         return Resolution.NotFound
     }
 
-    val DEFAULT_FALLBACKS = listOf("/games/" to "games/index.html", "/" to "200.html")
+    val DEFAULT_FALLBACKS = listOf("/" to "200.html")
 
     private val TYPES = mapOf(
         "html" to "text/html; charset=utf-8", "htm" to "text/html; charset=utf-8",

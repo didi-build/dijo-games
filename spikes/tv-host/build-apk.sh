@@ -25,6 +25,7 @@ APK=tvapp/app/build/outputs/apk/debug/app-debug.apk
 AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
 echo "== badging"; "$AAPT2" dump badging "$APK" | grep -E "^package:|leanback|native-code|sdkVersion|targetSdk|launchable|uses-feature|uses-permission"
 echo "== relay binaries in the APK"; unzip -l "$APK" | grep libclasprelay
+[ -n "${SITE:-}" ] && tvapp/scripts/check-apk-site.sh "$APK" "$SITE"
 echo "== checks"
 "$AAPT2" dump badging "$APK" | grep -q "leanback-launchable-activity" && echo "PASS leanback launcher activity"
 "$AAPT2" dump badging "$APK" | grep -q "native-code: 'arm64-v8a' 'armeabi-v7a'" && echo "PASS both ABIs"

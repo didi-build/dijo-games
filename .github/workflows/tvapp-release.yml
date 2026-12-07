@@ -122,12 +122,13 @@ jobs:
           cd tvapp && ./gradlew :core:test :app:testDebugUnitTest :app:writeUpdateManifest \
             -PversionCode="$VERSION_CODE" -PversionName="$VERSION_NAME" -PapkUrl="$APK_URL" -PsiteDir="$SITE"
 
-      - name: Check signer, version and update.json
+      - name: Check signer, packaged site, version and update.json
         run: |
           mkdir -p out
           cp tvapp/app/build/outputs/apk/release/app-release.apk "out/$APK_NAME"
           cp tvapp/app/build/release/update.json out/update.json
           tvapp/scripts/verify-apk-cert.sh "out/$APK_NAME" "$EXPECTED_CERT_SHA256"
+          tvapp/scripts/check-apk-site.sh "out/$APK_NAME" "$SITE"   # every site file packaged
           tvapp/scripts/check-update-json.sh out/update.json "out/$APK_NAME" "$APK_URL"
           # The app's own parser and engine accept exactly these files.
           (cd tvapp && RELEASE_MANIFEST="$PWD/../out/update.json" RELEASE_APK="$PWD/../out/$APK_NAME" \

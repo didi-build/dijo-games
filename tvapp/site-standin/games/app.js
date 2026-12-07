@@ -6,6 +6,7 @@ $('origin').textContent = location.origin + '/';
 $('join').textContent = location.origin + '/play/';
 $('relay').textContent = window.__RELAY__;
 $('secure').textContent = String(window.isSecureContext);
+$('ua').textContent = navigator.userAgent;
 try { localStorage.setItem('dijo-test', '1'); $('storage').textContent = 'ok'; } catch (e) { $('storage').textContent = 'FAILED ' + e; }
 
 $('btn-ws').onclick = () => {

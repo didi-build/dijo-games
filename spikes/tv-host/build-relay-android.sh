@@ -28,7 +28,7 @@
 #
 # Usage: spikes/tv-host/build-relay-android.sh            (MODE=musl)
 #        MODE=ndk ANDROID_NDK_HOME=... spikes/tv-host/build-relay-android.sh
-# Env:   CLASP_SRC  local clasp clone (default /home/user/research/clasp)
+# Env:   CLASP_SRC  local clasp clone (default /home/user/research/clasp; cloned from GitHub if absent)
 #        BUILD_DIR  scratch dir (default ~/.cache/dijo-tv-relay)
 set -euo pipefail
 
@@ -43,6 +43,10 @@ ANDROID_API=28   # = minSdk of the app
 mkdir -p "$BUILD_DIR"
 SRC="$BUILD_DIR/clasp-$CLASP_COMMIT"
 if [ ! -d "$SRC" ]; then
+  if [ ! -d "$CLASP_SRC/.git" ]; then
+    CLASP_SRC="$BUILD_DIR/clasp-git"
+    [ -d "$CLASP_SRC/.git" ] || git clone --filter=blob:none https://github.com/lumencanvas/clasp.git "$CLASP_SRC"
+  fi
   mkdir -p "$SRC"
   git -C "$CLASP_SRC" archive "$CLASP_COMMIT" | tar -x -C "$SRC"
   # Same lockfile as the proven server build (deploy/relay/Cargo.lock in this repo).

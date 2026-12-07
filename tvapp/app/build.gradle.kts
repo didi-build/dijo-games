@@ -47,6 +47,8 @@ android {
             // (that would need the NDK).
             keepDebugSymbols += "**/libclasprelay.so"
         }
+        // Ktor/kotlinx jars carry these duplicate metadata files; the APK doesn't need them.
+        resources.excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/INDEX.LIST", "/META-INF/DEPENDENCIES")
     }
 
     compileOptions {

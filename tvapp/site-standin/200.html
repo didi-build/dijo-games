@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>SPA fallback (200.html)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>window.__RELAY__ = "ws://dijo-relay-placeholder.invalid:7330";</script>
+<style>body{font:24px system-ui;background:#111;color:#eee;padding:48px}a{color:#9cf}a:focus{outline:4px solid #fc0}</style>
+</head><body>
+<h1>SPA fallback: 200.html</h1>
+<p>Route: <code id="route"></code></p>
+<p>Relay: <code id="relay"></code></p>
+<p><a href="/games/" autofocus>Back to /games/</a></p>
+<script>
+  document.getElementById('route').textContent = location.pathname;
+  document.getElementById('relay').textContent = window.__RELAY__;
+</script>
+</body></html>

@@ -1,0 +1,43 @@
+/* dijo theme C3 · Glass Spotlight · Iris accent. Tokens plus a few rules on Doot's shared classes; no layout changes.
+   Glass, with secondary controls dimmed and lighter panels so the question and answers lead. */
+/* Fonts are bundled with the app (served from the TV), so nothing depends on the internet. SIL OFL 1.1, see fonts/OFL.txt. */
+@font-face { font-family: 'Nunito'; font-style: normal; font-weight: 700 900; font-display: swap; src: url('fonts/nunito-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Nunito'; font-style: normal; font-weight: 700 900; font-display: swap; src: url('fonts/nunito-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('fonts/inter-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('fonts/inter-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'DM Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/dmmono-400-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'DM Mono'; font-style: normal; font-weight: 500; font-display: swap; src: url('fonts/dmmono-500-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+:root { color-scheme: dark; }
+[data-theme], [data-theme="doot"] {
+  color-scheme: dark;
+  --bg: #06080C; --bg-2: #0A0D12; --surface: rgba(255,255,255,.055); --surface-2: rgba(255,255,255,.09);
+  --ink: #F4F7FA; --ink-soft: #B3BDCB; --mute: #7F8A9C; --line: rgba(255,255,255,.14); --line-soft: rgba(255,255,255,.08);
+  --primary: #E8EDF3; --primary-ink: #0B0A1F;
+  --c1: #8E8CFF; --c2: #6FB1FF; --c3: #FF7A8A; --c4: #5EEAD4; --c5: #FFC46B;
+  --radius: 18px; --radius-lg: 28px; --bd: 1px;
+  --shadow: 0 24px 60px rgba(0,0,0,.45); --shadow-sm: 0 8px 24px rgba(0,0,0,.32);
+  --grain: 0; --glow: none;
+}
+body {
+  background:
+    radial-gradient(900px 620px at 88% -12%, rgba(142,140,255,.20), transparent 62%),
+    radial-gradient(820px 720px at -12% 30%, rgba(77,163,255,.22), transparent 62%),
+    radial-gradient(1000px 760px at 55% 125%, rgba(177,140,255,.20), transparent 62%),
+    var(--bg);
+  background-attachment: fixed;
+}
+.panel { backdrop-filter: blur(28px) saturate(150%); -webkit-backdrop-filter: blur(28px) saturate(150%); }
+.opt, .chip, .pill, .btn:not(.btn-primary) { backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+.btn-primary { background: #8E8CFF; color: #0B0A1F; border-color: transparent; box-shadow: 0 12px 32px rgba(142,140,255,.22); }
+.kicker { color: var(--mute); }
+/* Spotlight: quieter chrome and panels, so content leads. */
+.panel { background: rgba(255,255,255,.035); }
+.chip, .pill, .newroom, .copy-btn, .peek, .state-pill, .lockpill, .dim-toggle, .badge { opacity: .55; transition: opacity .15s; }
+.chip:hover, .pill:hover, .newroom:hover, .copy-btn:hover, .peek:hover, .dim-toggle:hover,
+.chip:focus-visible, .newroom:focus-visible, .copy-btn:focus-visible, .peek:focus-visible { opacity: 1; }
+.letter { background: transparent; color: var(--ink-soft); }
+
+/* The countdown ring paints its centre with --surface; keep it solid so the number stays readable. */
+.cd .ring > .inner.mono { background: var(--bg-2); }
+:root, [data-theme], [data-theme="doot"] { --font-display: 'Nunito', system-ui, sans-serif; --font-body: 'Inter', system-ui, sans-serif; --font-mono: 'DM Mono', ui-monospace, monospace; }
+h1, h2, h3 { letter-spacing: -0.01em; }

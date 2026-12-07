@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Everything here is plain http/ws on the home LAN (the TV serves itself and the phones),
+     so cleartext must be allowed. Nothing secret travels over it. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

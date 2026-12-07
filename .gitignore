@@ -7,3 +7,14 @@ deploy/.env
 test-results/
 playwright-report/
 .DS_Store
+
+# TV host spike (tvapp/): Gradle/Android build outputs, local SDK path, relay binaries
+# built by spikes/tv-host/build-relay-android.sh, and a copied Doot site.
+tvapp/.gradle/
+tvapp/build/
+tvapp/core/build/
+tvapp/app/build/
+tvapp/local.properties
+tvapp/.kotlin/
+tvapp/app/src/main/jniLibs/
+*.apk

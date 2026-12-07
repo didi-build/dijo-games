@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>dijo TV debug</title>
+<style>
+ body{font:20px system-ui;background:#111;color:#eee;margin:32px 56px}
+ @media (max-width:700px){body{margin:16px;font-size:17px} input{width:100%}}
+ button.on{background:#6b5cff;border-color:#a9a0ff}
+ pre{background:#000;padding:12px;font-size:15px;max-height:40vh;overflow:auto;white-space:pre-wrap}
+ button,a,input{font:inherit;padding:10px 16px;margin:6px 8px 6px 0;background:#234;color:#fff;border:2px solid #456;border-radius:8px}
+ button:focus,a:focus,input:focus{outline:4px solid #fc0}
+ input{width:32em;background:#000}
+</style></head><body>
+<h1>dijo TV debug</h1>
+<h2>Look of the games (works from your phone)</h2>
+<p>Doot screens on the TV and phones switch within ~2 s, no reload.</p>
+<div>
+ <button data-look="full">Full glass</button>
+ <button data-look="noblur">No blur</button>
+ <button data-look="off">Doot original</button>
+</div>
+<div>
+ <button data-fps="1">FPS meter on</button>
+ <button data-fps="0">FPS meter off</button>
+</div>
+<pre id="status">loading…</pre>
+<div>
+ <button id="check" autofocus>Check for updates now</button>
+ <button id="install">Install downloaded update</button>
+ <a href="/games/">Back to games</a>
+</div>
+<p id="msg"></p>
+<h2>Relay log (last lines)</h2>
+<pre id="log"></pre>
+<script>
+const $ = (id) => document.getElementById(id)
+async function refresh() {
+  $('status').textContent = JSON.stringify(await (await fetch('/__tv/status')).json(), null, 2)
+  $('log').textContent = (await (await fetch('/__tv/relay-log')).text()).split('\n').slice(-40).join('\n')
+}
+async function post(path) { $('msg').textContent = await (await fetch(path, { method: 'POST' })).text(); refresh() }
+async function look(q) {
+  const s = await (await fetch('/__tv/look/set?' + q)).json()
+  document.querySelectorAll('[data-look]').forEach((b) => b.classList.toggle('on', b.dataset.look === s.look))
+  document.querySelectorAll('[data-fps]').forEach((b) => b.classList.toggle('on', (b.dataset.fps === '1') === s.fps))
+}
+document.querySelectorAll('[data-look]').forEach((b) => (b.onclick = () => look('look=' + b.dataset.look)))
+document.querySelectorAll('[data-fps]').forEach((b) => (b.onclick = () => look('fps=' + b.dataset.fps)))
+look('')
+$('check').onclick = () => post('/__tv/update/check')
+$('install').onclick = () => post('/__tv/update/install')
+// D-pad: up/down/left/right walk the controls (the input still gets typed into).
+const items = () => [...document.querySelectorAll('button,a,input')]
+document.addEventListener('keydown', (e) => {
+  const l = items(), i = l.indexOf(document.activeElement)
+  if (['ArrowDown', 'ArrowRight'].includes(e.key) && !(e.target.tagName === 'INPUT' && e.key === 'ArrowRight')) { l[(i + 1) % l.length].focus(); e.preventDefault() }
+  if (['ArrowUp', 'ArrowLeft'].includes(e.key) && !(e.target.tagName === 'INPUT' && e.key === 'ArrowLeft')) { l[(i - 1 + l.length) % l.length].focus(); e.preventDefault() }
+})
+refresh(); setInterval(refresh, 3000)
+</script>
+</body></html>

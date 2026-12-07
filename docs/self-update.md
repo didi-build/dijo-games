@@ -44,7 +44,7 @@ real SHA-256, never by hand):
 | `tvapp/app/.../update/` (Android) | `AppUpdates` (one engine per process, started by `DijoApp`), `PackageInstallerApkInstaller`, `InstallResultReceiver`, `UpdatedReceiver`, `NetworkMonitor` |
 | `tvapp/app/build.gradle.kts` | `writeUpdateManifest`, release signing |
 | `tvapp/scripts/` | `verify-apk-cert.sh` (pinned key), `check-update-json.sh` (update.json vs APK and URL) |
-| `.github/workflows/tvapp-release.yml` | On every app change pushed to `main`: next version, pre-release with the APK + update.json (shipped by marking it latest) |
+| `.github/workflows/tvapp-release.yml` | On every app change pushed to `main`: next version, published as the latest release with the APK + update.json |
 
 ## What is tested where
 

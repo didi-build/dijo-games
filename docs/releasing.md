@@ -40,19 +40,17 @@ is set, and checks every APK against it.
 
 ## Cutting a release
 
-Releases build themselves:
+Releases build and publish themselves, as in dijo-tv:
 
 1. **Push to `main`** (any change under `tvapp/`, `theme/`, `launcher/`, `catalog/`, or the
    release workflow). **tvapp-release** takes the next version number after the highest `v<n>`,
    runs the tests, builds the site and relay, signs the APK with the release key, writes
-   `update.json` (its `apkUrl` already points at `releases/download/v<n>/...`), and checks the
-   signer against `tvapp/release-cert.sha256`, update.json against the APK (versionCode,
-   versionName, SHA-256, URL), and both files through the app's own parser and engine.
-2. It publishes **`v<n>` as a pre-release**. TVs never see pre-releases.
-3. **To ship it:** open the release on GitHub → Edit → untick *Set as a pre-release* → tick
-   *Set as the latest release* → Update release. TVs offer it at their next check: when the app
-   opens, or within 12 h. Nothing ships without this click: a build that crashed on start could
-   never update itself again, so every release gets a human look first.
+   `update.json` (its `apkUrl` points at `releases/download/v<n>/...`), and checks: the signer
+   against `tvapp/release-cert.sha256`, every site file packaged, update.json against the APK
+   (versionCode, versionName, SHA-256, URL), and both files through the app's own parser and engine.
+2. It publishes **`v<n>` as the latest release**. A failed check publishes nothing.
+3. TVs download it quietly at their next check (when the app opens, or within 12 h) and show
+   **Update ready**; it installs when someone presses Install.
 
 By hand: Actions → **tvapp-release** → Run workflow (version code optional).
 

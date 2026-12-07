@@ -1,25 +1,36 @@
 # Release build of Dijo Games: the APK plus its update.json (docs/self-update.md).
-# Installed apps read releases/latest/download/update.json, so nothing reaches a TV until a
-# release is published (drafts and pre-releases are never "latest").
 #
-# Run it by hand: Actions -> tvapp-release -> Run workflow -> version code.
-#   normal:  signed with the release key (secrets), checked against tvapp/release-cert.sha256,
-#            attached to a DRAFT release v<code>. Review it, then Publish.
-#   dry run: signed with a throwaway key made in this runner (never the release key, no secrets
-#            read), published as a PRE-RELEASE "dryrun-<run>-v<code>" to inspect the files.
-# (Deliberately not triggered by tags: a release made by hand must never get a second,
-# differently signed APK attached by CI.)
+# Runs on every push to main that changes the app (paths below), and by hand.
+#   - Version: the next number after the highest v<n> so far (or the one typed in by hand).
+#   - Normal runs: signed with the release key (secrets), checked against
+#     tvapp/release-cert.sha256, published as a PRE-RELEASE v<n>. TVs never see pre-releases.
+#     To ship one: edit the release on GitHub, untick "Set as a pre-release", tick "Set as the
+#     latest release", save. TVs offer it at their next check.
+#   - Dry run (by hand only): signed with a throwaway key made in this runner (no secrets
+#     referenced), pre-release "dryrun-<run>-v<n>", to inspect the files. Delete after.
+# Installed apps read releases/latest/download/update.json, and pre-releases are never "latest",
+# so nothing reaches a TV without that one click. (A build that crashed on start could never
+# update itself again, hence the human look before shipping.)
 #
 # Secrets (normal runs): DIJO_KEYSTORE_BASE64, DIJO_KEYSTORE_PASSWORD (alias "dijo");
 # optional DIJO_KEY_PASSWORD only if the key password differs.
 name: tvapp-release
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'tvapp/**'
+      - 'theme/**'
+      - 'launcher/**'
+      - 'catalog/**'
+      - '.github/actions/tv-site/**'
+      - '.github/workflows/tvapp-release.yml'
   workflow_dispatch:
     inputs:
       version_code:
-        description: 'Version code: a whole number higher than every earlier release (v<code>).'
-        required: true
+        description: 'Version code (optional): leave empty for the next number after the highest v<n>.'
+        required: false
       dry_run:
         description: 'Dry run: throwaway key, pre-release, never seen by TVs.'
         type: boolean
@@ -30,6 +41,8 @@ permissions:
 
 concurrency:
   group: tvapp-release
+  # One at a time, so each run sees the version the previous one took. A newer push replaces a
+  # run still waiting (its build would include the same commits).
   cancel-in-progress: false
 
 jobs:
@@ -46,11 +59,12 @@ jobs:
           INPUT_CODE: ${{ inputs.version_code }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          [[ "$INPUT_CODE" =~ ^[1-9][0-9]{0,8}$ ]] || { echo "::error::version code must be a whole number, got '$INPUT_CODE'"; exit 1; }
-          # Highest v<n> among all releases (drafts and published) and tags.
+          # Highest v<n> among all releases (drafts, pre-releases, published) and tags.
           highest=$( { gh release list --limit 200 --json tagName --jq '.[].tagName'; git ls-remote --tags origin | sed 's#.*refs/tags/##'; } \
             | sed -n 's/^v\([0-9]\{1,9\}\)$/\1/p' | sort -n | tail -1 )
           highest=${highest:-0}
+          if [ -z "$INPUT_CODE" ]; then INPUT_CODE=$((highest + 1)); fi
+          [[ "$INPUT_CODE" =~ ^[1-9][0-9]{0,8}$ ]] || { echo "::error::version code must be a whole number, got '$INPUT_CODE'"; exit 1; }
           if (( INPUT_CODE <= highest )); then
             echo "::error::version code $INPUT_CODE must be higher than v$highest"; exit 1
           fi
@@ -128,8 +142,10 @@ jobs:
             gh release create "$TAG" "out/$APK_NAME" out/update.json --prerelease --target "$GITHUB_SHA" \
               --title "Dry run $TAG" --notes "Dry run: signed with a throwaway key, never seen by TVs. Delete when done."
           else
-            gh release create "$TAG" "out/$APK_NAME" out/update.json --draft --target "$GITHUB_SHA" --title "$TAG" \
-              --notes "Built from $GITHUB_SHA, signed with the release key ($EXPECTED_CERT_SHA256). Publish to send it to installed apps."
+            gh release create "$TAG" "out/$APK_NAME" out/update.json --prerelease --target "$GITHUB_SHA" --title "$TAG" \
+              --notes "Built from $GITHUB_SHA ($(git log -1 --format=%s "$GITHUB_SHA")), signed with the release key.
+
+          Pre-release: TVs don't see it. To ship it, edit this release, untick \"Set as a pre-release\", tick \"Set as the latest release\", and save."
           fi
 
       - name: Remove the key from the runner

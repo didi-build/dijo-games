@@ -1,6 +1,6 @@
 # Releasing the TV app
 
-Installed apps update themselves from this repo's **latest published GitHub Release**: they read
+Installed apps update themselves from this repo's **latest GitHub Release** (pre-releases and drafts never count): they read
 its `update.json` and download the APK it names ([`self-update.md`](self-update.md)). Drafts and
 pre-releases are never "latest". Every release must be signed with the same key, or the update
 fails on the TV. A release is `v<versionCode>` with two files: `dijo-games-v<code>.apk` and
@@ -40,15 +40,21 @@ is set, and checks every APK against it.
 
 ## Cutting a release
 
-1. Actions → **tvapp-release** → Run workflow → version code (higher than every earlier
-   `v<n>`; the workflow refuses anything else). The Run button appears once the workflow file is
-   on the default branch.
-2. CI runs the tests, builds the site and relay, signs the APK with the release key, writes
-   `update.json` (whose `apkUrl` already points at `releases/download/v<code>/...`), and checks:
-   the signer against `tvapp/release-cert.sha256`, update.json against the APK (versionCode,
-   versionName, SHA-256, URL), and the files through the app's own parser and engine.
-3. It creates a **draft** release with both files. Review it, then **Publish** (keep "Set as the
-   latest release" ticked). TVs pick it up at their next check: when the app opens, or within 12 h.
+Releases build themselves:
+
+1. **Push to `main`** (any change under `tvapp/`, `theme/`, `launcher/`, `catalog/`, or the
+   release workflow). **tvapp-release** takes the next version number after the highest `v<n>`,
+   runs the tests, builds the site and relay, signs the APK with the release key, writes
+   `update.json` (its `apkUrl` already points at `releases/download/v<n>/...`), and checks the
+   signer against `tvapp/release-cert.sha256`, update.json against the APK (versionCode,
+   versionName, SHA-256, URL), and both files through the app's own parser and engine.
+2. It publishes **`v<n>` as a pre-release**. TVs never see pre-releases.
+3. **To ship it:** open the release on GitHub → Edit → untick *Set as a pre-release* → tick
+   *Set as the latest release* → Update release. TVs offer it at their next check: when the app
+   opens, or within 12 h. Nothing ships without this click: a build that crashed on start could
+   never update itself again, so every release gets a human look first.
+
+By hand: Actions → **tvapp-release** → Run workflow (version code optional).
 
 **Dry run:** tick *Dry run*. The APK is signed with a throwaway key made in the runner (the
 release secrets are never referenced), and the release is a **pre-release**

@@ -88,8 +88,8 @@ cd tvapp && ./gradlew :core:test :app:testDebugUnitTest -PsiteDir=<Doot static b
 
 Installed apps update themselves from this repo's latest release: they read its `update.json`,
 download the APK it names, verify its SHA-256, and offer Install on the launcher's home screen.
-Releases are built and signed by the `tvapp-release` workflow as drafts and only reach TVs when
-published. See [`docs/self-update.md`](docs/self-update.md) and [`docs/releasing.md`](docs/releasing.md).
+Every push to `main` that changes the app builds a signed, checked release as a pre-release;
+it reaches TVs only once it is marked as the latest release (one click on GitHub). See [`docs/self-update.md`](docs/self-update.md) and [`docs/releasing.md`](docs/releasing.md).
 
 ## Earlier approach: cloud-hosted
 

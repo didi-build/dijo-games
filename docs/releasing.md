@@ -1,8 +1,10 @@
 # Releasing the TV app
 
-Installed apps update themselves from this repo's **latest published GitHub Release**
-(tag `v<versionCode>`, one APK attached; drafts and pre-releases are ignored). Every release
-must be signed with the same key, or the update fails on the TV.
+Installed apps update themselves from this repo's **latest published GitHub Release**: they read
+its `update.json` and download the APK it names ([`self-update.md`](self-update.md)). Drafts and
+pre-releases are never "latest". Every release must be signed with the same key, or the update
+fails on the TV. A release is `v<versionCode>` with two files: `dijo-games-v<code>.apk` and
+`update.json`, both made by the workflow, never by hand.
 
 ## Keys
 
@@ -38,12 +40,22 @@ is set, and checks every APK against it.
 
 ## Cutting a release
 
-1. Actions → **tvapp-release** → Run workflow → version code (higher than the last one).
-   (The Run button appears once the workflow file is on the default branch.)
-2. CI builds the site and relay, signs the APK, checks the signature against
-   `tvapp/release-cert.sha256` and the version code, and attaches it to a **draft** release.
-3. Review the draft, then **Publish**. TVs pick it up the next time the launcher opens.
+1. Actions → **tvapp-release** → Run workflow → version code (higher than every earlier
+   `v<n>`; the workflow refuses anything else). The Run button appears once the workflow file is
+   on the default branch.
+2. CI runs the tests, builds the site and relay, signs the APK with the release key, writes
+   `update.json` (whose `apkUrl` already points at `releases/download/v<code>/...`), and checks:
+   the signer against `tvapp/release-cert.sha256`, update.json against the APK (versionCode,
+   versionName, SHA-256, URL), and the files through the app's own parser and engine.
+3. It creates a **draft** release with both files. Review it, then **Publish** (keep "Set as the
+   latest release" ticked). TVs pick it up at their next check: when the app opens, or within 12 h.
 
-Local release builds work the same way: set `DIJO_KEYSTORE_FILE` (path) and
-`DIJO_KEYSTORE_PASSWORD`, run `./gradlew :app:assembleRelease -PversionCode=<n> -PsiteDir=<site>`,
-then `tvapp/scripts/verify-apk-cert.sh <apk> "$(cat tvapp/release-cert.sha256)"`.
+**Dry run:** tick *Dry run*. The APK is signed with a throwaway key made in the runner (the
+release secrets are never referenced), and the release is a **pre-release**
+`dryrun-<run>-v<code>`, which TVs never see. Use it to inspect the files; delete it after.
+
+**Rollback:** Android refuses a lower versionCode. Republish the old code under a higher one.
+
+Local release builds: set `DIJO_KEYSTORE_FILE` (path) and `DIJO_KEYSTORE_PASSWORD`, then
+`./gradlew :app:writeUpdateManifest -PversionCode=<n> -PversionName=v<n> -PapkUrl=<url> -PsiteDir=<site>`
+and run both scripts in `tvapp/scripts/`.

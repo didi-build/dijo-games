@@ -1,6 +1,10 @@
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
+import org.gradle.api.tasks.OutputFile
+import java.security.MessageDigest
+import java.util.Locale
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.OutputDirectory
@@ -35,9 +39,8 @@ android {
         // Many Android TVs run a 32-bit userspace on a 64-bit CPU, so ship both ARM ABIs.
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
         buildConfigField("int", "HTTP_PORT", "8090")
-        // Update channel: this public repo's GitHub Releases (tag v<versionCode>, APK attached).
-        // No token in the APK, so the repo must be public.
-        buildConfigField("String", "UPDATE_REPO", "\"didi-build/dijo-games\"")
+        // Self-update: update.json on this public repo's latest GitHub release (no token in the APK).
+        buildConfigField("String", "UPDATE_MANIFEST_URL", "\"https://github.com/didi-build/dijo-games/releases/latest/download/update.json\"")
     }
 
     // Signing keys never live in the repo. CI decodes them from GitHub secrets into temp files
@@ -114,14 +117,16 @@ dependencies {
 
 // Robolectric's Android jar, resolved by Gradle (proxy, retries, cache) rather than by
 // Robolectric's own downloader; the tests then run offline.
-val robolectricSdk: Configuration by configurations.creating
+// 14 = the sdk the test runs on; 15 = compileSdk, which Robolectric reads resources from.
+// One configuration each: in a single one, Gradle's conflict resolution keeps only the newer.
+val robolectricSdk14: Configuration by configurations.creating
+val robolectricSdk15: Configuration by configurations.creating
 dependencies {
-    // 14 = the sdk the test runs on; 15 = compileSdk, which Robolectric reads resources from.
-    robolectricSdk("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
-    robolectricSdk("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
+    robolectricSdk14("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
+    robolectricSdk15("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
 }
 val robolectricJars = layout.buildDirectory.dir("robolectric-jars")
-val copyRobolectricSdk = tasks.register<Copy>("copyRobolectricSdk") { from(robolectricSdk); into(robolectricJars) }
+val copyRobolectricSdk = tasks.register<Copy>("copyRobolectricSdk") { from(robolectricSdk14, robolectricSdk15); into(robolectricJars) }
 
 // -PsiteDir also feeds the screen test real covers and the real catalog.
 tasks.withType<Test>().configureEach {
@@ -160,6 +165,55 @@ val copySite = tasks.register<CopySite>("copySite") {
 }
 androidComponents {
     onVariants { variant -> variant.sources.assets?.addGeneratedSourceDirectory(copySite, CopySite::outputDir) }
+}
+
+/**
+ * `update.json` for a release (docs/self-update.md): the file installed apps read to find updates.
+ * Same format as dijo-tv. Written from the same versionCode/versionName the APK is built with and the
+ * APK's real SHA-256, never by hand. The app's UpdateManifest.parse reads exactly these fields.
+ */
+abstract class WriteUpdateManifest : DefaultTask() {
+    @get:InputDirectory abstract val apkDir: DirectoryProperty
+    @get:Input abstract val versionCode: Property<Int>
+    @get:Input abstract val versionName: Property<String>
+    @get:Input abstract val apkUrl: Property<String>
+    @get:OutputFile abstract val output: RegularFileProperty
+
+    @TaskAction fun write() {
+        val apks = apkDir.get().asFile.listFiles { f -> f.extension == "apk" }.orEmpty()
+        val apk = apks.singleOrNull() ?: error("Expected one APK in ${apkDir.get().asFile}, found ${apks.size}")
+        val url = apkUrl.get()
+        require(url.startsWith("https://")) { "apkUrl must be https: $url" }
+        require(versionCode.get() > 0) { "versionCode must be positive" }
+        val name = versionName.get()
+        require(name.isNotBlank() && !name.contains('"') && !name.contains('\\')) { "unsuitable versionName: $name" }
+        val digest = MessageDigest.getInstance("SHA-256")
+        apk.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) { val n = input.read(buffer); if (n < 0) break; digest.update(buffer, 0, n) }
+        }
+        val sha = digest.digest().joinToString("") { "%02x".format(Locale.ROOT, it) }
+        output.get().asFile.apply { parentFile.mkdirs() }.writeText(
+            """
+            |{
+            |  "versionCode": ${versionCode.get()},
+            |  "versionName": "$name",
+            |  "apkUrl": "$url",
+            |  "sha256": "$sha"
+            |}
+            |""".trimMargin(),
+        )
+    }
+}
+
+// update.json for a release (tvapp-release.yml): -PapkUrl is where that release will serve the APK.
+tasks.register<WriteUpdateManifest>("writeUpdateManifest") {
+    dependsOn("assembleRelease")
+    apkDir.set(layout.buildDirectory.dir("outputs/apk/release"))
+    versionCode.set(((findProperty("versionCode") as String?) ?: "1").toInt())
+    versionName.set((findProperty("versionName") as String?) ?: "0.1.${findProperty("versionCode") ?: 1}-spike")
+    apkUrl.set(providers.gradleProperty("apkUrl"))
+    output.set(layout.buildDirectory.file("release/update.json"))
 }
 
 // A release APK must be signed with the owner's key: fail with the fix rather than produce an

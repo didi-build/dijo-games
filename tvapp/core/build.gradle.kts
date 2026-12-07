@@ -14,7 +14,10 @@ dependencies {
     api("io.ktor:ktor-server-partial-content:3.3.3")   // HTTP Range, so audio can seek
     // JSON tree API only (no compiler plugin needed) for registry manifests.
     api("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
+    // Self-update engine (update/): coroutines and flows, also used by Ktor.
+    api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
     testImplementation(kotlin("test"))
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
@@ -24,6 +27,8 @@ tasks.test {
     // Optional: point at a real Doot static build (spike S1) to test against it too.
     System.getenv("DOOT_SITE")?.let { environment("DOOT_SITE", it) }
     systemProperty("standinSite", rootProject.file("site-standin").absolutePath)
+    // Optional: a built release's update.json + APK for ReleaseArtifactsTest.
+    for (v in listOf("RELEASE_MANIFEST", "RELEASE_APK")) System.getenv(v)?.let { environment(v, it) }
     testLogging { events("passed", "failed", "skipped"); showStandardStreams = true }
 }
 

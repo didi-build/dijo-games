@@ -2,6 +2,7 @@ package build.didi.dijo.tv
 
 import android.content.Context
 import build.didi.dijo.tv.core.SiteRules
+import build.didi.dijo.tv.update.AppUpdates
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
@@ -12,7 +13,6 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import kotlin.concurrent.thread
 
 /**
  * The app's own pages under /__tv/ (debug + update), next to Doot's. Read-only status is open
@@ -51,24 +51,16 @@ fun tvRoutes(context: Context): Route.() -> Unit = {
         val html = context.assets.open("tvdebug/index.html").bufferedReader().readText()
         call.respondText(html, ContentType.Text.Html)
     }
+    // Updates: check and install go through the one engine (verified APKs only), from the TV itself.
     post("/__tv/update/check") {
         if (!call.fromThisTv()) return@post call.forbidden()
-        val text = try {
-            Updater.checkLatest()?.let { "latest: ${it.tag} (${it.apkName}), installed: v${BuildConfig.VERSION_CODE}" }
-                ?: "no release with an APK in ${BuildConfig.UPDATE_REPO}"
-        } catch (e: Exception) { "check failed: $e" }
-        call.respondText(Updater.status(text))
+        AppUpdates.checkNow()
+        call.respondText("checking; status: ${HostState.updateStatus}")
     }
     post("/__tv/update/install") {
         if (!call.fromThisTv()) return@post call.forbidden()
-        val url = call.request.queryParameters["url"]
-        // Long-running: download + install on a plain thread; the page polls /__tv/status.
-        thread(name = "update") {
-            try {
-                if (url.isNullOrBlank()) Updater.installLatest(context) else Updater.installFromUrl(context, url)
-            } catch (e: Exception) { Updater.status("update failed: $e") }
-        }
-        call.respondText("started")
+        AppUpdates.install()
+        call.respondText("install requested; status: ${HostState.updateStatus}")
     }
 }
 

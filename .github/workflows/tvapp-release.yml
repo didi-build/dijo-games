@@ -1,28 +1,32 @@
-# Release build of the TV app, signed with the owner's release key, attached to a DRAFT
-# GitHub Release. Installed apps update from this repo's latest published release, so
-# nothing reaches a TV until you review the draft and press Publish.
+# Release build of Dijo Games: the APK plus its update.json (docs/self-update.md).
+# Installed apps read releases/latest/download/update.json, so nothing reaches a TV until a
+# release is published (drafts and pre-releases are never "latest").
 #
-# Run it by hand: Actions -> tvapp-release -> Run workflow -> version code (e.g. 4).
-# (Deliberately not triggered by tags: a release published by hand must never get a second,
+# Run it by hand: Actions -> tvapp-release -> Run workflow -> version code.
+#   normal:  signed with the release key (secrets), checked against tvapp/release-cert.sha256,
+#            attached to a DRAFT release v<code>. Review it, then Publish.
+#   dry run: signed with a throwaway key made in this runner (never the release key, no secrets
+#            read), published as a PRE-RELEASE "dryrun-<run>-v<code>" to inspect the files.
+# (Deliberately not triggered by tags: a release made by hand must never get a second,
 # differently signed APK attached by CI.)
 #
-# Needs repository secrets:
-#   DIJO_KEYSTORE_BASE64    base64 of the release keystore (alias "dijo")
-#   DIJO_KEYSTORE_PASSWORD  its store password
-#   DIJO_KEY_PASSWORD       optional: only if the key password differs (PKCS12: it doesn't)
-# and the key's public SHA-256 fingerprint committed in tvapp/release-cert.sha256: every APK
-# is checked against it before it is attached.
+# Secrets (normal runs): DIJO_KEYSTORE_BASE64, DIJO_KEYSTORE_PASSWORD (alias "dijo");
+# optional DIJO_KEY_PASSWORD only if the key password differs.
 name: tvapp-release
 
 on:
   workflow_dispatch:
     inputs:
       version_code:
-        description: 'Version code (a whole number, higher than the last release). The release is tagged v<code>.'
+        description: 'Version code: a whole number higher than every earlier release (v<code>).'
         required: true
+      dry_run:
+        description: 'Dry run: throwaway key, pre-release, never seen by TVs.'
+        type: boolean
+        default: false
 
 permissions:
-  contents: write   # create the draft release and its tag
+  contents: write   # create the release and its tag
 
 concurrency:
   group: tvapp-release
@@ -32,54 +36,102 @@ jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      DRY_RUN: ${{ inputs.dry_run }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Version, fingerprint and secrets are in place
+      - name: Version code goes up; tag and download URL
         env:
           INPUT_CODE: ${{ inputs.version_code }}
           GH_TOKEN: ${{ github.token }}
-          HAS_KEYSTORE: ${{ secrets.DIJO_KEYSTORE_BASE64 != '' }}
-          HAS_PASSWORD: ${{ secrets.DIJO_KEYSTORE_PASSWORD != '' }}
         run: |
           [[ "$INPUT_CODE" =~ ^[1-9][0-9]{0,8}$ ]] || { echo "::error::version code must be a whole number, got '$INPUT_CODE'"; exit 1; }
-          TAG="v$INPUT_CODE"
-          if gh release view "$TAG" >/dev/null 2>&1 || git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
-            echo "::error::$TAG already exists: pick a higher version code"; exit 1
+          # Highest v<n> among all releases (drafts and published) and tags.
+          highest=$( { gh release list --limit 200 --json tagName --jq '.[].tagName'; git ls-remote --tags origin | sed 's#.*refs/tags/##'; } \
+            | sed -n 's/^v\([0-9]\{1,9\}\)$/\1/p' | sort -n | tail -1 )
+          highest=${highest:-0}
+          if (( INPUT_CODE <= highest )); then
+            echo "::error::version code $INPUT_CODE must be higher than v$highest"; exit 1
           fi
+          if [ "$DRY_RUN" = true ]; then TAG="dryrun-${GITHUB_RUN_NUMBER}-v$INPUT_CODE"; else TAG="v$INPUT_CODE"; fi
+          APK_NAME="dijo-games-v$INPUT_CODE.apk"
+          {
+            echo "VERSION_CODE=$INPUT_CODE"; echo "VERSION_NAME=v$INPUT_CODE"; echo "TAG=$TAG"; echo "APK_NAME=$APK_NAME"
+            echo "APK_URL=https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$APK_NAME"
+          } >> "$GITHUB_ENV"
+          echo "Releasing $TAG (previous highest v$highest)"
+
+      # Two separate paths so a dry run never references the release secrets at all.
+      - name: Throwaway key (dry run only)
+        if: inputs.dry_run
+        run: |
+          # Made here and gone with the runner. Never the release key.
+          KEYSTORE="$RUNNER_TEMP/signing.keystore"
+          PASS=$(openssl rand -hex 24)
+          echo "::add-mask::$PASS"
+          keytool -genkeypair -keystore "$KEYSTORE" -storetype PKCS12 -alias dijo -keyalg RSA -keysize 2048 \
+            -validity 2 -dname "CN=dijo dry run" -storepass "$PASS" >/dev/null
+          FP=$(keytool -list -v -keystore "$KEYSTORE" -alias dijo -storepass "$PASS" | sed -n 's/^.*SHA256: //p')
+          { echo "DIJO_KEYSTORE_FILE=$KEYSTORE"; echo "DRY_RUN_PASSWORD=$PASS"; echo "EXPECTED_CERT_SHA256=$FP"; } >> "$GITHUB_ENV"
+
+      - name: Release key
+        if: ${{ !inputs.dry_run }}
+        env:
+          DIJO_KEYSTORE_BASE64: ${{ secrets.DIJO_KEYSTORE_BASE64 }}
+          HAS_PASSWORD: ${{ secrets.DIJO_KEYSTORE_PASSWORD != '' }}
+        run: |
+          [ -n "$DIJO_KEYSTORE_BASE64" ] && [ "$HAS_PASSWORD" = true ] \
+            || { echo "::error::missing secrets DIJO_KEYSTORE_BASE64 / DIJO_KEYSTORE_PASSWORD"; exit 1; }
           FP=$(tr -d '[:space:]' < tvapp/release-cert.sha256)
-          [ "$FP" != "UNSET" ] || { echo "::error::tvapp/release-cert.sha256 is UNSET: commit the release key's SHA-256 fingerprint first"; exit 1; }
-          [ "$HAS_KEYSTORE" = true ] && [ "$HAS_PASSWORD" = true ] || { echo "::error::missing secrets DIJO_KEYSTORE_BASE64 / DIJO_KEYSTORE_PASSWORD"; exit 1; }
-          { echo "TAG=$TAG"; echo "VERSION_CODE=$INPUT_CODE"; echo "RELEASE_CERT_SHA256=$FP"; } >> "$GITHUB_ENV"
+          [ "$FP" != "UNSET" ] || { echo "::error::tvapp/release-cert.sha256 is UNSET: commit the release key's SHA-256 first"; exit 1; }
+          printf '%s' "$DIJO_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/signing.keystore"
+          { echo "DIJO_KEYSTORE_FILE=$RUNNER_TEMP/signing.keystore"; echo "EXPECTED_CERT_SHA256=$FP"; } >> "$GITHUB_ENV"
 
       - uses: ./.github/actions/tv-site
 
-      - name: Build and sign the release APK
+      - name: Tests, signed APK and update.json (dry run)
+        if: inputs.dry_run
         env:
-          DIJO_KEYSTORE_BASE64: ${{ secrets.DIJO_KEYSTORE_BASE64 }}
+          DIJO_KEYSTORE_PASSWORD: ${{ env.DRY_RUN_PASSWORD }}
+        run: |
+          cd tvapp && ./gradlew :core:test :app:testDebugUnitTest :app:writeUpdateManifest \
+            -PversionCode="$VERSION_CODE" -PversionName="$VERSION_NAME" -PapkUrl="$APK_URL" -PsiteDir="$SITE"
+
+      - name: Tests, signed APK and update.json (release key)
+        if: ${{ !inputs.dry_run }}
+        env:
           DIJO_KEYSTORE_PASSWORD: ${{ secrets.DIJO_KEYSTORE_PASSWORD }}
           DIJO_KEY_PASSWORD: ${{ secrets.DIJO_KEY_PASSWORD }}
         run: |
-          export DIJO_KEYSTORE_FILE="$RUNNER_TEMP/dijo-release.keystore"
-          trap 'rm -f "$DIJO_KEYSTORE_FILE"' EXIT
-          printf '%s' "$DIJO_KEYSTORE_BASE64" | base64 -d > "$DIJO_KEYSTORE_FILE"
           [ -n "$DIJO_KEY_PASSWORD" ] || unset DIJO_KEY_PASSWORD
-          cd tvapp && ./gradlew :core:test :app:assembleRelease \
-            -PversionCode="$VERSION_CODE" -PversionName="$TAG" -PsiteDir="$SITE"
+          cd tvapp && ./gradlew :core:test :app:testDebugUnitTest :app:writeUpdateManifest \
+            -PversionCode="$VERSION_CODE" -PversionName="$VERSION_NAME" -PapkUrl="$APK_URL" -PsiteDir="$SITE"
 
-      - name: Check signature and version
+      - name: Check signer, version and update.json
         run: |
-          APK=tvapp/app/build/outputs/apk/release/app-release.apk
-          tvapp/scripts/verify-apk-cert.sh "$APK" "$RELEASE_CERT_SHA256"
-          AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
-          "$AAPT2" dump badging "$APK" | grep -q "versionCode='$VERSION_CODE'" \
-            || { echo "::error::APK versionCode is not $VERSION_CODE"; exit 1; }
-          mkdir -p out && cp "$APK" "out/dijo-$TAG.apk"
-          (cd out && sha256sum -- *.apk | tee SHA256SUMS)
+          mkdir -p out
+          cp tvapp/app/build/outputs/apk/release/app-release.apk "out/$APK_NAME"
+          cp tvapp/app/build/release/update.json out/update.json
+          tvapp/scripts/verify-apk-cert.sh "out/$APK_NAME" "$EXPECTED_CERT_SHA256"
+          tvapp/scripts/check-update-json.sh out/update.json "out/$APK_NAME" "$APK_URL"
+          # The app's own parser and engine accept exactly these files.
+          (cd tvapp && RELEASE_MANIFEST="$PWD/../out/update.json" RELEASE_APK="$PWD/../out/$APK_NAME" \
+            ./gradlew :core:test --tests '*ReleaseArtifactsTest' --rerun)
+          cat out/update.json
 
-      - name: Attach to a draft release
+      - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$TAG" out/* --draft --target "$GITHUB_SHA" --title "$TAG" \
-            --notes "Built from $GITHUB_SHA. Signed with the release key ($RELEASE_CERT_SHA256). Publish to send it to installed apps."
+          if [ "$DRY_RUN" = true ]; then
+            gh release create "$TAG" "out/$APK_NAME" out/update.json --prerelease --target "$GITHUB_SHA" \
+              --title "Dry run $TAG" --notes "Dry run: signed with a throwaway key, never seen by TVs. Delete when done."
+          else
+            gh release create "$TAG" "out/$APK_NAME" out/update.json --draft --target "$GITHUB_SHA" --title "$TAG" \
+              --notes "Built from $GITHUB_SHA, signed with the release key ($EXPECTED_CERT_SHA256). Publish to send it to installed apps."
+          fi
+
+      - name: Remove the key from the runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/signing.keystore"

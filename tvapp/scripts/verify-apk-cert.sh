@@ -12,11 +12,11 @@ want=$(printf '%s' "$expected" | norm)
 [[ "$want" =~ ^[0-9a-f]{64}$ ]] || { echo "FAIL: expected fingerprint is not a SHA-256 (got '$expected')"; exit 1; }
 apksigner=$(ls -d "${ANDROID_HOME:?set ANDROID_HOME}"/build-tools/*/ | sort -V | tail -1)apksigner
 out=$("$apksigner" verify --verbose --print-certs "$apk")
-echo "$out" | grep -q "^Verified using v2 scheme (APK Signature Scheme v2): true" \
+grep -q "^Verified using v2 scheme (APK Signature Scheme v2): true" <<<"$out" \
   || { echo "FAIL: not signed with APK Signature Scheme v2"; exit 1; }
-signers=$(echo "$out" | grep -c "certificate SHA-256 digest:" || true)
+signers=$(grep -c "certificate SHA-256 digest:" <<<"$out" || true)
 [ "$signers" = 1 ] || { echo "FAIL: expected exactly 1 signer, found $signers"; exit 1; }
-got=$(echo "$out" | grep "certificate SHA-256 digest:" | sed 's/.*digest: //' | norm)
+got=$(sed -n 's/.*certificate SHA-256 digest: //p' <<<"$out" | norm)
 if [ "$got" != "$want" ]; then
   echo "FAIL: $apk is signed by $got, expected $want"; exit 1
 fi

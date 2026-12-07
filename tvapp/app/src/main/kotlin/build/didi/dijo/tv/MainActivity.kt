@@ -134,6 +134,11 @@ open class MainActivity : Activity() {
         return super.onKeyDown(keyCode, event)
     }
 
+    override fun onResume() {
+        super.onResume()
+        build.didi.dijo.tv.update.AppUpdates.onAppOpened()
+    }
+
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent); setIntent(intent); loadSite(force = true)
     }

@@ -23,13 +23,9 @@
 </div>
 <pre id="status">loading…</pre>
 <div>
- <button id="check" autofocus>Check for update (GitHub)</button>
- <button id="ghcr">Install latest release</button>
+ <button id="check" autofocus>Check for updates now</button>
+ <button id="install">Install downloaded update</button>
  <a href="/games/">Back to games</a>
-</div>
-<div>
- <input id="url" placeholder="http://LAPTOP-IP:8000/app-v2.apk">
- <button id="fromurl">Install APK from URL</button>
 </div>
 <p id="msg"></p>
 <h2>Relay log (last lines)</h2>
@@ -50,8 +46,7 @@ document.querySelectorAll('[data-look]').forEach((b) => (b.onclick = () => look(
 document.querySelectorAll('[data-fps]').forEach((b) => (b.onclick = () => look('fps=' + b.dataset.fps)))
 look('')
 $('check').onclick = () => post('/__tv/update/check')
-$('ghcr').onclick = () => post('/__tv/update/install')
-$('fromurl').onclick = () => post('/__tv/update/install?url=' + encodeURIComponent($('url').value))
+$('install').onclick = () => post('/__tv/update/install')
 // D-pad: up/down/left/right walk the controls (the input still gets typed into).
 const items = () => [...document.querySelectorAll('button,a,input')]
 document.addEventListener('keydown', (e) => {

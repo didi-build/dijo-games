@@ -6,6 +6,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,6 +18,7 @@ import build.didi.dijo.tv.LanAddress
 import build.didi.dijo.tv.GameActivity
 import build.didi.dijo.tv.MainActivity
 import build.didi.dijo.tv.update.AppUpdates
+import build.didi.dijo.tv.core.update.UpdateStatus
 import build.didi.dijo.tv.core.launcher.Catalog
 import kotlinx.coroutines.delay
 
@@ -38,7 +40,9 @@ class NativeLauncherActivity : ComponentActivity() {
                 try { catalog = CatalogSource.load() } catch (e: Exception) { error = e.message ?: e.toString() }
             }
             LaunchedEffect(Unit) { while (true) { status = currentStatus(); delay(1000) } }
-            LauncherApp(catalog, error, status, onTools = {
+            val update by AppUpdates.status.collectAsState()
+            val ready = (update as? UpdateStatus.ReadyToInstall)?.version
+            LauncherApp(catalog, error, status.copy(updateReady = ready), onInstallUpdate = AppUpdates::install, onTools = {
                 startActivity(Intent(this, GameActivity::class.java).putExtra(MainActivity.EXTRA_PATH, "/__tv/"))
             }, onHost = { game ->
                 startActivity(

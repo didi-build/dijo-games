@@ -44,7 +44,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
@@ -72,8 +75,8 @@ data class HostStatus(
     val joinAddress: String?,
     val relayHealthy: Boolean,
     val fpsMeter: Boolean = false,
-    /** Label for the update button ("Update to v2", "Downloading 40%"), or null = no update. */
-    val update: String? = null,
+    /** Version of a downloaded, verified update waiting for Install (e.g. "v4"); null = none. */
+    val updateReady: String? = null,
 )
 
 /** TV-safe margins: ~5% of a 960x540 dp screen. */
@@ -86,16 +89,90 @@ fun LauncherApp(
     error: String?,
     status: HostStatus,
     onTools: () -> Unit = {},
-    onUpdate: () -> Unit = {},
+    onInstallUpdate: () -> Unit = {},
     onHost: (Game) -> Unit,
 ) {
+    var updatePanel by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().background(Dijo.Bg).drawBehind { glows() }) {
         when {
             error != null -> Message("Couldn't load the games", error)
             catalog == null -> Message("Getting the games ready…", null)
-            else -> Screens(catalog, status, onTools, onUpdate, onHost)
+            else -> Screens(catalog, status, onTools, onUpdate = { updatePanel = true }, onHost)
+        }
+        val ready = status.updateReady
+        if (updatePanel && ready != null) {
+            UpdatePanel(ready, onInstall = { updatePanel = false; onInstallUpdate() }, onDismiss = { updatePanel = false })
         }
         if (status.fpsMeter) FpsMeter(Modifier.align(Alignment.TopCenter).padding(top = 6.dp))
+    }
+}
+
+/**
+ * The calm "an update is ready" signal: a small purple dot and two words, only on the launcher's
+ * home screen (never on a game screen). Selecting it opens [UpdatePanel].
+ */
+@Composable
+private fun UpdatePill(onClick: () -> Unit) = Surface(
+    onClick = onClick,
+    shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
+    colors = ClickableSurfaceDefaults.colors(
+        containerColor = Dijo.Surface, contentColor = Dijo.Ink,
+        focusedContainerColor = Dijo.Ink, focusedContentColor = Dijo.Bg,
+    ),
+    border = ClickableSurfaceDefaults.border(
+        border = Border(BorderStroke(1.dp, Dijo.Iris.copy(alpha = 0.55f))),
+        focusedBorder = Border(BorderStroke(1.dp, Dijo.Ink)),
+    ),
+    scale = ClickableSurfaceDefaults.scale(focusedScale = 1.06f),
+) {
+    Row(Modifier.padding(start = 14.dp, end = 16.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(Dijo.Iris))
+        Spacer(Modifier.width(9.dp))
+        Text("Update ready", fontFamily = Dijo.Body, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
+    }
+}
+
+/**
+ * Install, asked once and plainly. Focus stays inside the panel; Back or "Not now" closes it and
+ * the pill stays, so it can be installed any time later.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun UpdatePanel(version: String, onInstall: () -> Unit, onDismiss: () -> Unit) {
+    androidx.activity.compose.BackHandler(onBack = onDismiss)
+    val install = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { install.requestFocus() } }
+    Box(Modifier.fillMaxSize().background(Dijo.Bg.copy(alpha = 0.72f)), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier
+                .width(560.dp)
+                .clip(RoundedCornerShape(28.dp))
+                .background(Dijo.Bg2)
+                .background(Dijo.Surface2)
+                .padding(horizontal = 40.dp, vertical = 36.dp)
+                .focusProperties { exit = { FocusRequester.Cancel } }   // D-pad can't wander behind
+                .focusGroup(),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // Kicker carries 6 dp of bottom padding; match it so the dot centres on the text.
+                Box(Modifier.padding(bottom = 6.dp).size(8.dp).clip(CircleShape).background(Dijo.Iris))
+                Spacer(Modifier.width(10.dp))
+                Kicker("Update ready")
+            }
+            Text("Dijo Games $version is ready", color = Dijo.Ink, fontFamily = Dijo.Display, fontWeight = FontWeight.Black, fontSize = 34.sp, lineHeight = 38.sp)
+            Spacer(Modifier.height(14.dp))
+            Text(
+                "Installing takes about a minute. Dijo Games closes and opens again by itself.",
+                color = Dijo.InkSoft, fontFamily = Dijo.Body, fontSize = 18.sp, lineHeight = 27.sp,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text("Android may ask you to confirm.", color = Dijo.Mute, fontFamily = Dijo.Body, fontSize = 15.sp)
+            Spacer(Modifier.height(28.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                ActionButton("Install", primary = true, modifier = Modifier.focusRequester(install), onClick = onInstall)
+                ActionButton("Not now", primary = false, onClick = onDismiss)
+            }
+        }
     }
 }
 
@@ -239,9 +316,8 @@ private fun TopBar(chip: PlayerChip, onChip: (PlayerChip) -> Unit, onTools: () -
     Spacer(Modifier.width(10.dp))
     // An available update takes the join text's place (Doot shows the join address in every
     // lobby anyway), so the bar never overflows a 1080p screen.
-    val update = status.update
-    if (update != null) {
-        ActionButton(update, primary = true, small = true, onClick = onUpdate)
+    if (status.updateReady != null) {
+        UpdatePill(onClick = onUpdate)
     } else {
         Text(
             status.joinAddress?.let { "Phones join at $it" } ?: "Not on Wi-Fi: phones can't join",

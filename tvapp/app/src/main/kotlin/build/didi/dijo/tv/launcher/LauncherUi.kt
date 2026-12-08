@@ -314,17 +314,14 @@ private fun TopBar(chip: PlayerChip, onChip: (PlayerChip) -> Unit, onCheckUpdate
         PlayerChip.entries.forEach { c -> Chip(c.label, selected = c == chip) { onChip(c) } }
     }
     Spacer(Modifier.weight(1f))
-    // An available update takes the place of the relay dot and join text (Doot shows the join
-    // address in every lobby anyway): one calm signal, and the bar never overflows a 1080p screen.
+    // Calm by default: Doot shows the join address in every lobby, so the bar only speaks up
+    // when phones can't join at all, or when an update is ready.
     if (status.updateReady != null) {
         UpdatePill(onClick = onUpdate)
-    } else {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(if (status.relayHealthy) Dijo.Ok else Dijo.Bad))
+    } else if (status.joinAddress == null) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(Dijo.Bad))
         Spacer(Modifier.width(10.dp))
-        Text(
-            status.joinAddress?.let { "Join at $it" } ?: "Not on Wi-Fi: phones can't join",
-            color = Dijo.InkSoft, fontFamily = Dijo.Body, fontSize = 14.sp, maxLines = 1,
-        )
+        Text("Not on Wi-Fi: phones can't join", color = Dijo.InkSoft, fontFamily = Dijo.Body, fontSize = 14.sp, maxLines = 1)
     }
     Spacer(Modifier.width(16.dp))
     status.checkLabel?.let { Chip(it, selected = false, onClick = onCheckUpdates) }

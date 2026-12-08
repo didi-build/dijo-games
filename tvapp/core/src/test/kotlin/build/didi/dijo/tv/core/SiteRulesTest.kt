@@ -33,6 +33,16 @@ class SiteRulesTest {
         assertEquals("no head", SiteRules.injectTheme("no head", ""))
     }
 
+    @Test fun `host pages, and only host pages, hand the controls to a phone`() {
+        val html = "<head></head>"
+        val phonesDrive = "/dijo/phones-drive.js"
+        assertTrue(phonesDrive in SiteRules.injectTheme(html, "host/over-under"))
+        assertTrue(phonesDrive in SiteRules.injectTheme(html, "host/g/abc123"))
+        assertTrue(phonesDrive !in SiteRules.injectTheme(html, "play/ABCD"), "phones")
+        assertTrue(phonesDrive !in SiteRules.injectTheme(html, ""), "home")
+        assertTrue(phonesDrive !in SiteRules.injectTheme(html, "hosting-guide"), "not a host page")
+    }
+
     @Test fun `look decides which stylesheets start enabled`() {
         fun tag(html: String, id: String) = Regex("<link[^>]*id=\"$id\"[^>]*>").find(html)!!.value
         val html = "<head></head>"

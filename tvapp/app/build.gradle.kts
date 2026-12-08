@@ -157,7 +157,7 @@ abstract class CopySite : DefaultTask() {
         if (withTheme.get()) {
             val t = theme.get().asFile
             t.resolve("dijo.css").copyTo(out.resolve("dijo/theme.css"))
-            for (f in listOf("no-blur.css", "live.js")) t.resolve(f).copyTo(out.resolve("dijo/$f"))
+            for (f in listOf("no-blur.css", "live.js", "phones-drive.js")) t.resolve(f).copyTo(out.resolve("dijo/$f"))
             t.resolve("fonts").copyRecursively(out.resolve("dijo/fonts"))
         }
     }

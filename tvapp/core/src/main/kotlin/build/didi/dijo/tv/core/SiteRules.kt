@@ -52,7 +52,9 @@ object SiteRules {
         fun media(on: Boolean) = if (on) "all" else "not all"
         val tags = "<link rel=\"stylesheet\" id=\"dijo-theme\" href=\"/$THEME_FILE\" media=\"${media(look != Look.OFF)}\">" +
             "<link rel=\"stylesheet\" id=\"dijo-noblur\" href=\"/dijo/no-blur.css\" media=\"${media(look == Look.NO_BLUR)}\">" +
-            script
+            script +
+            // Host pages: phones run the game (D19).
+            (if (path == "host" || path.startsWith("host/")) "<script src=\"/dijo/phones-drive.js\" defer></script>" else "")
         return html.substring(0, at) + tags + html.substring(at)
     }
 

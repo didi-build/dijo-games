@@ -185,6 +185,17 @@ _Superseded by D17._
   published as the latest release, as in dijo-tv. Details: `docs/self-update.md`,
   `docs/releasing.md`.
 
+### D19. Phones run the game; the remote only picks it (2026-12-08)
+- On every host page the TV app ticks Doot's own "Let the first to join drive" (MC mode), so
+  the first player to join gets Start, Open voting, Lock, Reveal, Next round and Final results
+  on their phone; the TV shows the game and "<name> is driving from their phone" (Take back
+  stays available). Done by `theme/phones-drive.js`, linked into host pages by the TV server;
+  Doot is unchanged (D12).
+- **Why:** Doot's host screen is built for a mouse and is hard to drive with a D-pad. Phones
+  are what everyone is already holding, as in Jackbox-style games.
+- **Next if needed:** a D-pad layer (spatial navigation, big focus ring) for whatever still
+  needs the remote on the TV pages.
+
 ## Proposed (awaiting approval)
 
 _None right now._

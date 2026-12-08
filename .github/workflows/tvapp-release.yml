@@ -102,12 +102,16 @@ jobs:
 
       - uses: ./.github/actions/tv-site
 
+      # Gradle's dependency cache between runs (as dijo-tv does), so a release barely touches
+      # Maven Central, which rate-limits busy runners with HTTP 429.
+      - uses: gradle/actions/setup-gradle@v4
+
       - name: Tests, signed APK and update.json (dry run)
         if: inputs.dry_run
         env:
           DIJO_KEYSTORE_PASSWORD: ${{ env.DRY_RUN_PASSWORD }}
         run: |
-          cd tvapp && ./gradlew :core:test :app:testDebugUnitTest :app:writeUpdateManifest \
+          cd tvapp && scripts/retry-on-429.sh ./gradlew :core:test :app:testDebugUnitTest :app:writeUpdateManifest \
             -PversionCode="$VERSION_CODE" -PversionName="$VERSION_NAME" -PapkUrl="$APK_URL" -PsiteDir="$SITE"
 
       - name: Tests, signed APK and update.json (release key)
@@ -117,7 +121,7 @@ jobs:
           DIJO_KEY_PASSWORD: ${{ secrets.DIJO_KEY_PASSWORD }}
         run: |
           [ -n "$DIJO_KEY_PASSWORD" ] || unset DIJO_KEY_PASSWORD
-          cd tvapp && ./gradlew :core:test :app:testDebugUnitTest :app:writeUpdateManifest \
+          cd tvapp && scripts/retry-on-429.sh ./gradlew :core:test :app:testDebugUnitTest :app:writeUpdateManifest \
             -PversionCode="$VERSION_CODE" -PversionName="$VERSION_NAME" -PapkUrl="$APK_URL" -PsiteDir="$SITE"
 
       - name: Check signer, packaged site, version and update.json
@@ -130,7 +134,7 @@ jobs:
           tvapp/scripts/check-update-json.sh out/update.json "out/$APK_NAME" "$APK_URL"
           # The app's own parser and engine accept exactly these files.
           (cd tvapp && RELEASE_MANIFEST="$PWD/../out/update.json" RELEASE_APK="$PWD/../out/$APK_NAME" \
-            ./gradlew :core:test --tests '*ReleaseArtifactsTest' --rerun)
+            scripts/retry-on-429.sh ./gradlew :core:test --tests '*ReleaseArtifactsTest' --rerun)
           cat out/update.json
 
       - name: Create the release

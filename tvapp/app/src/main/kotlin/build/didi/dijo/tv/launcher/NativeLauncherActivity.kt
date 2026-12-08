@@ -24,17 +24,24 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import build.didi.dijo.tv.core.launcher.Catalog
 import kotlinx.coroutines.delay
+import androidx.lifecycle.lifecycleScope
+import build.didi.dijo.tv.core.music.LauncherMusic
+import build.didi.dijo.tv.music.MediaPlayerMusic
 
 /**
  * The app's home screen: the games launcher, drawn natively with Compose for TV. Picking a game
  * opens Doot's host page in [GameActivity]; Back returns here. Backing out of the launcher closes
- * the app and stops the web server and relay (Home keeps them running).
+ * the app and stops the web server and relay (Home keeps them running). Quiet background music
+ * plays while the launcher is on screen and fades out when it isn't.
  */
 class NativeLauncherActivity : ComponentActivity() {
+    private var music: LauncherMusic? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         HostService.start(this)
+        music = MediaPlayerMusic.create(this)?.let { LauncherMusic(it, lifecycleScope) }
         setContent {
             var catalog by remember { mutableStateOf<Catalog?>(null) }
             var error by remember { mutableStateOf<String?>(null) }
@@ -70,9 +77,17 @@ class NativeLauncherActivity : ComponentActivity() {
         super.onResume()
         HostService.start(this)   // idempotent; brings the servers back if something stopped them
         AppUpdates.onAppOpened()
+        music?.onShown()
+    }
+
+    override fun onPause() {
+        music?.onHidden()
+        super.onPause()
     }
 
     override fun onDestroy() {
+        music?.release()
+        music = null
         if (isFinishing) HostService.stop(this)
         super.onDestroy()
     }

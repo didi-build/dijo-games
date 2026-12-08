@@ -109,3 +109,4 @@ Its code is in the git history.
 - [CLASP](https://github.com/lumencanvas/clasp) by LumenCanvas: the relay. See its repository
   for its license.
 - Fonts: Nunito, Inter and DM Mono, SIL Open Font License 1.1.
+- Launcher music: ["Jump"](https://opengameart.org/content/jump) by ThePixel, CC0.

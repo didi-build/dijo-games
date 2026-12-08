@@ -196,6 +196,16 @@ _Superseded by D17._
 - **Next if needed:** a D-pad layer (spatial navigation, big focus ring) for whatever still
   needs the remote on the TV pages.
 
+### D20. Quiet music on the launcher (2026-12-08)
+- One looping track plays while the launcher is on screen: "Jump" by ThePixel (CC0, from
+  OpenGameArt), cut to an exact 8-bar, 26.5 s loop and bundled as OGG (`res/raw`, ~480 KB;
+  OGG loops gaplessly with MediaPlayer, MP3 does not).
+- It plays at 15% of full level (about -16 dB), fades in over 1.5 s when the launcher shows,
+  and fades out over 0.4 s and pauses when a game opens or the app leaves the screen. On by
+  default, no toggle. Never plays during games.
+- Fade and play/pause logic: `core/music/LauncherMusic.kt` (unit-tested on virtual time);
+  the MediaPlayer wrapper is `app/music/MediaPlayerMusic.kt`.
+
 ## Proposed (awaiting approval)
 
 _None right now._

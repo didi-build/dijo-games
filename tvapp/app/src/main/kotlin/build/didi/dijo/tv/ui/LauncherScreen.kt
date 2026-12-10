@@ -207,10 +207,8 @@ private fun Dock(
         .padding(16.dp),
     verticalArrangement = Arrangement.spacedBy(10.dp),
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterControl(filter, onFilterStep, Modifier.weight(1f))
-        IconToggle(if (musicOn) Icons.SPEAKER_ON else Icons.SPEAKER_OFF, if (musicOn) "Music on" else "Music off", musicOn, onToggleMusic)
-    }
+    // The filter has its row to itself: it takes Left/Right, so nothing beside it could get focus.
+    FilterControl(filter, onFilterStep, Modifier.fillMaxWidth())
     val first = remember { FocusRequester() }
     // Focus the first game once the list is laid out (a request before that is dropped).
     LaunchedEffect(games.isNotEmpty()) {
@@ -230,9 +228,13 @@ private fun Dock(
             )
         }
     }
-    when {
-        update.readyVersion != null -> SmallButton("Update ready", accent = Dijo.Iris, onClick = onShowUpdate)
-        update.checkLabel != null -> SmallButton(update.checkLabel, accent = null, onClick = onCheckUpdates)
+    // Below the games (Down from the last one): music and updates.
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        IconToggle(if (musicOn) Icons.SPEAKER_ON else Icons.SPEAKER_OFF, if (musicOn) "Music on" else "Music off", musicOn, onToggleMusic)
+        when {
+            update.readyVersion != null -> SmallButton("Update ready", accent = Dijo.Iris, onClick = onShowUpdate)
+            update.checkLabel != null -> SmallButton(update.checkLabel, accent = null, onClick = onCheckUpdates)
+        }
     }
 }
 

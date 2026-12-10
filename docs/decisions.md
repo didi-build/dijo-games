@@ -241,8 +241,9 @@ button colour for the night.
 
 ### D24. Launcher layout: immersive preview + list dock (2026-12-10)
 The focused game fills the screen (its colour, title, description, play prompt); a list dock
-on the right holds the player-count filter (left/right changes it), the music toggle and
-the games (ones that don't fit are dimmed). Top-left shows who is here tonight and a
+on the right holds the player-count filter (left/right changes it, so it has its row to
+itself), the games (ones that don't fit are dimmed), and at the bottom the music toggle and
+updates (moved there after the TV test: beside the filter it could never get focus). Top-left shows who is here tonight and a
 small join QR. App icon, TV banner and the loading screen share one picture (night
 background, wordmark, three characters) so start-up is seamless.
 

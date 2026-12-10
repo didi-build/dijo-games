@@ -61,6 +61,7 @@ class TvScreensTest {
     private var tv by mutableStateOf(TvState.EMPTY)
     private val picked = mutableListOf<String>()
     private var closed = 0
+    private var musicToggles = 0
 
     /** Hands the night's new state to the screens, on the UI thread, as the app does. */
     private fun refresh() {
@@ -89,7 +90,7 @@ class TvScreensTest {
                 onPlay = { picked += it.id; night.pickGame(it); refresh() },
                 onClose = { closed++; night.closeGame(); refresh() },
                 onPlayAgain = { night.closeGame(); night.pickGame(it); refresh() },
-                onToggleMusic = {}, onCheckUpdates = {}, onInstallUpdate = {},
+                onToggleMusic = { musicToggles++ }, onCheckUpdates = {}, onInstallUpdate = {},
             ),
         )
     }
@@ -128,6 +129,16 @@ class TvScreensTest {
         settle()
         compose.onNodeWithText("6").assertExists()
         save("3-launcher-filter-6")
+
+        // The music toggle is reachable with the D-pad: Down past the last game, then OK.
+        // (Found on the TV: beside the filter it could never get focus.)
+        compose.onNode(hasText(games.last().spec.title) and hasClickAction()).requestFocus()
+        root.performKeyInput { pressKey(Key.DirectionDown) }
+        settle()
+        root.performKeyInput { pressKey(Key.DirectionLeft); pressKey(Key.DirectionCenter) }
+        settle()
+        check(musicToggles == 1) { "OK on the music toggle should toggle music, got $musicToggles" }
+        save("3b-launcher-music")
 
         compose.onNode(hasText("Hot Takes") and hasClickAction()).requestFocus() // the list row
         root.performKeyInput { pressKey(Key.DirectionCenter) }

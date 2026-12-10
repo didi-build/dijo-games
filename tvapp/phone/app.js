@@ -15,6 +15,7 @@
     NOT_A_PLAYER: "You're watching this one.",
     TOO_FEW_PLAYERS: 'Not enough players yet.',
     INVALID_ANSWER: "That answer didn't go through.",
+    IS_THE_TRUTH: "That's the real answer! Write a fake one.",
     TOO_SOON: 'Easy! One at a time.',
     NOT_A_MEMBER: 'Join first.',
     INVALID: "That didn't work.",
@@ -38,6 +39,7 @@
   let draft = ''; // what's typed in the answer box (survives redraws)
   let editing = false; // reopened a sent answer to change it
   let typingFor = ''; // the round the draft belongs to
+  let fillDraft = {}; // Mad Libs / Split the Room: what's typed in each blank
 
   // ---- connection ----
   let ws = null;
@@ -90,8 +92,8 @@
   function render() {
     if (screen === 'join' && picker) return; // picking a character: keep its live state
     // Typing an answer: don't redraw under the person's thumbs (it would drop the keyboard).
-    const box = document.getElementById('answer');
-    if (box && document.activeElement === box && state.game && state.game.round && state.game.round.state === 'open' && screen === typingKey(state.game)) return;
+    const box = document.activeElement;
+    if (box && box.classList && box.classList.contains('typing-input') && state.game && state.game.round && state.game.round.state === 'open' && screen === typingKey(state.game)) return;
     setMyColor();
     const g = state.game;
     const you = state.you;
@@ -99,7 +101,7 @@
     if (!you) return showJoin();
     let name, html;
     const key = typingKey(g);
-    if (key !== typingFor) { typingFor = key; draft = ''; editing = false; }
+    if (key !== typingFor) { typingFor = key; draft = ''; fillDraft = {}; editing = false; }
     if (!g) [name, html] = ['tonight', tonight()];
     else if (g.phase === 'lobby') [name, html] = you.role === 'undecided' ? ['optin', optIn(g)] : you.role === 'player' ? ['in', inLobby(g)] : ['watch', watching(g)];
     else if (g.phase === 'round') [name, html] = you.role === 'player' ? [typingKey(g) || 'round', round(g)] : ['watch', watching(g)];
@@ -159,6 +161,9 @@
     if (q.kind === 'mostlikely') return mostLikely(g, r);
     if (q.kind === 'hivemind' || q.kind === 'quip') return typing(g, r);
     if (q.kind === 'vote') return quipVote(g, r);
+    if (q.kind === 'fill') return fill(g, r);
+    if (q.kind === 'fib') return fibVote(g, r);
+    if (q.kind === 'split') return splitVote(g, r);
     const head = `<div class="top"><span class="mute" style="font-weight:600">Round ${r.index + 1} of ${r.count}</span>${r.state === 'open' ? timerChip(r) : `<span class="mute">Your score <b style="color:var(--ink)">${g.scores[state.you.id] || 0}</b></span>`}</div>`;
     const mine = r.yourAnswer ? r.yourAnswer.choice : null;
     if (r.state === 'open') {
@@ -251,7 +256,7 @@
   // ---- typing rounds (Wave 2a): Hivemind, and Quip Clash's writing step ----
   function typingKey(g) {
     const r = g && g.round;
-    return r && (r.question.kind === 'hivemind' || r.question.kind === 'quip') ? `type:${r.index}:${r.question.kind}` : '';
+    return r && ['hivemind', 'quip', 'fill'].includes(r.question.kind) ? `type:${r.index}:${r.question.kind}` : '';
   }
 
   function roundHead(r, label) {
@@ -262,7 +267,7 @@
     const q = r.question;
     const hive = q.kind === 'hivemind';
     const sent = r.yourAnswer ? r.yourAnswer.text : null;
-    const ask = `<div class="stack" style="gap:4px"><p class="eyebrow" style="color:var(--soft)">${hive ? 'Say what everyone else will say' : 'Write your best answer'}</p><h1 class="question">${esc(q.prompt)}</h1></div>`;
+    const ask = `<div class="stack" style="gap:4px"><p class="eyebrow" style="color:var(--soft)">${hive ? 'Say what everyone else will say' : q.fib ? 'Write a believable fake answer' : 'Write your best answer'}</p><h1 class="question">${esc(q.prompt)}</h1></div>`;
     if (r.state === 'open') {
       if (sent !== null && !editing) {
         return roundHead(r, hive ? '' : 'write') + ask + `<div class="stack center grow" style="justify-content:center;gap:14px"><p class="eyebrow" style="color:var(--soft)">Sent</p>
@@ -271,9 +276,9 @@
       }
       const value = editing && !draft ? sent || '' : draft;
       return roundHead(r, hive ? '' : 'write') + ask + `<label class="stack" style="gap:6px"><span class="sr">Your answer</span>
-          <textarea id="answer" class="answer" rows="3" maxlength="${q.maxLength}" placeholder="${esc(q.placeholder || 'Type your answer')}" autocomplete="off">${esc(value)}</textarea>
-          <span class="mute" id="count" style="align-self:flex-end">${value.length} / ${q.maxLength}</span></label>${btn('Send', 'send')}
-        <p class="mute center" style="margin-top:auto">${hive ? 'Matching answers score. Capitals and punctuation don\'t matter.' : 'Funny beats right. Everyone votes next.'}</p>`;
+          <textarea id="answer" class="answer typing-input" rows="3" maxlength="${q.maxLength}" placeholder="${esc(q.placeholder || 'Type your answer')}" autocomplete="off">${esc(value)}</textarea>
+          <span class="mute" id="count" style="align-self:flex-end">${value.length} / ${q.maxLength}</span></label>${btn(q.fib ? 'Send my fake' : 'Send', 'send')}
+        <p class="mute center" style="margin-top:auto">${hive ? 'Matching answers score. Capitals and punctuation don\'t matter.' : q.fib ? 'Make it believable: you score for every player it fools.' : 'Funny beats right. Everyone votes next.'}</p>`;
     }
     if (r.state === 'locked') {
       const yours = sent === null ? "<p class=\"soft\">You didn't answer this one.</p>" : `<p class="eyebrow" style="color:var(--soft)">Your answer</p><p class="sent">${esc(sent)}</p>`;
@@ -302,7 +307,7 @@
       if (q.options.length === 0) return roundHead(r, 'vote') + '<div class="stack center grow" style="justify-content:center"><h1>Nobody wrote anything</h1></div>';
       const opts = q.options.map((text, i) => {
         const yours = i === own;
-        return `<button type="button" class="option quip${yours ? ' own' : mine === null ? '' : mine === i ? ' mine' : ' dim'}" style="background:${yours ? 'rgba(255,255,255,.12);color:var(--soft)' : A.optionColor(i)}" data-act="pick" data-i="${i}" aria-pressed="${mine === i}"${yours ? ' disabled' : ''}>${A.optionShape(i, 24)}<span class="grow">${esc(text)}</span>${yours ? '<span class="tag">Yours</span>' : ''}</button>`;
+        return `<button type="button" class="option quip${yours ? ' own' : mine === null ? '' : mine === i ? ' mine' : ' dim'}" style="background:${yours ? 'rgba(255,255,255,.12);color:var(--soft)' : A.optionColor(i)}" data-act="pick" data-i="${i}" aria-pressed="${mine === i}"${yours ? ' disabled' : ''}>${A.optionShape(i, 24)}<span class="grow">${storyHtml(q, i, text)}</span>${yours ? '<span class="tag">Yours</span>' : ''}</button>`;
       }).join('');
       return roundHead(r, 'vote') + `<div class="stack" style="gap:4px"><p class="eyebrow" style="color:var(--soft)">${esc(q.votePrompt)}</p><h1 class="question">${esc(q.prompt)}</h1></div>
         <div class="options">${opts}</div><p class="mute center">${own !== null ? "Your own answer is greyed out: you can't vote for it." : 'Tap your favourite.'}</p>`;
@@ -329,6 +334,103 @@
     const top = winners.length ? entries.find((e) => e.author === winners[0]) : null;
     const voted = mine !== null ? `You voted for ${esc(nameOf(entries[mine].author))}'s answer.` : '';
     return roundHead(r) + `<div class="stack center grow" style="justify-content:center;gap:12px">${body}${!mineEntry && top ? `<p class="sent">${esc(top.text)}</p>` : ''}<p class="mute">${voted}</p></div>` + driverNext(g);
+  }
+
+  /** A Mad Libs story with its filled-in words marked, or the plain answer. */
+  function storyHtml(q, i, text) {
+    const parts = q.stories && q.stories[i];
+    return parts ? parts.map((p) => (p.f ? `<b class="filled">${esc(p.t)}</b>` : esc(p.t))).join('') : esc(text);
+  }
+
+  // ---- Mad Libs and Split the Room: fill the blanks ----
+  function fill(g, r) {
+    const q = r.question;
+    const sent = r.yourAnswer ? r.yourAnswer.values : null;
+    const head = roundHead(r, q.split ? 'write' : 'fill');
+    const ask = q.split
+      ? `<div class="stack" style="gap:4px"><p class="eyebrow" style="color:var(--soft)">Split the Room</p><h1 class="question">Finish the dilemma so the room splits 50/50</h1></div>`
+      : `<div class="stack" style="gap:4px"><p class="eyebrow" style="color:var(--soft)">Mad Libs</p><h1 class="question">Fill in the blanks</h1><p class="soft">No peeking: the story stays secret until the vote.</p></div>`;
+    if (r.state !== 'open') return head + ask + '<div class="stack center grow" style="justify-content:center"><h1>Answers are in</h1></div>';
+    const preview = q.split && q.template ? `<p class="dilemma">${esc(q.template).replace(/\{(\w+)\}/g, (_, id) => `<b class="filled">${esc((fillDraft[id] ?? (sent && sent[id])) || '___')}</b>`)}</p>` : '';
+    if (sent && !editing) {
+      const words = q.blanks.map((b) => `<p class="soft">${esc(b.label)}: <b style="color:var(--ink)">${esc(sent[b.id])}</b></p>`).join('');
+      return head + ask + `${preview}<div class="stack center grow" style="justify-content:center;gap:12px"><p class="eyebrow" style="color:var(--soft)">Sent</p>${q.split ? '' : words}${btn('Edit', 'edit-answer', 'ghost')}</div>
+        <p class="mute center">${q.split ? 'Next: everyone votes yes or no on each dilemma.' : 'Next: everyone votes for the funniest story.'}</p>`;
+    }
+    const inputs = q.blanks.map((b) => {
+      const v = fillDraft[b.id] ?? (editing && sent ? sent[b.id] : '') ?? '';
+      return `<label class="stack" style="gap:6px"><span class="mute" style="font-weight:600">${esc(q.split ? 'Fill the blank (make it a tough call!)' : b.label)}</span>
+        <input type="text" class="blank typing-input" data-blank="${esc(b.id)}" maxlength="${q.maxLength}" value="${esc(v)}" autocomplete="off"></label>`;
+    }).join('');
+    return head + ask + preview + `<div class="stack" style="gap:12px">${inputs}</div>${btn('Send', 'send-fill')}
+      <p class="mute center" style="margin-top:auto">${q.split ? 'Too easy or too wild scores less: aim for a tough call.' : 'Then everyone votes for the funniest story. Not your own.'}</p>`;
+  }
+
+  // ---- Fib Finder: find the real answer among everyone's fakes ----
+  function fibVote(g, r) {
+    const q = r.question;
+    const own = r.yourAnswer && r.yourAnswer.own != null ? r.yourAnswer.own : null;
+    const mine = r.yourAnswer && r.yourAnswer.choice != null ? r.yourAnswer.choice : null;
+    if (r.state === 'open') {
+      const opts = q.options.map((text, i) => {
+        const yours = i === own;
+        return `<button type="button" class="option quip${yours ? ' own' : mine === null ? '' : mine === i ? ' mine' : ' dim'}" style="background:${yours ? 'rgba(255,255,255,.12);color:var(--soft)' : A.optionColor(i)}" data-act="pick" data-i="${i}" aria-pressed="${mine === i}"${yours ? ' disabled' : ''}>${A.optionShape(i, 24)}<span class="grow">${esc(text)}</span>${yours ? '<span class="tag">Yours</span>' : ''}</button>`;
+      }).join('');
+      return roundHead(r, 'vote') + `<div class="stack" style="gap:4px"><p class="eyebrow" style="color:var(--soft)">${esc(q.votePrompt)}</p><h1 class="question">${esc(q.prompt)}</h1></div>
+        <div class="options">${opts}</div><p class="mute center">Find the real one. ${own !== null ? 'Your own fake is greyed out.' : ''}</p>`;
+    }
+    if (r.state === 'locked') {
+      return roundHead(r, 'vote') + `<div class="stack center grow" style="justify-content:center;gap:14px"><h1>Votes are in</h1>${mine !== null ? `<p class="soft">You picked <b style="color:var(--ink)">${esc(q.options[mine])}</b></p>` : ''}</div>` +
+        (state.you.driving ? `<div class="drive"><p>You're driving</p>${btn('Show the truth', 'reveal')}</div>` : `<p class="mute center">Waiting for ${esc(nameOf(g.driver))} to reveal it.</p>`);
+    }
+    const rv = r.reveal;
+    const truth = rv.entries[rv.truth];
+    const found = mine === rv.truth;
+    const ownEntry = rv.entries.find((e) => e.author === state.you.id);
+    const fooled = ownEntry ? ownEntry.voters : [];
+    const pts = (found ? 2 : 0) + fooled.length;
+    const tick = '<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5eead4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>';
+    const cross = '<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ff7a8a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9 9l6 6M15 9l-6 6"/></svg>';
+    const truthRow = `<div class="card row" style="text-align:left">${found ? tick : cross}<span class="grow">${found ? 'You found the truth' : mine === null ? "You didn't pick" : `You picked <b>${esc(rv.entries[mine].text)}</b>${rv.entries[mine].author ? ` (${esc(nameOf(rv.entries[mine].author))}'s fake)` : ''}`}</span>${found ? '<b style="color:var(--mint)">+2</b>' : ''}</div>`;
+    const fakeRow = ownEntry ? `<div class="card row" style="text-align:left"><span class="row" style="gap:4px">${fooled.map((id) => av((person(id) || {}).character, 30, nameOf(id))).join('')}</span><span class="grow">Your fake <b>${esc(ownEntry.text)}</b> ${fooled.length ? `fooled ${listNames(fooled)}` : 'fooled nobody'}</span>${fooled.length ? `<b style="color:var(--me)">+${fooled.length}</b>` : ''}</div>` : '';
+    return roundHead(r) + `<div class="stack center grow" style="justify-content:center;gap:12px"><p class="eyebrow" style="color:var(--mint)">The real answer</p><h1>${esc(truth.text)}</h1>
+      <h1 class="big-points${pts ? '' : ' none'}">+${pts}</h1><div class="stack" style="width:100%">${truthRow}${fakeRow}</div></div>` + driverNext(g);
+  }
+
+  // ---- Split the Room: yes or no on every dilemma but your own ----
+  function splitVote(g, r) {
+    const q = r.question;
+    const own = r.yourAnswer && r.yourAnswer.own != null ? r.yourAnswer.own : null;
+    const votes = (r.yourAnswer && r.yourAnswer.votes) || {};
+    if (r.state === 'open') {
+      const rows = q.options.map((text, i) => {
+        const yours = i === own;
+        const v = votes[i];
+        const b = (val, label) => `<button type="button" class="yn${v === val ? ' on' : ''}" data-act="yn" data-i="${i}" data-v="${val}" aria-pressed="${v === val}"${yours ? ' disabled' : ''}>${label}</button>`;
+        return `<div class="card stack${yours ? ' own-row' : ''}" style="gap:10px"><p class="dilemma small">${storyHtml(q, i, text)}</p>
+          <div class="row">${yours ? '<span class="mute grow center">Yours: the others decide</span>' : b('yes', 'Yes') + b('no', 'No')}</div></div>`;
+      }).join('');
+      const left = q.options.filter((_, i) => i !== own && !votes[i]).length;
+      return roundHead(r, 'vote') + `<div class="stack" style="gap:4px"><p class="eyebrow" style="color:var(--soft)">${esc(q.votePrompt)}</p></div>
+        <div class="stack" style="gap:10px">${rows}</div><p class="mute center" style="margin-top:auto">${left ? `${left} left to answer` : 'All answered. Change any until time runs out.'}</p>`;
+    }
+    if (r.state === 'locked') {
+      return roundHead(r, 'vote') + '<div class="stack center grow" style="justify-content:center"><h1>Votes are in</h1></div>' +
+        (state.you.driving ? `<div class="drive"><p>You're driving</p>${btn('Show how the room split', 'reveal')}</div>` : `<p class="mute center">Waiting for ${esc(nameOf(g.driver))} to reveal it.</p>`);
+    }
+    const es = r.reveal.entries;
+    const mineIdx = es.findIndex((e) => e.author === state.you.id);
+    const bar = (e, i) => {
+      const total = e.yes.length + e.no.length;
+      const pct = total ? Math.round((e.yes.length / total) * 100) : 0;
+      return `<div class="stack" style="gap:6px;text-align:left"><p class="dilemma small">${storyHtml(q, i, e.text)}</p>
+        <div class="split-bar" role="img" aria-label="${e.yes.length} yes, ${e.no.length} no"><span style="width:${pct}%"></span></div>
+        <p class="mute">Yes ${e.yes.length} · No ${e.no.length} · ${esc(nameOf(e.author))} +${e.points}</p></div>`;
+    };
+    const mine = mineIdx >= 0 ? es[mineIdx] : null;
+    const others = es.map((e, i) => [e, i]).filter(([, i]) => i !== mineIdx).map(([e, i]) => bar(e, i)).join('');
+    return roundHead(r) + `<div class="stack center grow" style="gap:14px">${mine ? `<p class="eyebrow" style="color:var(--me)">Your dilemma</p><h1 class="big-points${mine.points ? '' : ' none'}"${mine.points ? ' style="color:var(--me)"' : ''}>+${mine.points}</h1>${bar(mine, mineIdx)}` : ''}
+      <section class="card stack" style="width:100%;gap:14px">${others}</section></div>` + driverNext(g);
   }
 
   function verdicts(g) {
@@ -522,7 +624,24 @@
         document.getElementById('answer').blur();
         return;
       }
-      case 'edit-answer': editing = true; draft = ''; screen = ''; render(); { const a = document.getElementById('answer'); if (a) a.focus(); } return;
+      case 'edit-answer': editing = true; draft = ''; fillDraft = {}; screen = ''; render(); { const a = document.querySelector('.typing-input'); if (a) a.focus(); } return;
+      case 'send-fill': {
+        const values = {};
+        for (const el of document.querySelectorAll('[data-blank]')) {
+          const v = el.value.trim();
+          if (!v) { toast('Fill every blank first.'); el.focus(); return; }
+          values[el.dataset.blank] = v;
+        }
+        fillDraft = {}; editing = false;
+        send({ t: 'answer', answer: { values } });
+        if (document.activeElement) document.activeElement.blur();
+        return;
+      }
+      case 'yn': {
+        const votes = Object.assign({}, (state.game.round.yourAnswer && state.game.round.yourAnswer.votes) || {});
+        votes[i] = b.dataset.v;
+        return send({ t: 'answer', answer: { votes } });
+      }
       case 'reveal': return send({ t: 'reveal' });
       case 'next': return send({ t: 'next' });
       case 'end': return send({ t: 'end' });
@@ -539,6 +658,12 @@
     }
   });
   app.addEventListener('input', (e) => {
+    if (e.target.dataset && e.target.dataset.blank) {
+      fillDraft[e.target.dataset.blank] = e.target.value;
+      const preview = app.querySelector('.dilemma .filled');
+      if (preview) preview.textContent = e.target.value || '___';
+      return;
+    }
     if (e.target.id !== 'answer') return;
     draft = e.target.value;
     const count = document.getElementById('count');

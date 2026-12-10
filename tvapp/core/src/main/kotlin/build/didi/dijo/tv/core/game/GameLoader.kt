@@ -1,6 +1,7 @@
 package build.didi.dijo.tv.core.game
 
 import build.didi.dijo.tv.core.game.block.Block
+import build.didi.dijo.tv.core.game.block.FillBlock
 import build.didi.dijo.tv.core.game.block.GuessBlock
 import build.didi.dijo.tv.core.game.block.HivemindBlock
 import build.didi.dijo.tv.core.game.block.QuipBlock
@@ -11,7 +12,7 @@ import build.didi.dijo.tv.core.game.md.GameSpec
 import build.didi.dijo.tv.core.game.md.MarkdownGame
 
 /** The blocks this build can play. Adding a block is adding it here. */
-val SupportedBlocks: List<Block> = listOf(GuessBlock, PollBlock, MostLikelyBlock, HivemindBlock, QuipBlock)
+val SupportedBlocks: List<Block> = listOf(GuessBlock, PollBlock, MostLikelyBlock, HivemindBlock, QuipBlock, FillBlock)
 
 /**
  * A game file read and interpreted: its metadata, its rounds as block content, and every

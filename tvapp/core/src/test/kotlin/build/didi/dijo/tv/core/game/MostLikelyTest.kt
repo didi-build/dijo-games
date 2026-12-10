@@ -138,7 +138,7 @@ class MostLikelyTest {
     @Test fun `every block describes its fields for the game builder`() {
         SupportedBlocks.forEach { b ->
             val names = b.fields.map { it.name }
-            assertTrue("prompt" in names, "${b.kind} has no prompt field")
+            assertTrue("prompt" in names || "template" in names, "${b.kind} has no main text field")
             assertEquals(names.distinct(), names, "${b.kind} repeats a field")
             assertTrue(b.fields.all { it.label.isNotBlank() && it.help.isNotBlank() }, "${b.kind} has a field without words")
         }

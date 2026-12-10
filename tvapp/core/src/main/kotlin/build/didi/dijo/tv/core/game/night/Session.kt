@@ -15,7 +15,7 @@ enum class Phase { LOBBY, ROUND, RESULTS }
 enum class RoundState { OPEN, LOCKED, REVEAL }
 
 /** Why an action was refused. Phones show these; nothing else changes. */
-enum class Refusal { NOT_A_MEMBER, NOT_THE_DRIVER, WRONG_PHASE, NOT_A_PLAYER, TOO_FEW_PLAYERS, INVALID_ANSWER, INVALID, TOO_SOON }
+enum class Refusal { NOT_A_MEMBER, NOT_THE_DRIVER, WRONG_PHASE, NOT_A_PLAYER, TOO_FEW_PLAYERS, INVALID_ANSWER, IS_THE_TRUTH, INVALID, TOO_SOON }
 
 sealed interface Outcome {
     data object Ok : Outcome
@@ -105,7 +105,7 @@ class Session internal constructor(
         if (roles[member] != Role.PLAYER) return Outcome.Refused(Refusal.NOT_A_PLAYER)
         if (phase != Phase.ROUND || roundState != RoundState.OPEN) return Outcome.Refused(Refusal.WRONG_PHASE)
         val p = play ?: return Outcome.Refused(Refusal.WRONG_PHASE)
-        if (!p.answer(member, json)) return Outcome.Refused(Refusal.INVALID_ANSWER)
+        if (!p.answer(member, json)) return Outcome.Refused(p.whyRefused(json) ?: Refusal.INVALID_ANSWER)
         if (players.filter(isConnected).all(p::hasAnswered)) lock()
         return Outcome.Ok
     }

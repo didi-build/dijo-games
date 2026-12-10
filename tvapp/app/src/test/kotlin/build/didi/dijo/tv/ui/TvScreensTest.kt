@@ -133,9 +133,9 @@ class TvScreensTest {
 
         // The music toggle is reachable with the D-pad: Down past the last game, then OK.
         // (Found on the TV: beside the filter it could never get focus.)
-        compose.onNode(hasText(games.last().spec.title) and hasClickAction()).requestFocus()
-        root.performKeyInput { pressKey(Key.DirectionDown) }
-        settle()
+        // (Down through the whole list, as on the remote: off-screen rows don't exist until scrolled to.)
+        compose.onNode(hasText(games[0].spec.title) and hasClickAction()).requestFocus()
+        repeat(games.size) { root.performKeyInput { pressKey(Key.DirectionDown) }; settle() }
         root.performKeyInput { pressKey(Key.DirectionLeft); pressKey(Key.DirectionCenter) }
         settle()
         check(musicToggles == 1) { "OK on the music toggle should toggle music, got $musicToggles" }
@@ -301,5 +301,67 @@ class TvScreensTest {
         refresh()
         save("21-quip-results")
         compose.onNodeWithText("3 points").assertExists() // not "3 of 0 right"
+    }
+
+    /** Wave 2b: Fib Finder, Mad Libs and Split the Room, from the vote to the reveal. */
+    @Test fun `fib finder, mad libs and split the room - votes and reveals`() {
+        joinFour()
+        val everyone = listOf("ama", "kwesi", "leo", "maya")
+        fun send(who: String, json: String) = night.answer(who, Json.parseToJsonElement(json))
+        fun startGame(id: String) {
+            night.closeGame()
+            night.pickGame(games.first { it.id == id })
+            everyone.forEach { night.optIn(it, true) }
+            night.start("ama")
+        }
+
+        startGame("fib-finder")
+        send("ama", """{"text":"goldfish"}"""); send("kwesi", """{"text":"sock"}"""); send("leo", """{"text":"cactus"}"""); send("maya", """{"text":"parrot"}""")
+        refresh()
+        show()
+        save("22-fib-vote")
+        compose.onNodeWithText("Which one is true?".uppercase()).assertExists()
+        val fib = night.session!!.play as build.didi.dijo.tv.core.game.block.FibVotePlay
+        val goldfish = fib.entries.indexOfFirst { it.text == "goldfish" }
+        send("ama", """{"choice":${fib.truthIndex}}"""); send("kwesi", """{"choice":$goldfish}"""); send("leo", """{"choice":$goldfish}"""); send("maya", """{"choice":${fib.truthIndex}}""")
+        night.reveal("ama")
+        refresh()
+        save("23-fib-reveal")
+        compose.onNodeWithText("The truth").assertExists()
+        compose.onNodeWithText("guinea pig").assertExists()
+
+        startGame("mad-libs")
+        val words = mapOf("ama" to listOf("goose", "fish fingers", "moonwalk"), "kwesi" to listOf("grandma", "candles", "yodel"), "leo" to listOf("octopus", "samosas", "apologise"), "maya" to listOf("DJ", "rings", "crawl"))
+        words.forEach { (who, w) -> send(who, """{"values":{"animal":"${w[0]}","food":"${w[1]}","verb":"${w[2]}"}}""") }
+        refresh()
+        save("24-madlib-vote")
+        compose.onNodeWithText("At my wedding…").assertExists()
+        val story = night.session!!.play as build.didi.dijo.tv.core.game.block.QuipVotePlay
+        val goose = story.entries.indexOfFirst { it.author == "ama" }
+        val grandma = story.entries.indexOfFirst { it.author == "kwesi" }
+        listOf("kwesi", "leo", "maya").forEach { send(it, """{"choice":$goose}""") }
+        send("ama", """{"choice":$grandma}""")
+        night.reveal("ama")
+        refresh()
+        save("25-madlib-reveal")
+        compose.onNodeWithText("Ama takes the round · 1 point per vote").assertExists()
+
+        startGame("split-the-room")
+        val dilemmas = mapOf("ama" to "shave your head", "kwesi" to "eat a live spider", "leo" to "move to Antarctica", "maya" to "never use your phone")
+        dilemmas.forEach { (who, x) -> send(who, """{"values":{"x":"$x"}}""") }
+        val split = night.session!!.play as build.didi.dijo.tv.core.game.block.SplitVotePlay
+        fun idx(who: String) = split.entries.indexOfFirst { it.author == who }
+        val yes = mapOf("ama" to setOf("leo", "maya"), "kwesi" to setOf("ama"), "leo" to setOf("ama", "maya"), "maya" to setOf("leo"))
+        everyone.forEach { voter ->
+            val votes = everyone.filter { it != voter }.joinToString(",") { "\"${idx(it)}\":\"${if (it in yes.getValue(voter)) "yes" else "no"}\"" }
+            send(voter, """{"votes":{$votes}}""")
+        }
+        refresh()
+        save("26-split-voted")
+        night.reveal("ama")
+        refresh()
+        save("27-split-reveal")
+        compose.onNodeWithText("How the room split").assertExists()
+        compose.onNodeWithText("Closer to 50/50 scores more: up to 3 points").assertExists()
     }
 }

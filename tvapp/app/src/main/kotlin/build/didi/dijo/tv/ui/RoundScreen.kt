@@ -36,7 +36,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import build.didi.dijo.tv.core.game.block.ChoicePlay
+import build.didi.dijo.tv.core.game.block.FibVoteContent
+import build.didi.dijo.tv.core.game.block.FibVotePlay
+import build.didi.dijo.tv.core.game.block.FillWriteContent
 import build.didi.dijo.tv.core.game.block.GuessContent
+import build.didi.dijo.tv.core.game.block.SplitVoteContent
+import build.didi.dijo.tv.core.game.block.SplitVotePlay
 import build.didi.dijo.tv.core.game.block.HivemindContent
 import build.didi.dijo.tv.core.game.block.HivemindPlay
 import build.didi.dijo.tv.core.game.block.QuipVoteContent
@@ -70,7 +75,7 @@ fun RoundScreen(g: TvGame, r: TvRound, now: Long) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Wordmark()
             Spacer(Modifier.width(12.dp))
-            Body("Round ${r.index + 1} of ${r.count} · ${g.game.title}${if (r.content is QuipVoteContent) " · vote" else ""}", 15.sp, maxLines = 1)
+            Body("Round ${r.index + 1} of ${r.count} · ${g.game.title}${if (r.content.followsPrevious) " · vote" else ""}", 15.sp, maxLines = 1)
             Spacer(Modifier.weight(1f))
             when (r.state) {
                 RoundState.OPEN -> r.deadline?.let { d -> r.content.timerSeconds?.let { TimerRing(d, it, now) } }
@@ -78,7 +83,8 @@ fun RoundScreen(g: TvGame, r: TvRound, now: Long) {
                 RoundState.REVEAL -> Tag(
                     when (r.content) {
                         is GuessContent -> "Answer revealed"; is MostLikelyContent -> "The room has spoken"
-                        is HivemindContent -> "The hive has spoken"; is QuipVoteContent -> "Who wrote what"; else -> "Results"
+                        is HivemindContent -> "The hive has spoken"; is QuipVoteContent -> "Who wrote what"
+                        is FibVoteContent -> "The truth"; is SplitVoteContent -> "How the room split"; else -> "Results"
                     },
                     if (r.content is GuessContent) Dijo.Ok else look.color, Dijo.IrisInk,
                 )
@@ -90,12 +96,15 @@ fun RoundScreen(g: TvGame, r: TvRound, now: Long) {
             if (ml != null) Eyebrow("Who's most likely to…", look.color)
             when (val c = r.content) {
                 is HivemindContent -> Eyebrow("Say what everyone else will say", look.color)
-                is QuipWriteContent -> Eyebrow("Write your best answer", look.color)
+                is QuipWriteContent -> Eyebrow(if (c.truth != null) "Write a believable fake answer" else "Write your best answer", look.color)
                 is QuipVoteContent -> Eyebrow(c.votePrompt, look.color)
+                is FibVoteContent -> Eyebrow(c.votePrompt, look.color)
+                is SplitVoteContent -> Eyebrow(c.votePrompt, look.color)
+                is FillWriteContent -> Eyebrow(if (c.split) "Finish the dilemma so the room splits 50/50" else "Mad Libs · the story stays secret until the vote", look.color)
                 else -> {}
             }
             // At a reveal with a list of answers, the prompt steps back to make room for them.
-            val compact = r.state == RoundState.REVEAL && (r.content is QuipVoteContent || r.content is HivemindContent)
+            val compact = r.state == RoundState.REVEAL && (r.content is QuipVoteContent || r.content is HivemindContent || r.content is FibVoteContent || r.content is SplitVoteContent)
             Display(ml?.rest ?: r.content.prompt, if (compact) 30.sp else 44.sp, Modifier.widthIn(max = 790.dp), maxLines = if (compact) 2 else 3)
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -106,7 +115,10 @@ fun RoundScreen(g: TvGame, r: TvRound, now: Long) {
                 is MostLikelyContent -> (r.revealed as? MostLikelyPlay)?.let { MostLikelyReveal(it, names, look.color) } ?: Nominees(g.players)
                 is HivemindContent -> (r.revealed as? HivemindPlay)?.let { HiveReveal(it, names, look.color) } ?: TypingStatus(g.players, r.answered)
                 is QuipWriteContent -> TypingStatus(g.players, r.answered)
-                is QuipVoteContent -> (r.revealed as? QuipVotePlay)?.let { QuipReveal(it, names, look.color) } ?: QuipVoteBoard(r.voteOptions)
+                is QuipVoteContent -> (r.revealed as? QuipVotePlay)?.let { QuipReveal(it, names, look.color) } ?: QuipVoteBoard(r.voteEntries, look.color)
+                is FibVoteContent -> (r.revealed as? FibVotePlay)?.let { FibReveal(it, names, look.color) } ?: QuipVoteBoard(r.voteEntries, look.color)
+                is FillWriteContent -> TypingStatus(g.players, r.answered)
+                is SplitVoteContent -> (r.revealed as? SplitVotePlay)?.let { SplitReveal(it, names, look.color) } ?: TypingStatus(g.players, r.answered)
                 else -> Body("This round can't be shown yet.", 18.sp)
             }
         }
@@ -199,6 +211,10 @@ private fun Footer(g: TvGame, r: TvRound) = Row(verticalAlignment = Alignment.Ce
             } else if (quip != null) {
                 val won = quip.winners().mapNotNull { id -> g.players.firstOrNull { it.id == id }?.name }
                 Body(if (won.isEmpty()) "No votes this round" else "${won.joinToString(" & ")} take${if (won.size == 1) "s" else ""} the round · 1 point per vote", 16.sp, color = Dijo.Ink, maxLines = 1)
+            } else if (r.content is FibVoteContent) {
+                Body("${FibVotePlay.TRUTH_POINTS} for finding the truth · 1 for each player your fake fooled", 16.sp, maxLines = 1)
+            } else if (r.content is SplitVoteContent) {
+                Body("Closer to 50/50 scores more: up to ${SplitVotePlay.MAX_POINTS} points", 16.sp, maxLines = 1)
             } else if (r.content is HivemindContent) {
                 Body("1 point for each other player who said the same thing", 16.sp, maxLines = 1)
             } else if (points.isNotEmpty()) {
@@ -217,7 +233,7 @@ private fun Footer(g: TvGame, r: TvRound) = Row(verticalAlignment = Alignment.Ce
             }
             Spacer(Modifier.width(6.dp))
             Text("${r.answered.size} of ${g.players.size}", color = Dijo.Ink, fontFamily = Dijo.Body, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-            Body(if (r.content is MostLikelyContent || r.content is QuipVoteContent) " voted" else " answered", 16.sp, maxLines = 1)
+            Body(if (r.content is MostLikelyContent || r.content.followsPrevious) " voted" else " answered", 16.sp, maxLines = 1)
             Spacer(Modifier.weight(1f))
             val hint = when {
                 r.state == RoundState.LOCKED -> g.driver?.let { "${it.name} reveals it from their phone" } ?: ""
@@ -225,6 +241,9 @@ private fun Footer(g: TvGame, r: TvRound) = Row(verticalAlignment = Alignment.Ce
                 r.content is HivemindContent -> "Type on your phone · answers stay hidden until the reveal"
                 r.content is QuipWriteContent -> "Write on your phone · everyone votes next"
                 r.content is QuipVoteContent -> "Vote on your phone · not for your own"
+                r.content is FibVoteContent -> "Pick on your phone · one is real, the rest are fakes"
+                r.content is SplitVoteContent -> "Yes or no on your phone · not on your own"
+                r.content is FillWriteContent -> "Fill in on your phone"
                 else -> "Answer on your phone"
             }
             Body(hint, 14.sp, color = Dijo.Mute, maxLines = 1)

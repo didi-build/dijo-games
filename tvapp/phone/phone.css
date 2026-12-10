@@ -96,6 +96,19 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 .option.quip { font-size: 18px; min-height: 56px; }
 .option.own { color: var(--soft); }
 .option .tag { font: 600 13px/1 Inter, sans-serif; }
+
+/* Mad Libs, Fib Finder, Split the Room */
+.blank { width: 100%; padding: 14px 16px; border-radius: 16px; border: 2px solid rgba(255,255,255,.18); background: rgba(255,255,255,.05); color: var(--ink); font: 800 21px/1.2 var(--display); }
+.blank:focus { outline: none; border-color: var(--me); }
+.filled { color: var(--me); font-weight: 900; }
+.option .filled { color: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.dilemma { padding: 16px 18px; border-radius: 20px; background: color-mix(in srgb, var(--me) 8%, transparent); border: 1px solid color-mix(in srgb, var(--me) 35%, transparent); font: 800 21px/1.35 var(--display); }
+.dilemma.small { padding: 0; background: none; border: 0; font-size: 17px; }
+.yn { flex: 1; padding: 12px; border-radius: 99px; border: 1px solid rgba(255,255,255,.2); font: 800 18px/1 var(--display); min-height: 44px; }
+.yn.on { background: var(--me); border-color: var(--me); color: #0b0a1f; }
+.own-row { opacity: .55; }
+.split-bar { display: flex; height: 12px; border-radius: 99px; overflow: hidden; background: rgba(255,255,255,.12); }
+.split-bar span { background: var(--me); }
 .verdicts li { align-items: flex-start; }
 
 /* Watching */

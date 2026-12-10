@@ -18,4 +18,5 @@ for _ in $(seq 1 180); do
 done
 BASE="http://127.0.0.1:$port" node "$here/play-a-game.mjs"
 BASE="http://127.0.0.1:$port" node "$here/typing-games.mjs"
+BASE="http://127.0.0.1:$port" node "$here/judge-games.mjs"
 BASE="http://127.0.0.1:$port" node "$here/seats.mjs"

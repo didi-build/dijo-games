@@ -64,12 +64,6 @@ class TypingRoundsTest {
         assertEquals(20, game.rounds[2].timerSeconds)
     }
 
-    @Test fun `Fib Finder (quip with truth) is reported, not played as something else`() {
-        val fib = GameLoader.load("f", "# F\n## quip\nprompt: Q\ntruth: Paris\n")
-        assertFalse(fib.playable)
-        assertTrue(fib.warnings.any { "Fib Finder" in it })
-    }
-
     @Test fun `matching ignores capitals, accents, punctuation and a leading the or a`() {
         assertEquals(matchKey("Batteries"), matchKey("  the batteries!! "))
         assertEquals(matchKey("Beyoncé"), matchKey("beyonce"))

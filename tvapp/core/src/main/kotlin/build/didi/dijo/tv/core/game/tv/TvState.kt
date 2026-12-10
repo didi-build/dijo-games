@@ -2,7 +2,10 @@ package build.didi.dijo.tv.core.game.tv
 
 import build.didi.dijo.tv.core.game.LoadedGame
 import build.didi.dijo.tv.core.game.block.MostLikelySummary
+import build.didi.dijo.tv.core.game.block.Entry
+import build.didi.dijo.tv.core.game.block.FibVotePlay
 import build.didi.dijo.tv.core.game.block.QuipVotePlay
+import build.didi.dijo.tv.core.game.block.SplitVotePlay
 import build.didi.dijo.tv.core.game.block.RoundContent
 import build.didi.dijo.tv.core.game.block.RoundPlay
 import build.didi.dijo.tv.core.game.night.Member
@@ -51,7 +54,12 @@ data class TvState(
                     content = play.content,
                     answered = s.players.filter(play::hasAnswered).toSet(),
                     revealed = play.takeIf { s.roundState == RoundState.REVEAL },
-                    voteOptions = (play as? QuipVotePlay)?.entries?.map { it.text }.orEmpty(),
+                    voteEntries = when (play) {
+                        is QuipVotePlay -> play.entries
+                        is FibVotePlay -> play.entries
+                        is SplitVotePlay -> play.entries
+                        else -> emptyList()
+                    }.map { it.copy(author = null) }, // authors stay secret until the reveal
                 ) else null,
                 standings = s.scores.mapNotNull { (id, pts) -> night.member(id)?.let { it to pts } }
                     .sortedWith(compareByDescending<Pair<Member, Int>> { it.second }.thenBy { it.first.name.lowercase() }),
@@ -86,6 +94,6 @@ data class TvRound(
     val answered: Set<String>,
     /** The round's play once revealed (answer key, picks, points); null until then. */
     val revealed: RoundPlay?,
-    /** A vote on what the room wrote: the answers up for it, without their authors. */
-    val voteOptions: List<String> = emptyList(),
+    /** A vote on what the room wrote: the answers up for it, authors removed. */
+    val voteEntries: List<Entry> = emptyList(),
 )

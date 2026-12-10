@@ -304,6 +304,19 @@ Design "Wave 2a", approved:
 - `## quip` with `truth:` (Fib Finder) is reported as not supported until Wave 2b.
 - Built-in games: `games/hivemind.md`, `games/quip-clash.md`.
 
+### D29. Fib Finder, Mad Libs and Split the Room: rules (Wave 2b, 2026-12-10)
+Design "Wave 2b", approved:
+- **Fib Finder** (`## quip` with `truth:`): write a believable fake answer, then pick the real
+  one among everyone's fakes (not your own). 2 points for finding the truth, 1 for each player
+  your fake fools. Typing the real answer is refused with "That's the real answer! Write a
+  fake one" (as Fibbage; Doot silently drops it).
+- **Mad Libs** (`## fill`): fill labelled blanks without seeing the story; then vote for the
+  funniest story, filled-in words highlighted (Quip Clash's vote: not your own, 1 per vote).
+- **Split the Room** (`## fill` with `split: true`): finish the dilemma, seeing it; then yes or
+  no on every dilemma but your own. Up to 3 points, the closer to 50/50 (Doot's closeness,
+  scaled). Authors don't vote on their own, so an odd number of votes can't split exactly.
+- Built-in games: `games/fib-finder.md`, `games/mad-libs.md`, `games/split-the-room.md`.
+
 ## Proposed (awaiting approval)
 
 _None right now._

@@ -91,6 +91,9 @@ interface RoundPlay {
     /** Records (or replaces) [player]'s answer. False if the JSON isn't a valid answer. */
     fun answer(player: String, json: JsonElement): Boolean
 
+    /** Why [json] was refused, when there's something more useful to say than "invalid". */
+    fun whyRefused(json: JsonElement): build.didi.dijo.tv.core.game.night.Refusal? = null
+
     fun hasAnswered(player: String): Boolean
 
     /** Points each player earns in this round (players who earn nothing may be absent). */
@@ -133,3 +136,19 @@ internal fun textOf(json: kotlinx.serialization.json.JsonElement, maxLength: Int
 /** Doot's number fields: a positive whole number up to [max], else [default]. */
 internal fun lengthOf(value: String?, default: Int, max: Int): Int =
     value?.trim()?.toIntOrNull()?.takeIf { it > 0 }?.coerceAtMost(max) ?: default
+
+/** A piece of a written answer; [filled] marks words a player typed into a template's blank. */
+data class Segment(val text: String, val filled: Boolean = false)
+
+fun List<Segment>.joined(): String = joinToString("") { it.text }
+
+/** A writing step's result, for the vote after it: what each player wrote, in parts. */
+interface Writing {
+    val written: Map<String, List<Segment>>
+}
+
+/** One answer up for a vote. [author] is withheld until the reveal (null: the real answer). */
+data class Entry(val text: String, val author: String?, val segments: List<Segment> = listOf(Segment(text)))
+
+/** Entries in a fixed order that doesn't give away who wrote them (not the order written). */
+internal fun shuffled(entries: List<Entry>): List<Entry> = entries.sortedBy { (it.text.lowercase() + "\u0000" + it.author).hashCode() }

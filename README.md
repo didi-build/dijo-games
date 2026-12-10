@@ -80,8 +80,8 @@ prompt: Which planet has the most known moons?
 ```
 
 Supported blocks today: `guess`, `poll`, `mostlikely` ("who's most likely to…", where the
-options are the players), `hivemind` (match the room) and `quip` (write, then vote for the
-best). Anything else is reported as unsupported, never
+options are the players), `hivemind` (match the room), `quip` (write, then vote for the best;
+with `truth:` it's Fib Finder) and `fill` (Mad Libs; with `split: true` it's Split the Room). Anything else is reported as unsupported, never
 guessed at. See `games/trivia-night.md`.
 
 ## Releases and updates

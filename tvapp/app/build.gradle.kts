@@ -13,13 +13,9 @@ import org.gradle.api.tasks.TaskAction
 plugins {
     id("com.android.application") version "8.7.3"
     kotlin("android") version "2.2.21"
-    // Compose compiler for the native launcher spike (launcher/).
+    // Compose compiler for the TV screens (ui/).
     id("org.jetbrains.kotlin.plugin.compose") version "2.2.21"
 }
-
-// Which static site goes into the APK (assets/www): the committed stand-in by default, or a
-// real Doot build from spike S1 with -PsiteDir=/path/to/site (not committed: ~15 MB).
-val siteDir: String = (findProperty("siteDir") as String?) ?: rootProject.file("site-standin").path
 
 android {
     namespace = "build.didi.dijo.tv"
@@ -36,8 +32,6 @@ android {
         // Bump for every update build: -PversionCode=2 (the update check compares this).
         versionCode = ((findProperty("versionCode") as String?) ?: "1").toInt()
         versionName = (findProperty("versionName") as String?) ?: "0.1.$versionCode-spike"
-        // Many Android TVs run a 32-bit userspace on a 64-bit CPU, so ship both ARM ABIs.
-        ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
         buildConfigField("int", "HTTP_PORT", "8090")
         // Self-update: update.json on this public repo's latest GitHub release (no token in the APK).
         buildConfigField("String", "UPDATE_MANIFEST_URL", "\"https://github.com/didi-build/dijo-games/releases/latest/download/update.json\"")
@@ -83,15 +77,6 @@ android {
     testOptions { unitTests.isIncludeAndroidResources = true }
 
     packaging {
-        jniLibs {
-            // = android:extractNativeLibs="true": Android must unpack lib*.so files to
-            // nativeLibraryDir, the only app-owned place it lets us exec() from. Our
-            // libclasprelay.so is really the relay executable.
-            useLegacyPackaging = true
-            // It is already a release build of a static binary; don't let AGP try to strip it
-            // (that would need the NDK).
-            keepDebugSymbols += "**/libclasprelay.so"
-        }
         // Ktor/kotlinx jars carry these duplicate metadata files; the APK doesn't need them.
         resources.excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/INDEX.LIST", "/META-INF/DEPENDENCIES")
     }
@@ -111,6 +96,8 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.tv:tv-material:1.0.0")
     implementation("androidx.activity:activity-compose:1.9.3")
+    // QR codes for joining (encoder only, pure Java, no camera code).
+    implementation("com.google.zxing:core:3.5.3")
 
     // Renders the native launcher on the JVM (Robolectric, native graphics) to PNGs, so the
     // layout can be checked without a TV or emulator. See LauncherScreensTest.
@@ -133,43 +120,37 @@ dependencies {
 val robolectricJars = layout.buildDirectory.dir("robolectric-jars")
 val copyRobolectricSdk = tasks.register<Copy>("copyRobolectricSdk") { from(robolectricSdk14, robolectricSdk15); into(robolectricJars) }
 
-// -PsiteDir also feeds the screen test real covers and the real catalog.
 tasks.withType<Test>().configureEach {
     dependsOn(copyRobolectricSdk)
     systemProperty("robolectric.offline", "true")
     systemProperty("robolectric.dependency.dir", robolectricJars.get().asFile.path)
-    systemProperty("siteDir", siteDir)
+    systemProperty("gamesDir", rootProject.file("../games").path)
     systemProperty("screensDir", layout.buildDirectory.dir("screens").get().asFile.path)
 }
 
-/** Copies the chosen site into a generated assets dir as assets/www/, plus our Doot theme
- *  (repo theme/: dijo.css and its fonts) as www/dijo/ when building with a real Doot site. */
-abstract class CopySite : DefaultTask() {
-    @get:InputDirectory abstract val source: DirectoryProperty
-    @get:InputDirectory abstract val theme: DirectoryProperty
-    @get:Input abstract val withTheme: Property<Boolean>
+/**
+ * Puts the phone pages (tvapp/phone, without its tests) and the games (the repo's games
+ * folder, every .md file) into the APK as assets/phone and assets/games. The app unpacks and serves them (DijoHost).
+ */
+abstract class CopyGameAssets : DefaultTask() {
+    @get:InputDirectory abstract val phone: DirectoryProperty
+    @get:InputDirectory abstract val games: DirectoryProperty
     @get:OutputDirectory abstract val outputDir: DirectoryProperty
     @TaskAction fun copy() {
-        val out = outputDir.get().asFile.resolve("www")
+        val out = outputDir.get().asFile
         out.deleteRecursively()
-        source.get().asFile.copyRecursively(out)
-        out.resolve("README.md").delete()
-        if (withTheme.get()) {
-            val t = theme.get().asFile
-            t.resolve("dijo.css").copyTo(out.resolve("dijo/theme.css"))
-            for (f in listOf("no-blur.css", "live.js", "phones-drive.js")) t.resolve(f).copyTo(out.resolve("dijo/$f"))
-            t.resolve("fonts").copyRecursively(out.resolve("dijo/fonts"))
-        }
+        phone.get().asFile.copyRecursively(out.resolve("phone"))
+        out.resolve("phone/test").deleteRecursively()
+        games.get().asFile.listFiles { f -> f.extension == "md" }.orEmpty().forEach { it.copyTo(out.resolve("games/${it.name}")) }
     }
 }
-val copySite = tasks.register<CopySite>("copySite") {
-    source.set(file(siteDir))
-    theme.set(rootProject.file("../theme"))
-    // The stand-in site is not Doot, so it gets no Doot theme. -PnoTheme builds an unthemed APK.
-    withTheme.set(siteDir != rootProject.file("site-standin").path && !hasProperty("noTheme"))
+val copyGameAssets = tasks.register<CopyGameAssets>("copyGameAssets") {
+    phone.set(rootProject.file("phone"))
+    games.set(rootProject.file("../games"))
 }
 androidComponents {
-    onVariants { variant -> variant.sources.assets?.addGeneratedSourceDirectory(copySite, CopySite::outputDir) }
+    // Not `?.`: a variant without assets must fail the build, never ship an APK with nothing to serve.
+    onVariants { variant -> checkNotNull(variant.sources.assets) { "no assets for ${variant.name}" }.addGeneratedSourceDirectory(copyGameAssets, CopyGameAssets::outputDir) }
 }
 
 /**
@@ -227,18 +208,6 @@ tasks.configureEach {
     if (name == "packageRelease") doFirst {
         check(System.getenv("DIJO_KEYSTORE_FILE") != null && System.getenv("DIJO_KEYSTORE_PASSWORD") != null) {
             "release signing needs DIJO_KEYSTORE_FILE and DIJO_KEYSTORE_PASSWORD (CI: secrets DIJO_KEYSTORE_BASE64, DIJO_KEYSTORE_PASSWORD)"
-        }
-    }
-}
-
-// The relay binaries are built, not committed. Fail early with the fix instead of shipping
-// an APK whose relay cannot start.
-tasks.named("preBuild") {
-    doFirst {
-        for (abi in listOf("armeabi-v7a", "arm64-v8a")) {
-            check(file("src/main/jniLibs/$abi/libclasprelay.so").isFile) {
-                "missing jniLibs/$abi/libclasprelay.so: run spikes/tv-host/build-relay-android.sh first"
-            }
         }
     }
 }

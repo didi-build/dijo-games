@@ -1,0 +1,182 @@
+package build.didi.dijo.tv.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import build.didi.dijo.tv.core.game.LoadedGame
+import build.didi.dijo.tv.core.game.night.Character
+import build.didi.dijo.tv.core.game.night.Phase
+import build.didi.dijo.tv.core.game.tv.TvState
+
+/** Everything the TV screens can ask for. */
+class TvActions(
+    val onPlay: (LoadedGame) -> Unit,
+    val onClose: () -> Unit,
+    val onPlayAgain: (LoadedGame) -> Unit,
+    val onToggleMusic: () -> Unit,
+    val onCheckUpdates: () -> Unit,
+    val onInstallUpdate: () -> Unit,
+)
+
+/**
+ * The whole TV: the launcher when no game is picked, otherwise the game's lobby, rounds or
+ * results, with watchers' reactions on top. Back from a game returns to the launcher (asking
+ * first if a round is under way); Back on the launcher leaves the app.
+ */
+@Composable
+fun TvApp(
+    tv: TvState,
+    games: List<LoadedGame>,
+    joinUrl: String?,
+    joinAddress: String?,
+    now: Long,
+    musicOn: Boolean,
+    update: UpdateUi,
+    actions: TvActions,
+    intro: Boolean = false,
+) {
+    var showUpdate by remember { mutableStateOf(false) }
+    var confirmLeave by remember { mutableStateOf(false) }
+    val g = tv.game
+
+    BackHandler(enabled = g != null && !confirmLeave) {
+        if (g?.phase == Phase.ROUND) confirmLeave = true else actions.onClose()
+    }
+
+    Box(Modifier.fillMaxSize().background(Dijo.Bg)) {
+        when {
+            g == null -> LauncherScreen(
+                games, tv.here, joinUrl, musicOn, update,
+                onPlay = actions.onPlay, onToggleMusic = actions.onToggleMusic,
+                onCheckUpdates = actions.onCheckUpdates, onShowUpdate = { showUpdate = true },
+            )
+            g.phase == Phase.LOBBY -> LobbyScreen(g, joinUrl, joinAddress)
+            g.phase == Phase.ROUND && g.round != null -> RoundScreen(g, g.round!!, now)
+            else -> {
+                val playAgain = remember { FocusRequester() }
+                LaunchedEffect(Unit) { runCatching { playAgain.requestFocus() } }
+                ResultsScreen(g, onPlayAgain = { actions.onPlayAgain(g.game) }, onBack = actions.onClose, playAgain = playAgain)
+            }
+        }
+        if (g != null) ReactionsLayer(tv.reactions, tv.here.associateBy { it.id }, now)
+        if (intro && g == null) Intro()
+        if (confirmLeave) LeaveConfirm(onLeave = { confirmLeave = false; actions.onClose() }, onStay = { confirmLeave = false })
+        if (showUpdate && update.readyVersion != null) UpdatePanel(update.readyVersion, onInstall = { showUpdate = false; actions.onInstallUpdate() }, onDismiss = { showUpdate = false })
+    }
+}
+
+/** A modal over the screen: D-pad can't wander behind it, Back closes it. */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun Dialog(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    BackHandler(onBack = onDismiss)
+    Box(Modifier.fillMaxSize().background(Dijo.Bg.copy(alpha = 0.78f)), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.width(450.dp).clip(RoundedCornerShape(24.dp)).background(Dijo.Bg2).background(Dijo.Surface2)
+                .padding(horizontal = 32.dp, vertical = 28.dp)
+                .focusProperties { exit = { FocusRequester.Cancel } }
+                .focusGroup(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) { content() }
+    }
+}
+
+@Composable
+private fun LeaveConfirm(onLeave: () -> Unit, onStay: () -> Unit) = Dialog(onStay) {
+    val stay = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { stay.requestFocus() } }
+    Display("Leave this game?", 30.sp)
+    Body("Everyone goes back to waiting for the next game. Scores from this one are lost.", 15.sp)
+    Spacer(Modifier.height(10.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        TvButton("Keep playing", onStay, Modifier.focusRequester(stay))
+        TvButton("Leave", onLeave, primary = false)
+    }
+}
+
+@Composable
+private fun UpdatePanel(version: String, onInstall: () -> Unit, onDismiss: () -> Unit) = Dialog(onDismiss) {
+    val install = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { install.requestFocus() } }
+    Eyebrow("Update ready", Dijo.Iris)
+    Display("dijo games $version is ready", 28.sp)
+    Body("Installing takes about a minute. dijo games closes and opens again by itself.", 15.sp)
+    Body("Android may ask you to confirm.", 12.sp, color = Dijo.Mute)
+    Spacer(Modifier.height(10.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        TvButton("Install", onInstall, Modifier.focusRequester(install))
+        TvButton("Not now", onDismiss, primary = false)
+    }
+}
+
+/**
+ * The start-up picture (design "Loading → launcher"): the wordmark and three characters, as on
+ * the TV tile; the wordmark glides to its place top-left, the characters shrink into the
+ * "here tonight" pill, and the launcher shows through.
+ */
+@Composable
+private fun Intro() = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val move = remember { Animatable(0f) }
+    val fade = remember { Animatable(1f) }
+    val pop = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        pop.animateTo(1f, tween(500, easing = FastOutSlowInEasing))
+        kotlinx.coroutines.delay(700)
+        move.animateTo(1f, tween(800, easing = FastOutSlowInEasing))
+        fade.animateTo(0f, tween(450, easing = LinearEasing))
+    }
+    if (fade.value <= 0f) return@BoxWithConstraints
+    val w = maxWidth.value
+    val h = maxHeight.value
+    val m = move.value
+    Box(Modifier.fillMaxSize().alpha(fade.value)) {
+        Box(Modifier.fillMaxSize().alpha(1 - m).background(Dijo.Bg))
+        // Wordmark: centred at 4x, to its launcher spot (48, ~44) at 1x.
+        val startX = w / 2 - 28f; val startY = h * 0.38f
+        Display(
+            "dijo", 22.sp,
+            Modifier.offset((startX + (48f - startX) * m).dp, (startY + (44f - startY) * m).dp).scale(4f - 3f * m),
+            maxLines = 1,
+        )
+        // Characters: below the wordmark, up into the pill (top-right of the left column).
+        val crew = listOf(Character("mint", "ghost", "silly"), Character("iris", "round", "happy"), Character("mango", "cat", "wink"))
+        Row(
+            Modifier.offset((w / 2 - 110f + (w - 285f - 190f - (w / 2 - 110f)) * m).dp, (h * 0.58f + (44f - h * 0.58f) * m).dp)
+                .scale((1f - 0.7f * m) * pop.value).alpha(1f - m),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) { crew.forEach { Avatar(it, 66.dp) } }
+    }
+}

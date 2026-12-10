@@ -1,7 +1,5 @@
 package build.didi.dijo.tv
 
-import android.content.Context
-import build.didi.dijo.tv.core.SiteRules
 import build.didi.dijo.tv.update.AppUpdates
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
@@ -15,41 +13,24 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * The app's own pages under /__tv/ (debug + update), next to Doot's. Read-only status is open
- * to the LAN (handy from a laptop on Tuesday); anything that changes the TV only answers the
- * TV itself (its WebView), so a phone on the Wi-Fi can't trigger installs.
+ * The app's own routes under /__tv/, next to the phone pages. Read-only status is open to the
+ * LAN (handy from a laptop); anything that changes the TV only answers the TV itself, so a
+ * phone on the Wi-Fi can't trigger installs.
  */
-fun tvRoutes(context: Context): Route.() -> Unit = {
+fun tvRoutes(): Route.() -> Unit = {
     get("/__tv/status") {
+        val night = DijoHost.hub.act { n -> n.everyone.size to n.session?.game?.id }
         val json = buildJsonObject {
             put("version", BuildConfig.VERSION_NAME); put("versionCode", BuildConfig.VERSION_CODE)
             put("lanIp", HostState.lanIp); put("httpPort", BuildConfig.HTTP_PORT)
-            put("serverRunning", HostState.serverRunning); put("siteDir", HostState.siteDir)
-            put("relayRunning", HostState.relayRunning); put("relayHealthy", HostState.relayHealthy)
-            put("relayRestarts", HostState.relayRestarts); put("relayLastExit", HostState.relayLastExit)
-            put("abi", android.os.Build.SUPPORTED_ABIS.joinToString(","))
+            put("serverRunning", HostState.serverRunning)
+            put("games", DijoHost.library.value.playable.size)
+            put("here", night.first); put("playing", night.second)
             put("android", android.os.Build.VERSION.RELEASE); put("sdk", android.os.Build.VERSION.SDK_INT)
             put("model", "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
             put("updateStatus", HostState.updateStatus); put("error", HostState.error)
         }
         call.respondText(json.toString(), ContentType.Application.Json)
-    }
-    // Test switches: open to the whole LAN on purpose (they only change looks), so they can be
-    // flipped from a phone while the TV shows a game. Doot pages follow within ~2 s (live.js).
-    get("/__tv/look") { call.respondText(lookJson(), ContentType.Application.Json) }
-    get("/__tv/look/set") {
-        when (call.request.queryParameters["look"]) {
-            "full" -> HostState.look = SiteRules.Look.FULL
-            "noblur" -> HostState.look = SiteRules.Look.NO_BLUR
-            "off" -> HostState.look = SiteRules.Look.OFF
-        }
-        call.request.queryParameters["fps"]?.let { HostState.fps = it == "1" }
-        call.respondText(lookJson(), ContentType.Application.Json)
-    }
-    get("/__tv/relay-log") { call.respondText(HostState.relayLog().joinToString("\n")) }
-    get("/__tv/") {
-        val html = context.assets.open("tvdebug/index.html").bufferedReader().readText()
-        call.respondText(html, ContentType.Text.Html)
     }
     // Updates: check and install go through the one engine (verified APKs only), from the TV itself.
     post("/__tv/update/check") {
@@ -63,11 +44,6 @@ fun tvRoutes(context: Context): Route.() -> Unit = {
         call.respondText("install requested; status: ${HostState.updateStatus}")
     }
 }
-
-private fun lookJson() = buildJsonObject {
-    put("look", when (HostState.look) { SiteRules.Look.FULL -> "full"; SiteRules.Look.NO_BLUR -> "noblur"; SiteRules.Look.OFF -> "off" })
-    put("fps", HostState.fps)
-}.toString()
 
 /** True if the request came from this TV (loopback, or the TV's own LAN address). */
 private fun ApplicationCall.fromThisTv(): Boolean {

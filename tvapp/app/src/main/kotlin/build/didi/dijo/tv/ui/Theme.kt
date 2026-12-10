@@ -1,4 +1,4 @@
-package build.didi.dijo.tv.launcher
+package build.didi.dijo.tv.ui
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.Font
@@ -6,7 +6,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import build.didi.dijo.tv.R
 
-/** The same tokens as the Doot theme (repo theme/dijo.css): C3 glass, Iris accent. */
+/** The night theme (design canvas "dijo game screens"): dark ground, Iris accent, Nunito + Inter. */
 object Dijo {
     val Bg = Color(0xFF06080C)
     val Bg2 = Color(0xFF0A0D12)

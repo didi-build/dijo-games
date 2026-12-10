@@ -1,0 +1,325 @@
+package build.didi.dijo.tv.ui
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Border
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.ExperimentalTvMaterial3Api
+import androidx.tv.material3.Surface
+import androidx.tv.material3.Text
+import build.didi.dijo.tv.core.game.LoadedGame
+import build.didi.dijo.tv.core.game.night.Member
+
+/** The update corner of the launcher: a check button, or the "Update ready" pill. */
+data class UpdateUi(val checkLabel: String?, val readyVersion: String?)
+
+/** Player-count filter values: null means any number. */
+private val FILTER_VALUES: List<Int?> = listOf(null) + (2..12).toList()
+
+/**
+ * The launcher (D24, design "Launcher F"): the focused game fills the screen; a dock on the
+ * right holds the player filter, the music toggle, the games and the update corner. Who is
+ * here tonight and the join code sit top-left. OK on a game picks it for everyone.
+ */
+@Composable
+fun LauncherScreen(
+    games: List<LoadedGame>,
+    here: List<Member>,
+    joinUrl: String?,
+    musicOn: Boolean,
+    update: UpdateUi,
+    onPlay: (LoadedGame) -> Unit,
+    onToggleMusic: () -> Unit,
+    onCheckUpdates: () -> Unit,
+    onShowUpdate: () -> Unit,
+) {
+    var focusedId by rememberSaveable { mutableStateOf(games.firstOrNull()?.id) }
+    // The filter follows how many are here, until someone changes it by hand.
+    var chosenFilter by rememberSaveable { mutableStateOf<Int?>(null) }
+    var filterTouched by rememberSaveable { mutableStateOf(false) }
+    val autoFilter = here.count { it.connected }.takeIf { it >= 2 }?.coerceAtMost(12)
+    val filter = if (filterTouched) chosenFilter else autoFilter
+    // Steps from the latest value, so quick presses all count.
+    fun stepFilter(by: Int) {
+        val i = FILTER_VALUES.indexOf(if (filterTouched) chosenFilter else autoFilter).coerceAtLeast(0)
+        chosenFilter = FILTER_VALUES[(i + by).coerceIn(0, FILTER_VALUES.lastIndex)]
+        filterTouched = true
+    }
+    val focused = games.firstOrNull { it.id == focusedId } ?: games.firstOrNull()
+    val look = focused?.let(::lookOf)
+    val glow by animateColorAsState(look?.color ?: Dijo.Iris, tween(400), label = "glow")
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Dijo.Bg)
+            .drawBehind {
+                drawRect(Brush.radialGradient(listOf(glow.copy(alpha = 0.30f), Color.Transparent), center = Offset(size.width * 0.2f, size.height * 0.6f), radius = size.width * 0.55f))
+            },
+    ) {
+        if (look != null) {
+            StrokeIcon(look.icon, 390.dp, look.color, Modifier.offset(250.dp, 125.dp).alpha(0.14f), width = 0.7f)
+        }
+        Row(Modifier.fillMaxSize()) {
+            Column(Modifier.weight(1f).fillMaxHeight().padding(start = 48.dp, top = 30.dp, end = 30.dp, bottom = 33.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Wordmark()
+                    Spacer(Modifier.weight(1f))
+                    HerePill(here, joinUrl)
+                }
+                Spacer(Modifier.weight(1f))
+                if (focused != null && look != null) {
+                    GamePreview(focused, look)
+                } else {
+                    Display("No games yet", 56.sp)
+                    Body("Games are Markdown files in the app's games folder.", 18.sp)
+                }
+            }
+            Dock(
+                games = games,
+                filter = filter,
+                onFilterStep = ::stepFilter,
+                musicOn = musicOn,
+                update = update,
+                focusedId = focused?.id,
+                onFocus = { focusedId = it.id },
+                onPlay = onPlay,
+                onToggleMusic = onToggleMusic,
+                onCheckUpdates = onCheckUpdates,
+                onShowUpdate = onShowUpdate,
+            )
+        }
+    }
+}
+
+@Composable
+private fun GamePreview(game: LoadedGame, look: GameLook) = Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val range = game.players.let { if (it.first == it.last) "${it.first}" else "${it.first}–${it.last}" }
+    val rounds = game.rounds.size.let { if (it == 1) "1 round" else "$it rounds" }
+    Eyebrow("${look.kindLabel} · $range players · $rounds", look.color)
+    Display(game.title, 72.sp, maxLines = 2)
+    game.spec.description?.let { Body(it, 18.sp, Modifier.widthIn(max = 450.dp), color = Color(0xFFD5DCE5)) }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+        Box(Modifier.clip(RoundedCornerShape(50)).background(look.color).padding(horizontal = 22.dp, vertical = 12.dp)) {
+            Text("OK to play", color = Dijo.IrisInk, fontFamily = Dijo.Display, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+        }
+        Spacer(Modifier.width(14.dp))
+        Body("Everyone here gets asked: in, or watch?", 13.sp, maxLines = 1)
+    }
+}
+
+@Composable
+private fun HerePill(here: List<Member>, joinUrl: String?) {
+    val present = here.filter { it.connected }
+    Row(
+        Modifier.clip(RoundedCornerShape(16.dp)).background(Dijo.Bg.copy(alpha = 0.55f)).border(1.dp, Dijo.Line, RoundedCornerShape(16.dp))
+            .padding(start = 14.dp, top = 6.dp, end = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(
+                if (present.isEmpty()) "Scan to join" else "${present.size} here tonight · scan to join",
+                color = Dijo.InkSoft, fontFamily = Dijo.Body, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, maxLines = 1,
+            )
+            if (present.isNotEmpty()) Row {
+                present.take(8).forEachIndexed { i, m ->
+                    Box(Modifier.offset(x = (-6 * i).dp).clip(CircleShape).background(Dijo.Bg).padding(1.5.dp)) { Avatar(m.character, 26.dp, label = m.name) }
+                }
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        if (joinUrl != null) {
+            Box(Modifier.clip(RoundedCornerShape(9.dp)).background(Dijo.Ink).padding(5.dp)) { QrCode(joinUrl, 44.dp) }
+        }
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun Dock(
+    games: List<LoadedGame>,
+    filter: Int?,
+    onFilterStep: (Int) -> Unit,
+    musicOn: Boolean,
+    update: UpdateUi,
+    focusedId: String?,
+    onFocus: (LoadedGame) -> Unit,
+    onPlay: (LoadedGame) -> Unit,
+    onToggleMusic: () -> Unit,
+    onCheckUpdates: () -> Unit,
+    onShowUpdate: () -> Unit,
+) = Column(
+    Modifier
+        .width(285.dp)
+        .fillMaxHeight()
+        .padding(top = 18.dp, end = 18.dp, bottom = 18.dp)
+        .clip(RoundedCornerShape(24.dp))
+        .background(Dijo.Bg.copy(alpha = 0.62f))
+        .border(1.dp, Dijo.Line, RoundedCornerShape(24.dp))
+        .padding(16.dp),
+    verticalArrangement = Arrangement.spacedBy(10.dp),
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterControl(filter, onFilterStep, Modifier.weight(1f))
+        IconToggle(if (musicOn) Icons.SPEAKER_ON else Icons.SPEAKER_OFF, if (musicOn) "Music on" else "Music off", musicOn, onToggleMusic)
+    }
+    val first = remember { FocusRequester() }
+    // Focus the first game once the list is laid out (a request before that is dropped).
+    LaunchedEffect(games.isNotEmpty()) {
+        if (games.isEmpty()) return@LaunchedEffect
+        repeat(20) {
+            androidx.compose.runtime.withFrameMillis { }
+            if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect
+        }
+    }
+    LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        itemsIndexed(games, key = { _, g -> g.id }) { i, game ->
+            val fits = filter == null || filter in game.players
+            GameRow(
+                game, fits, focused = game.id == focusedId,
+                modifier = if (i == 0) Modifier.focusRequester(first) else Modifier,
+                onFocus = { onFocus(game) }, onClick = { onPlay(game) },
+            )
+        }
+    }
+    when {
+        update.readyVersion != null -> SmallButton("Update ready", accent = Dijo.Iris, onClick = onShowUpdate)
+        update.checkLabel != null -> SmallButton(update.checkLabel, accent = null, onClick = onCheckUpdates)
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun FilterControl(filter: Int?, onStep: (Int) -> Unit, modifier: Modifier) {
+    Surface(
+        onClick = {},
+        modifier = modifier.testTag("players-filter").onPreviewKeyEvent { e ->
+            if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            when (e.key) {
+                Key.DirectionLeft -> { onStep(-1); true }
+                Key.DirectionRight -> { onStep(1); true }
+                else -> false
+            }
+        },
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
+        colors = ClickableSurfaceDefaults.colors(containerColor = Dijo.Surface2, contentColor = Dijo.InkSoft, focusedContainerColor = Dijo.Ink, focusedContentColor = Dijo.Bg),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
+    ) {
+        Row(Modifier.padding(horizontal = 6.dp, vertical = 8.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            StrokeIcon(Icons.CHEVRON_LEFT, 14.dp, Dijo.Mute, width = 2.4f)
+            Spacer(Modifier.weight(1f))
+            if (filter == null) {
+                Text("Any number of players", fontFamily = Dijo.Body, fontSize = 13.sp, maxLines = 1)
+            } else {
+                Text("For ", fontFamily = Dijo.Body, fontSize = 13.sp)
+                Text("$filter", fontFamily = Dijo.Display, fontWeight = FontWeight.Black, fontSize = 17.sp)
+                Text(" players", fontFamily = Dijo.Body, fontSize = 13.sp)
+            }
+            Spacer(Modifier.weight(1f))
+            StrokeIcon(Icons.CHEVRON_RIGHT, 14.dp, Dijo.Mute, width = 2.4f)
+        }
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun IconToggle(icon: String, label: String, on: Boolean, onClick: () -> Unit) = Surface(
+    onClick = onClick,
+    modifier = Modifier.size(40.dp),
+    shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
+    colors = ClickableSurfaceDefaults.colors(containerColor = Dijo.Surface2, contentColor = if (on) Dijo.Ink else Dijo.Mute, focusedContainerColor = Dijo.Ink, focusedContentColor = Dijo.Bg),
+) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        StrokeIcon(icon, 18.dp, androidx.tv.material3.LocalContentColor.current)
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun GameRow(game: LoadedGame, fits: Boolean, focused: Boolean, modifier: Modifier, onFocus: () -> Unit, onClick: () -> Unit) {
+    val look = lookOf(game)
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().alpha(if (fits) 1f else 0.4f).onFocusChanged { if (it.isFocused) onFocus() },
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(14.dp)),
+        colors = ClickableSurfaceDefaults.colors(containerColor = Color.Transparent, contentColor = Dijo.Ink, focusedContainerColor = Dijo.Surface2, focusedContentColor = Dijo.Ink),
+        border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(2.dp, Dijo.Ink))),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(width = 7.dp, height = 24.dp).clip(RoundedCornerShape(50)).background(look.color))
+            Spacer(Modifier.width(12.dp))
+            Text(game.title, Modifier.weight(1f), fontFamily = Dijo.Display, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, maxLines = 1)
+            if (!fits) Text("${game.players.first}–${game.players.last}", color = Dijo.Mute, fontFamily = Dijo.Body, fontSize = 11.sp)
+        }
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun SmallButton(label: String, accent: Color?, onClick: () -> Unit) = Surface(
+    onClick = onClick,
+    shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
+    colors = ClickableSurfaceDefaults.colors(
+        containerColor = Dijo.Surface, contentColor = if (accent != null) Dijo.Ink else Dijo.Mute,
+        focusedContainerColor = Dijo.Ink, focusedContentColor = Dijo.Bg,
+    ),
+    border = ClickableSurfaceDefaults.border(border = Border(BorderStroke(1.dp, accent?.copy(alpha = 0.6f) ?: Color.Transparent))),
+) {
+    Row(Modifier.padding(horizontal = 14.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (accent != null) { Box(Modifier.size(7.dp).clip(CircleShape).background(accent)); Spacer(Modifier.width(8.dp)) }
+        Text(label, fontFamily = Dijo.Body, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1)
+    }
+}
+
+/** Space helper for previews and screens. */
+@Composable
+fun VSpace(dp: Int) = Spacer(Modifier.height(dp.dp))

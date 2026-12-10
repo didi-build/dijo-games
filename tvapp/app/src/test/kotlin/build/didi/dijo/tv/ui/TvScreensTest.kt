@@ -1,0 +1,188 @@
+package build.didi.dijo.tv.ui
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import build.didi.dijo.tv.core.game.GameLibrary
+import build.didi.dijo.tv.core.game.LoadedGame
+import build.didi.dijo.tv.core.game.night.Character
+import build.didi.dijo.tv.core.game.night.Night
+import build.didi.dijo.tv.core.game.night.Phase
+import build.didi.dijo.tv.core.game.tv.TvState
+import kotlinx.serialization.json.Json
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/**
+ * Drives the TV screens with D-pad keys on a 1080p TV-sized screen, fed by a real night (the
+ * core rules and a real game file), and saves what they draw to build/screens/.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+// Plain Application: the real one starts the update engine, which has no place in a screen test.
+@Config(qualifiers = "w960dp-h540dp-land-television-xhdpi", sdk = [34], application = android.app.Application::class)
+@OptIn(ExperimentalTestApi::class)
+class TvScreensTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val out = File(System.getProperty("screensDir") ?: "build/screens").apply { mkdirs() }
+    private val games: List<LoadedGame> = GameLibrary.fromDir(File(System.getProperty("gamesDir") ?: "../../games")).playable +
+        GameLibrary.fromFiles(
+            mapOf(
+                "hot-takes.md" to "# Hot Takes\ndescription: Say what you really think. No right answers, just the room.\nplayers: 2-12\n## poll\nprompt: Cats or dogs?\n- Cats\n- Dogs",
+                "big-quiz.md" to "# The Big Quiz\ndescription: For bigger groups.\nplayers: 5-12\ncolor: lime\n## guess\nprompt: Q\n- A (correct)\n- B",
+            ),
+        ).playable
+
+    private var now = 1_000_000L
+    private val night = Night { now }
+    private var tv by mutableStateOf(TvState.EMPTY)
+    private val picked = mutableListOf<String>()
+    private var closed = 0
+
+    /** Hands the night's new state to the screens, on the UI thread, as the app does. */
+    private fun refresh() {
+        val next = TvState.of(night)
+        compose.runOnUiThread { tv = next }
+        settle()
+    }
+
+    /**
+     * Lets state changes reach the screen. The screens have endless animations (the lobby's
+     * bobbing), so the test steps time itself; with a hand-driven clock, state changes must be
+     * flushed explicitly before the frame that draws them.
+     */
+    private fun settle(ms: Long = 100) {
+        compose.runOnUiThread { Snapshot.sendApplyNotifications() }
+        compose.mainClock.advanceTimeBy(ms)
+    }
+    private fun pick(i: Int) = Json.parseToJsonElement("""{"choice":$i}""")
+    private val trivia get() = games.first { it.id == "trivia-night" }
+
+    private fun show() = compose.also { it.mainClock.autoAdvance = false }.setContent {
+        TvApp(
+            tv = tv, games = games, joinUrl = "http://192.168.1.24:8090/", joinAddress = "192.168.1.24:8090",
+            now = now, musicOn = true, update = UpdateUi("Check for updates", null),
+            actions = TvActions(
+                onPlay = { picked += it.id; night.pickGame(it); refresh() },
+                onClose = { closed++; night.closeGame(); refresh() },
+                onPlayAgain = { night.closeGame(); night.pickGame(it); refresh() },
+                onToggleMusic = {}, onCheckUpdates = {}, onInstallUpdate = {},
+            ),
+        )
+    }
+
+    private fun save(name: String) {
+        settle(1500)
+        // captureToImage() waits for a hardware frame that never comes under Robolectric, so
+        // draw the window's views into a bitmap in software instead.
+        val view = compose.activity.window.decorView
+        val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        compose.runOnUiThread { view.draw(Canvas(bmp)) }
+        File(out, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun joinFour() {
+        night.join("Ama", Character("iris", "cat", "happy"))
+        night.join("Kwesi", Character("sky", "square", "cool"))
+        night.join("Leo", Character("mint", "ghost", "silly"))
+        night.join("Maya", Character("mango", "round", "pleading"))
+    }
+
+    @Test fun `launcher - browse, filter, pick a game`() {
+        joinFour()
+        refresh()
+        show()
+        save("1-launcher")
+        compose.onAllNodesWithText("Trivia Night").assertCountEquals(2) // the preview and the list
+
+        val root = compose.onRoot()
+        root.performKeyInput { pressKey(Key.DirectionDown) }
+        save("2-launcher-next-game")
+        compose.onAllNodesWithText("Hot Takes").assertCountEquals(2) // focus moved: the preview follows
+        // The filter follows the 4 here; right twice makes it 6. The Big Quiz fits; the others dim.
+        compose.onNodeWithTag("players-filter").requestFocus()
+        root.performKeyInput { pressKey(Key.DirectionRight); pressKey(Key.DirectionRight) }
+        settle()
+        compose.onNodeWithText("6").assertExists()
+        save("3-launcher-filter-6")
+
+        compose.onNode(hasText("Hot Takes") and hasClickAction()).requestFocus() // the list row
+        root.performKeyInput { pressKey(Key.DirectionCenter) }
+        settle()
+        check(picked == listOf("hot-takes")) { "OK on a game should pick it, got $picked" }
+        check(night.session?.phase == Phase.LOBBY)
+    }
+
+    @Test fun `a game from the lobby to the results`() {
+        joinFour()
+        night.join("Sam", Character("bubblegum", "drop", "kiss"))
+        night.pickGame(trivia)
+        night.optIn("kwesi", true); night.optIn("ama", true); night.optIn("leo", true); night.optIn("sam", false)
+        refresh()
+        show()
+        save("4-lobby")
+        compose.onNodeWithText("Kwesi starts the game from their phone").assertExists()
+
+        night.start("kwesi")
+        night.answer("ama", pick(1)); night.answer("leo", pick(0))
+        now += 6_000
+        refresh()
+        save("5-guess-open")
+        compose.onNodeWithText("2 of 3").assertExists()
+
+        night.answer("kwesi", pick(1))
+        night.reveal("kwesi")
+        night.react("sam", "🎉")
+        refresh()
+        compose.onNodeWithText("Answer revealed").assertExists()
+        save("6-guess-reveal")
+        compose.onNodeWithText("Kwesi, Ama").assertExists() // who picked Saturn
+
+        // Round 3 is a poll: skip ahead to it and reveal the split.
+        night.next("kwesi"); night.reveal("kwesi"); night.next("kwesi")
+        night.answer("ama", pick(0)); night.answer("leo", pick(0)); night.answer("kwesi", pick(2))
+        night.reveal("kwesi")
+        refresh()
+        save("7-poll-reveal")
+
+        // Back mid-game asks first.
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        settle()
+        compose.onNodeWithText("Leave this game?").assertExists()
+        save("8-leave-confirm")
+        compose.onRoot().performKeyInput { pressKey(Key.DirectionCenter) } // "Keep playing" has focus
+        settle()
+        check(closed == 0)
+
+        night.end("kwesi")
+        refresh()
+        save("9-results")
+        compose.onNodeWithText("Play again").assertExists()
+        compose.onRoot().performKeyInput { pressKey(Key.DirectionCenter) } // "Play again" has focus
+        settle()
+        check(night.session?.phase == Phase.LOBBY) { "Play again should reopen the lobby" }
+    }
+}

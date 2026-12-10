@@ -3,7 +3,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Keeps the web server and relay alive while the screen saver covers the activity. -->
+    <!-- Keeps the game server alive while the screen saver covers the activity. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- Self-update: lets us hand a downloaded APK to PackageInstaller. The user still
@@ -25,11 +25,10 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
 
-        <!-- The home-screen tile: the launcher (Compose for TV). -->
+        <!-- The home-screen tile and the app's one screen: launcher and games (Compose for TV). -->
         <activity
             android:name=".launcher.NativeLauncherActivity"
             android:exported="true"
-            android:banner="@drawable/banner_native"
             android:taskAffinity="build.didi.dijo.tv.native"
             android:launchMode="singleTask"
             android:theme="@style/NativeTheme"
@@ -41,12 +40,6 @@
             </intent-filter>
         </activity>
 
-        <!-- A Doot page (a game's host screen) opened from the launcher; Back returns to it. -->
-        <activity
-            android:name=".GameActivity"
-            android:exported="false"
-            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density" />
-
         <service
             android:name=".HostService"
             android:exported="false"
@@ -54,7 +47,7 @@
             <!-- Android 14 asks why a specialUse service exists (only reviewed on Play). -->
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Local game server and WebSocket relay for phones on the same Wi-Fi" />
+                android:value="Local game server for phones on the same Wi-Fi" />
         </service>
 
         <!-- Self-update (docs/self-update.md): install results, and reopening after our own update. -->

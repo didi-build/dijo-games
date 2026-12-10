@@ -10,10 +10,10 @@ native launcher (Compose for TV), and updates itself from this repo's GitHub Rel
 join over the home Wi-Fi in their browser.
 
 ## Invariants (do not break)
-1. **Never fork or edit Doot** (D12). It is built from upstream at the pinned commit in
-   `.github/actions/tv-site/action.yml`. Its look changes only through `theme/` (linked into
-   its pages by the TV server). If code truly must change, a small patch applied at build
-   time, approved first.
+1. **Games are Markdown in Doot's format, played natively** (D21). Doot is being replaced by
+   the Kotlin port (`docs/native-port.md`); until its removal lands, don't add new Doot
+   dependencies. A `.md` game must keep working in Doot's format: our additions are only new
+   header fields (e.g. `players:`). Unsupported blocks are reported, never guessed at.
 2. **Secrets are never committed.** The release keystore and its password exist only as
    GitHub secrets (and the owner's backups). The release key is never generated or handled in
    an agent session; throwaway keys for dry runs and tests only.

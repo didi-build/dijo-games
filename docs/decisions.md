@@ -206,6 +206,46 @@ _Superseded by D17._
 - Fade and play/pause logic: `core/music/LauncherMusic.kt` (unit-tested on virtual time);
   the MediaPlayer wrapper is `app/music/MediaPlayerMusic.kt`.
 
+### D21. A native Kotlin port replaces Doot; Doot's Markdown game format stays (2026-12-10)
+- The TV app no longer serves Doot. Games are `.md` files in Doot's Markdown format
+  (`docs/markdown-games.md` in Doot), read by a Kotlin port of Doot's parser and played by
+  native code: each block kind (`guess`, `poll`, ...) is one Kotlin block with its rules,
+  a native TV screen and a phone controller page. Any `.md` that uses only supported
+  blocks plays unchanged; unsupported blocks are reported, never guessed at.
+- Live state runs in the app (Kotlin) and reaches phones over a WebSocket served by the
+  app; the CLASP relay and the Doot build are removed. Phones still need no app: their
+  controller pages are small web pages served by the TV.
+- Kept: repo, package name, signing key, self-update, release workflow, launcher music.
+- **Why:** full control over layout and D-pad behaviour, and no dependency on Doot's
+  screens or game list. **Supersedes:** D12 (wrap Doot), D13 (Doot catalog overlay), D19's
+  mechanism (the injected script); D19's intent (phones drive) carries into D22.
+  Doot is MIT; the format and ported logic are credited.
+- Plan and test seams: `docs/native-port.md`. Screen designs: the "dijo game screens"
+  design canvas (placeholders for game-specific screens; each game gets its own design
+  round).
+
+### D22. The night: join once, opt in to each game (2026-12-10)
+- Phones join the TV once per night (QR or address), any time, and make a character once.
+- Each game's lobby asks everyone "in or watch?". In = player; watch = watcher.
+- Arriving during a game makes you a watcher for it; arriving while a game's lobby is
+  open asks you straight away.
+- When a game reaches its maximum players, everyone else becomes a watcher automatically.
+- The first player to opt in drives that game (Start, Next, End on their phone).
+- Watchers can send reactions (6 emoji) that float up the TV with their character.
+- Rejoining with the same name restores you (identity is the name, as in Doot).
+
+### D23. Player characters: colour × shape × face (2026-12-10)
+6 colours, 5 shapes, 11 faces (330 characters), picked on the phone (tap a colour, swipe
+vertically for shapes, horizontally for faces). A player's colour is also their phone's
+button colour for the night.
+
+### D24. Launcher layout: immersive preview + list dock (2026-12-10)
+The focused game fills the screen (its colour, title, description, play prompt); a list dock
+on the right holds the player-count filter (left/right changes it), the music toggle and
+the games (ones that don't fit are dimmed). Top-left shows who is here tonight and a
+small join QR. App icon, TV banner and the loading screen share one picture (night
+background, wordmark, three characters) so start-up is seamless.
+
 ## Proposed (awaiting approval)
 
 _None right now._

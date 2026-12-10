@@ -34,13 +34,12 @@ import kotlinx.coroutines.launch
 
 /**
  * The app's one screen (the home-screen tile): the launcher and every game screen, drawn from
- * the night's state ([DijoHost.hub]) whenever it changes. Music plays on the launcher only.
+ * the night's state ([DijoHost.hub]) whenever it changes. Music plays throughout, launcher and games (D20).
  * Backing out of the launcher closes the app and stops the server (Home keeps it running).
  */
 class NativeLauncherActivity : ComponentActivity() {
     private var music: LauncherMusic? = null
     private var resumed = false
-    private var onLauncher = true
     private var musicOn = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -66,8 +65,6 @@ class NativeLauncherActivity : ComponentActivity() {
             var checkPhase by remember { mutableStateOf(CheckPhase.IDLE) }
             var musicState by remember { mutableStateOf(musicOn) }
             val scope = rememberCoroutineScope()
-
-            LaunchedEffect(tv.game == null) { onLauncher = tv.game == null; syncMusic() }
 
             TvApp(
                 tv = tv,
@@ -99,9 +96,9 @@ class NativeLauncherActivity : ComponentActivity() {
 
     private fun lanAddress(): String? = LanAddress.current(this)?.also { HostState.lanIp = it }?.let { "$it:${BuildConfig.HTTP_PORT}" }
 
-    /** Music plays while the launcher is on screen, the app is in front, and it isn't muted. */
+    /** Music plays while the app is in front (launcher and games) and it isn't muted. */
     private fun syncMusic() {
-        if (resumed && onLauncher && musicOn) music?.onShown() else music?.onHidden()
+        if (resumed && musicOn) music?.onShown() else music?.onHidden()
     }
 
     override fun onResume() {

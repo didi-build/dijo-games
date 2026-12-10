@@ -169,10 +169,9 @@ private fun HerePill(here: List<Member>, joinUrl: String?) {
                 if (present.isEmpty()) "Scan to join" else "${present.size} here tonight · scan to join",
                 color = Dijo.InkSoft, fontFamily = Dijo.Body, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, maxLines = 1,
             )
-            if (present.isNotEmpty()) Row {
-                present.take(8).forEachIndexed { i, m ->
-                    Box(Modifier.offset(x = (-6 * i).dp).clip(CircleShape).background(Dijo.Bg).padding(1.5.dp)) { Avatar(m.character, 26.dp, label = m.name) }
-                }
+            // Bare characters side by side: no backing disc (it showed as a black ring on the TV).
+            if (present.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                present.take(8).forEach { m -> Avatar(m.character, 26.dp, label = m.name) }
             }
         }
         Spacer(Modifier.width(10.dp))

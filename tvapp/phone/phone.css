@@ -85,6 +85,17 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 .nominee:active { transform: scale(.96); }
 .nominee.mine { background: var(--me); border-color: var(--me); color: #0b0a1f; }
 .crown { width: 48px; height: 48px; }
+
+/* Typing rounds and Quip Clash's vote */
+.answer { width: 100%; resize: none; padding: 16px 18px; border-radius: 22px; border: 2px solid var(--me); background: rgba(255,255,255,.05); color: var(--ink); font: 800 24px/1.25 var(--display); }
+.answer:focus { outline: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--me) 30%, transparent); }
+.answer::placeholder { color: var(--mute); font-weight: 600; }
+.sent { padding: 16px 20px; border-radius: 22px; background: rgba(255,255,255,.06); border: 1px solid var(--line); font: 800 22px/1.25 var(--display); overflow-wrap: anywhere; }
+.big-points { font-size: 64px; color: var(--mint); }
+.big-points.none { color: var(--mute); }
+.option.quip { font-size: 18px; min-height: 56px; }
+.option.own { color: var(--soft); }
+.option .tag { font: 600 13px/1 Inter, sans-serif; }
 .verdicts li { align-items: flex-start; }
 
 /* Watching */

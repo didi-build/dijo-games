@@ -26,7 +26,12 @@ sealed interface Outcome {
  * One game, from its lobby to its results (D22). Members are identified by their night id.
  * Not thread-safe: the [Night] owner serializes every call.
  */
-class Session internal constructor(val game: LoadedGame, private val isConnected: (String) -> Boolean) {
+class Session internal constructor(
+    val game: LoadedGame,
+    private val isConnected: (String) -> Boolean,
+    /** For steps that open by themselves (a vote after writing). */
+    private val clock: () -> Long = { 0L },
+) {
     private val roles = linkedMapOf<String, Role>()
     private val watchReasons = mutableMapOf<String, WatchReason>()
     /** Players in the order they opted in: the first connected one drives. */
@@ -110,6 +115,7 @@ class Session internal constructor(val game: LoadedGame, private val isConnected
         if (by != driver) return Outcome.Refused(Refusal.NOT_THE_DRIVER)
         if (phase != Phase.ROUND || roundState == RoundState.REVEAL) return Outcome.Refused(Refusal.WRONG_PHASE)
         lock()
+        if (roundState == RoundState.OPEN) return Outcome.Ok // a writing step: closing it opened the vote
         roundState = RoundState.REVEAL
         play?.let(revealedPlays::add)
         play?.points()?.forEach { (who, pts) -> if (who in totals) totals[who] = totals.getValue(who) + pts }
@@ -154,13 +160,18 @@ class Session internal constructor(val game: LoadedGame, private val isConnected
         roundIndex = index
         roundState = RoundState.OPEN
         val content = game.rounds[index]
-        play = content.play(players)
+        play = content.play(players, previous = play.takeIf { content.followsPrevious })
         deadline = content.timerSeconds?.let { now + it * 1000L }
+        // A vote nobody can take part in (nothing was written) closes at once.
+        if (content.followsPrevious && players.filter(isConnected).all(play!!::hasAnswered)) lock()
     }
 
     private fun lock() {
-        if (roundState == RoundState.OPEN) roundState = RoundState.LOCKED
+        if (roundState != RoundState.OPEN) return
+        roundState = RoundState.LOCKED
         deadline = null
+        // A step with nothing to reveal (writing) goes straight on to the next (its vote).
+        if (game.rounds[roundIndex].advancesWhenLocked && roundIndex + 1 < roundCount) openRound(roundIndex + 1, clock())
     }
 
     private fun finish() {

@@ -291,6 +291,19 @@ Doot's `mostlikely` block, with these choices (design "Wave 1", approved):
 - Game file: `## mostlikely` (or `## most-likely`), `prompt:`, optional `timer:` (default 20 s).
 - Built-in game: `games/most-likely-to.md`.
 
+### D28. Hivemind and Quip Clash: rules (Wave 2a, 2026-12-10)
+Design "Wave 2a", approved:
+- **Typing:** answers stay hidden until the reveal and can be edited until time runs out.
+- **Hivemind** (`## hivemind`): 1 point for each other player who typed the same thing; a
+  lone answer scores nothing (Doot scores 0–1000 by share; we keep small numbers). Matching
+  ignores capitals, accents, punctuation, spacing and a leading the/a/an.
+- **Quip Clash** (`## quip`): one round, two steps: write, then the vote opens by itself.
+  The vote is anonymous, never for your own answer; 1 point per vote. No answer, no entry
+  (Doot adds a canned answer worth half). Shown as one round ("Round 1 of 6 · vote").
+- **Watchers don't vote** in v1. Revisit later: Jackbox lets the audience vote.
+- `## quip` with `truth:` (Fib Finder) is reported as not supported until Wave 2b.
+- Built-in games: `games/hivemind.md`, `games/quip-clash.md`.
+
 ## Proposed (awaiting approval)
 
 _None right now._

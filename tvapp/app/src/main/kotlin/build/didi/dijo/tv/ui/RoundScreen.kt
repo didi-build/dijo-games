@@ -37,6 +37,11 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import build.didi.dijo.tv.core.game.block.ChoicePlay
 import build.didi.dijo.tv.core.game.block.GuessContent
+import build.didi.dijo.tv.core.game.block.HivemindContent
+import build.didi.dijo.tv.core.game.block.HivemindPlay
+import build.didi.dijo.tv.core.game.block.QuipVoteContent
+import build.didi.dijo.tv.core.game.block.QuipVotePlay
+import build.didi.dijo.tv.core.game.block.QuipWriteContent
 import build.didi.dijo.tv.core.game.block.MostLikelyContent
 import build.didi.dijo.tv.core.game.block.MostLikelyPlay
 import build.didi.dijo.tv.core.game.block.PollContent
@@ -65,13 +70,16 @@ fun RoundScreen(g: TvGame, r: TvRound, now: Long) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Wordmark()
             Spacer(Modifier.width(12.dp))
-            Body("Round ${r.index + 1} of ${r.count} · ${g.game.title}", 15.sp, maxLines = 1)
+            Body("Round ${r.index + 1} of ${r.count} · ${g.game.title}${if (r.content is QuipVoteContent) " · vote" else ""}", 15.sp, maxLines = 1)
             Spacer(Modifier.weight(1f))
             when (r.state) {
                 RoundState.OPEN -> r.deadline?.let { d -> r.content.timerSeconds?.let { TimerRing(d, it, now) } }
                 RoundState.LOCKED -> Tag("Answers are in", Dijo.Surface2, Dijo.Ink)
                 RoundState.REVEAL -> Tag(
-                    when (r.content) { is GuessContent -> "Answer revealed"; is MostLikelyContent -> "The room has spoken"; else -> "Results" },
+                    when (r.content) {
+                        is GuessContent -> "Answer revealed"; is MostLikelyContent -> "The room has spoken"
+                        is HivemindContent -> "The hive has spoken"; is QuipVoteContent -> "Who wrote what"; else -> "Results"
+                    },
                     if (r.content is GuessContent) Dijo.Ok else look.color, Dijo.IrisInk,
                 )
             }
@@ -80,7 +88,15 @@ fun RoundScreen(g: TvGame, r: TvRound, now: Long) {
             val ml = r.content as? MostLikelyContent
             (r.content as? GuessContent)?.subject?.takeIf { it.isNotBlank() }?.let { Eyebrow(it, Dijo.Iris) }
             if (ml != null) Eyebrow("Who's most likely to…", look.color)
-            Display(ml?.rest ?: r.content.prompt, 44.sp, Modifier.widthIn(max = 790.dp), maxLines = 3)
+            when (val c = r.content) {
+                is HivemindContent -> Eyebrow("Say what everyone else will say", look.color)
+                is QuipWriteContent -> Eyebrow("Write your best answer", look.color)
+                is QuipVoteContent -> Eyebrow(c.votePrompt, look.color)
+                else -> {}
+            }
+            // At a reveal with a list of answers, the prompt steps back to make room for them.
+            val compact = r.state == RoundState.REVEAL && (r.content is QuipVoteContent || r.content is HivemindContent)
+            Display(ml?.rest ?: r.content.prompt, if (compact) 30.sp else 44.sp, Modifier.widthIn(max = 790.dp), maxLines = if (compact) 2 else 3)
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             val reveal = r.revealed as? ChoicePlay
@@ -88,6 +104,9 @@ fun RoundScreen(g: TvGame, r: TvRound, now: Long) {
                 is GuessContent -> Options(c.options, reveal?.pickedBy(), correct = if (reveal != null) c.correct else null, names)
                 is PollContent -> if (reveal != null) PollBars(c.options, reveal.pickedBy(), names) else Options(c.options, null, null, names)
                 is MostLikelyContent -> (r.revealed as? MostLikelyPlay)?.let { MostLikelyReveal(it, names, look.color) } ?: Nominees(g.players)
+                is HivemindContent -> (r.revealed as? HivemindPlay)?.let { HiveReveal(it, names, look.color) } ?: TypingStatus(g.players, r.answered)
+                is QuipWriteContent -> TypingStatus(g.players, r.answered)
+                is QuipVoteContent -> (r.revealed as? QuipVotePlay)?.let { QuipReveal(it, names, look.color) } ?: QuipVoteBoard(r.voteOptions)
                 else -> Body("This round can't be shown yet.", 18.sp)
             }
         }
@@ -174,8 +193,14 @@ private fun Footer(g: TvGame, r: TvRound) = Row(verticalAlignment = Alignment.Ce
         RoundState.REVEAL -> {
             val points = r.revealed?.points().orEmpty().filterValues { it > 0 }
             val ml = r.revealed as? MostLikelyPlay
+            val quip = r.revealed as? QuipVotePlay
             if (ml != null) {
                 selfVoteLine(ml, (g.players + g.watchers).associateBy { it.id })?.let { Body(it, 16.sp, maxLines = 1) }
+            } else if (quip != null) {
+                val won = quip.winners().mapNotNull { id -> g.players.firstOrNull { it.id == id }?.name }
+                Body(if (won.isEmpty()) "No votes this round" else "${won.joinToString(" & ")} take${if (won.size == 1) "s" else ""} the round · 1 point per vote", 16.sp, color = Dijo.Ink, maxLines = 1)
+            } else if (r.content is HivemindContent) {
+                Body("1 point for each other player who said the same thing", 16.sp, maxLines = 1)
             } else if (points.isNotEmpty()) {
                 Text("+1 ", color = Dijo.Ok, fontFamily = Dijo.Display, fontWeight = FontWeight.Black, fontSize = 18.sp)
                 Body(g.players.filter { it.id in points }.joinToString { it.name }, 16.sp, color = Dijo.Ink, maxLines = 1)
@@ -192,11 +217,14 @@ private fun Footer(g: TvGame, r: TvRound) = Row(verticalAlignment = Alignment.Ce
             }
             Spacer(Modifier.width(6.dp))
             Text("${r.answered.size} of ${g.players.size}", color = Dijo.Ink, fontFamily = Dijo.Body, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-            Body(if (r.content is MostLikelyContent) " voted" else " answered", 16.sp, maxLines = 1)
+            Body(if (r.content is MostLikelyContent || r.content is QuipVoteContent) " voted" else " answered", 16.sp, maxLines = 1)
             Spacer(Modifier.weight(1f))
             val hint = when {
                 r.state == RoundState.LOCKED -> g.driver?.let { "${it.name} reveals it from their phone" } ?: ""
                 r.content is MostLikelyContent -> "Vote on your phone · votes stay secret until the reveal"
+                r.content is HivemindContent -> "Type on your phone · answers stay hidden until the reveal"
+                r.content is QuipWriteContent -> "Write on your phone · everyone votes next"
+                r.content is QuipVoteContent -> "Vote on your phone · not for your own"
                 else -> "Answer on your phone"
             }
             Body(hint, 14.sp, color = Dijo.Mute, maxLines = 1)
@@ -226,12 +254,12 @@ fun ResultsScreen(g: TvGame, onPlayAgain: () -> Unit, onBack: () -> Unit, playAg
                     StrokeIcon(Icons.TROPHY, 63.dp, Color(0xFFFFB86B), width = 1.6f)
                     Eyebrow("Winner", Color(0xFFFFB86B))
                     Display(winner.first.name, 66.sp, maxLines = 1)
-                    Body("${winner.second} of $rounds right", 18.sp)
+                    Body(if (rounds > 0) "${winner.second} of $rounds right" else "${winner.second} point${if (winner.second == 1) "" else "s"}", 18.sp)
                 } else if (winners.size > 1) {
                     StrokeIcon(Icons.TROPHY, 63.dp, Color(0xFFFFB86B), width = 1.6f)
                     Eyebrow("It's a tie", Color(0xFFFFB86B))
                     Display(winners.joinToString(" & ") { it.first.name }, 48.sp, maxLines = 2)
-                    Body("$best of $rounds right each", 18.sp)
+                    Body(if (rounds > 0) "$best of $rounds right each" else "$best point${if (best == 1) "" else "s"} each", 18.sp)
                 } else {
                     Display("That's a wrap", 56.sp)
                     Body("Thanks for playing.", 18.sp)

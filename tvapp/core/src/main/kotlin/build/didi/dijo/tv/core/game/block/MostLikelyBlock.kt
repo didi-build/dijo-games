@@ -33,7 +33,7 @@ data class MostLikelyContent(
     override val timerSeconds: Int?,
 ) : RoundContent {
     override val kind = MostLikelyBlock.kind
-    override fun play(players: List<String>) = MostLikelyPlay(this, players)
+    override fun play(players: List<String>, previous: RoundPlay?) = MostLikelyPlay(this, players)
 
     /** The prompt without its "Most likely to" lead, for "Who's most likely to… cry at a TV advert?". */
     val rest: String get() = LEAD.find(prompt)?.let { prompt.substring(it.range.last + 1).trim() } ?: prompt

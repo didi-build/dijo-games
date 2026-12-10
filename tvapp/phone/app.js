@@ -35,6 +35,9 @@
   let screen = '';
   let picker = null; // the character picker's working state
   let joining = false; // a join is on its way: don't flash the picker meanwhile
+  let draft = ''; // what's typed in the answer box (survives redraws)
+  let editing = false; // reopened a sent answer to change it
+  let typingFor = ''; // the round the draft belongs to
 
   // ---- connection ----
   let ws = null;
@@ -86,15 +89,20 @@
   // ---- screens ----
   function render() {
     if (screen === 'join' && picker) return; // picking a character: keep its live state
+    // Typing an answer: don't redraw under the person's thumbs (it would drop the keyboard).
+    const box = document.getElementById('answer');
+    if (box && document.activeElement === box && state.game && state.game.round && state.game.round.state === 'open' && screen === typingKey(state.game)) return;
     setMyColor();
     const g = state.game;
     const you = state.you;
     if (!you && joining) { app.innerHTML = '<p class="pad soft">Joining…</p>'; return; }
     if (!you) return showJoin();
     let name, html;
+    const key = typingKey(g);
+    if (key !== typingFor) { typingFor = key; draft = ''; editing = false; }
     if (!g) [name, html] = ['tonight', tonight()];
     else if (g.phase === 'lobby') [name, html] = you.role === 'undecided' ? ['optin', optIn(g)] : you.role === 'player' ? ['in', inLobby(g)] : ['watch', watching(g)];
-    else if (g.phase === 'round') [name, html] = you.role === 'player' ? ['round', round(g)] : ['watch', watching(g)];
+    else if (g.phase === 'round') [name, html] = you.role === 'player' ? [typingKey(g) || 'round', round(g)] : ['watch', watching(g)];
     else [name, html] = ['results', results(g)];
     screen = name;
     picker = null;
@@ -149,6 +157,8 @@
     const r = g.round;
     const q = r.question;
     if (q.kind === 'mostlikely') return mostLikely(g, r);
+    if (q.kind === 'hivemind' || q.kind === 'quip') return typing(g, r);
+    if (q.kind === 'vote') return quipVote(g, r);
     const head = `<div class="top"><span class="mute" style="font-weight:600">Round ${r.index + 1} of ${r.count}</span>${r.state === 'open' ? timerChip(r) : `<span class="mute">Your score <b style="color:var(--ink)">${g.scores[state.you.id] || 0}</b></span>`}</div>`;
     const mine = r.yourAnswer ? r.yourAnswer.choice : null;
     if (r.state === 'open') {
@@ -236,6 +246,89 @@
         <p class="soft">${mine === null ? "You didn't vote." : agreed ? 'You agreed with the room.' : `You voted for ${esc(nameOf(mine))}.`}</p>`;
     }
     return head + `<div class="stack center grow" style="justify-content:center;gap:12px">${body}</div>` + driverNext(g);
+  }
+
+  // ---- typing rounds (Wave 2a): Hivemind, and Quip Clash's writing step ----
+  function typingKey(g) {
+    const r = g && g.round;
+    return r && (r.question.kind === 'hivemind' || r.question.kind === 'quip') ? `type:${r.index}:${r.question.kind}` : '';
+  }
+
+  function roundHead(r, label) {
+    return `<div class="top"><span class="mute" style="font-weight:600">Round ${r.index + 1} of ${r.count}${label ? ` · ${label}` : ''}</span>${r.state === 'open' ? timerChip(r) : `<span class="mute">Your score <b style="color:var(--ink)">${state.game.scores[state.you.id] || 0}</b></span>`}</div>`;
+  }
+
+  function typing(g, r) {
+    const q = r.question;
+    const hive = q.kind === 'hivemind';
+    const sent = r.yourAnswer ? r.yourAnswer.text : null;
+    const ask = `<div class="stack" style="gap:4px"><p class="eyebrow" style="color:var(--soft)">${hive ? 'Say what everyone else will say' : 'Write your best answer'}</p><h1 class="question">${esc(q.prompt)}</h1></div>`;
+    if (r.state === 'open') {
+      if (sent !== null && !editing) {
+        return roundHead(r, hive ? '' : 'write') + ask + `<div class="stack center grow" style="justify-content:center;gap:14px"><p class="eyebrow" style="color:var(--soft)">Sent</p>
+          <p class="sent">${esc(sent)}</p>${btn('Edit', 'edit-answer', 'ghost')}</div>
+          <p class="mute center">${hive ? 'Answers stay hidden until the reveal.' : "Answers stay anonymous during the vote."}</p>`;
+      }
+      const value = editing && !draft ? sent || '' : draft;
+      return roundHead(r, hive ? '' : 'write') + ask + `<label class="stack" style="gap:6px"><span class="sr">Your answer</span>
+          <textarea id="answer" class="answer" rows="3" maxlength="${q.maxLength}" placeholder="${esc(q.placeholder || 'Type your answer')}" autocomplete="off">${esc(value)}</textarea>
+          <span class="mute" id="count" style="align-self:flex-end">${value.length} / ${q.maxLength}</span></label>${btn('Send', 'send')}
+        <p class="mute center" style="margin-top:auto">${hive ? 'Matching answers score. Capitals and punctuation don\'t matter.' : 'Funny beats right. Everyone votes next.'}</p>`;
+    }
+    if (r.state === 'locked') {
+      const yours = sent === null ? "<p class=\"soft\">You didn't answer this one.</p>" : `<p class="eyebrow" style="color:var(--soft)">Your answer</p><p class="sent">${esc(sent)}</p>`;
+      return roundHead(r) + `<div class="stack center grow" style="justify-content:center;gap:14px">${yours}<h1>Answers are in</h1></div>` +
+        (state.you.driving ? `<div class="drive"><p>You're driving</p>${btn('Show what the hive said', 'reveal')}</div>` : `<p class="mute center">Waiting for ${esc(nameOf(g.driver))} to reveal it.</p>`);
+    }
+    const clusters = r.reveal.clusters;
+    const mine = clusters.find((c) => c.players.includes(state.you.id));
+    const others = mine ? mine.players.filter((id) => id !== state.you.id) : [];
+    const pts = others.length;
+    const title = !mine ? 'No answer this time' : pts ? 'You matched the hive' : 'Nobody else said that';
+    const said = mine ? `You said <b style="color:var(--ink)">${esc(sent || mine.label)}</b>${pts ? `, like ${listNames(others)}` : ''}.` : '';
+    const list = clusters.slice(0, 6).map((c, i) => `<div class="row" style="justify-content:space-between"><span${i === 0 ? ' style="font-weight:600"' : ''}>${esc(c.label)}</span><span class="mute">${c.players.length}</span></div>`).join('');
+    return roundHead(r) + `<div class="stack center grow" style="justify-content:center;gap:12px"><p class="eyebrow" style="color:var(--mint)">${title}</p>
+        <h1 class="big-points${pts ? '' : ' none'}">+${pts}</h1><p class="soft">${said}</p>
+        <div class="row" style="justify-content:center;flex-wrap:wrap">${others.map((id) => av((person(id) || {}).character, 44, nameOf(id))).join('')}</div>
+        <section class="card stack" style="width:100%;text-align:left"><p class="mute" style="font-weight:600">What the room said</p>${list}</section></div>` + driverNext(g);
+  }
+
+  // ---- Quip Clash's vote: the answers without authors; not for your own ----
+  function quipVote(g, r) {
+    const q = r.question;
+    const own = r.yourAnswer && r.yourAnswer.own != null ? r.yourAnswer.own : null;
+    const mine = r.yourAnswer && r.yourAnswer.choice != null ? r.yourAnswer.choice : null;
+    if (r.state === 'open') {
+      if (q.options.length === 0) return roundHead(r, 'vote') + '<div class="stack center grow" style="justify-content:center"><h1>Nobody wrote anything</h1></div>';
+      const opts = q.options.map((text, i) => {
+        const yours = i === own;
+        return `<button type="button" class="option quip${yours ? ' own' : mine === null ? '' : mine === i ? ' mine' : ' dim'}" style="background:${yours ? 'rgba(255,255,255,.12);color:var(--soft)' : A.optionColor(i)}" data-act="pick" data-i="${i}" aria-pressed="${mine === i}"${yours ? ' disabled' : ''}>${A.optionShape(i, 24)}<span class="grow">${esc(text)}</span>${yours ? '<span class="tag">Yours</span>' : ''}</button>`;
+      }).join('');
+      return roundHead(r, 'vote') + `<div class="stack" style="gap:4px"><p class="eyebrow" style="color:var(--soft)">${esc(q.votePrompt)}</p><h1 class="question">${esc(q.prompt)}</h1></div>
+        <div class="options">${opts}</div><p class="mute center">${own !== null ? "Your own answer is greyed out: you can't vote for it." : 'Tap your favourite.'}</p>`;
+    }
+    if (r.state === 'locked') {
+      return roundHead(r, 'vote') + `<div class="stack center grow" style="justify-content:center;gap:14px"><h1>Votes are in</h1>${mine !== null ? `<p class="soft">You voted for <b style="color:var(--ink)">${esc(q.options[mine])}</b></p>` : ''}</div>` +
+        (state.you.driving ? `<div class="drive"><p>You're driving</p>${btn('Show who wrote what', 'reveal')}</div>` : `<p class="mute center">Waiting for ${esc(nameOf(g.driver))} to reveal it.</p>`);
+    }
+    const entries = r.reveal.entries;
+    const winners = r.reveal.winners;
+    const me = state.you.id;
+    const mineEntry = entries.find((e) => e.author === me);
+    let body;
+    if (mineEntry) {
+      const n = mineEntry.voters.length;
+      const title = winners.includes(me) ? (winners.length > 1 ? 'Joint winner!' : 'Your answer won the round') : n ? 'Votes for you' : 'No votes this time';
+      const others = winners.filter((w) => w !== me);
+      const won = others.length && !winners.includes(me) ? `<p class="soft">${listNames(others)} won with <b style="color:var(--ink)">${esc(entries.find((e) => e.author === others[0]).text)}</b></p>` : '';
+      body = `<p class="eyebrow" style="color:var(--me)">${title}</p><h1 class="big-points${n ? '' : ' none'}"${n ? ' style="color:var(--me)"' : ''}>+${n}</h1><p class="sent">${esc(mineEntry.text)}</p>
+        ${n ? `<p class="mute" style="font-weight:600">Voted for by</p><div class="row" style="justify-content:center;flex-wrap:wrap">${mineEntry.voters.map((id) => av((person(id) || {}).character, 40, nameOf(id))).join('')}</div><p>${listNames(mineEntry.voters)}</p>` : ''}${won}`;
+    } else {
+      body = `<h1>${winners.length ? `${listNames(winners)} won the round` : 'No votes this time'}</h1>`;
+    }
+    const top = winners.length ? entries.find((e) => e.author === winners[0]) : null;
+    const voted = mine !== null ? `You voted for ${esc(nameOf(entries[mine].author))}'s answer.` : '';
+    return roundHead(r) + `<div class="stack center grow" style="justify-content:center;gap:12px">${body}${!mineEntry && top ? `<p class="sent">${esc(top.text)}</p>` : ''}<p class="mute">${voted}</p></div>` + driverNext(g);
   }
 
   function verdicts(g) {
@@ -421,6 +514,15 @@
       case 'start': return send({ t: 'start' });
       case 'pick': return send({ t: 'answer', answer: { choice: i } });
       case 'vote': return send({ t: 'answer', answer: { choice: b.dataset.id } });
+      case 'send': {
+        const text = (document.getElementById('answer').value || '').trim();
+        if (!text) { toast('Type something first.'); return; }
+        draft = ''; editing = false;
+        send({ t: 'answer', answer: { text } });
+        document.getElementById('answer').blur();
+        return;
+      }
+      case 'edit-answer': editing = true; draft = ''; screen = ''; render(); { const a = document.getElementById('answer'); if (a) a.focus(); } return;
       case 'reveal': return send({ t: 'reveal' });
       case 'next': return send({ t: 'next' });
       case 'end': return send({ t: 'end' });
@@ -435,6 +537,12 @@
         return;
       }
     }
+  });
+  app.addEventListener('input', (e) => {
+    if (e.target.id !== 'answer') return;
+    draft = e.target.value;
+    const count = document.getElementById('count');
+    if (count) count.textContent = `${draft.length} / ${e.target.maxLength}`;
   });
   app.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.id === 'name') app.querySelector('[data-act="join"]').click();

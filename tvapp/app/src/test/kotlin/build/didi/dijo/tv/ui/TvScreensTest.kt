@@ -256,4 +256,50 @@ class TvScreensTest {
         compose.onNodeWithText("Most called out tonight".uppercase()).assertExists()
         compose.onNodeWithText("Leo & Sam (tie)").assertExists()
     }
+
+    /** Wave 2a: Hivemind (typing, the hive's answer) and Quip Clash (anonymous vote, who wrote what). */
+    @Test fun `hivemind and quip clash - typing, reveals, results`() {
+        joinFour()
+        night.join("Sam", Character("bubblegum", "drop", "kiss"))
+        fun text(who: String, t: String) = night.answer(who, Json.parseToJsonElement("""{"text":"$t"}"""))
+        night.pickGame(games.first { it.id == "hivemind" })
+        listOf("ama", "kwesi", "leo", "maya", "sam").forEach { night.optIn(it, true) }
+        night.start("ama")
+        text("ama", "Batteries"); text("kwesi", "the batteries!")
+        refresh()
+        show()
+        save("17-hive-typing")
+        compose.onNodeWithText("2 of 5").assertExists()
+        text("leo", "Rubber bands"); text("maya", "rubber bands"); text("sam", "Takeaway menus")
+        night.reveal("ama")
+        refresh()
+        save("18-hive-reveal")
+        compose.onNodeWithText("The hive has spoken").assertExists()
+        compose.onNodeWithText("Batteries").assertExists()
+
+        night.closeGame()
+        night.pickGame(games.first { it.id == "quip-clash" })
+        listOf("ama", "kwesi", "leo", "maya", "sam").forEach { night.optIn(it, true) }
+        night.start("ama")
+        text("ama", "Do you mind if my mum joins?"); text("kwesi", "I've already named our kids"); text("leo", "Is that your real face?")
+        text("maya", "I don't really like music"); text("sam", "So what's your credit score?")
+        refresh()
+        save("19-quip-vote")
+        compose.onNodeWithText("Round 1 of 6 · Quip Clash · vote").assertExists()
+        compose.onNodeWithText("Which answer wins?".uppercase()).assertExists()
+        val vote = night.session!!.play as build.didi.dijo.tv.core.game.block.QuipVotePlay
+        val kids = vote.entries.indexOfFirst { it.author == "kwesi" }
+        val mum = vote.entries.indexOfFirst { it.author == "ama" }
+        listOf("ama", "leo", "maya").forEach { night.answer(it, Json.parseToJsonElement("""{"choice":$kids}""")) }
+        listOf("kwesi", "sam").forEach { night.answer(it, Json.parseToJsonElement("""{"choice":$mum}""")) }
+        night.reveal("ama")
+        refresh()
+        save("20-quip-reveal")
+        compose.onNodeWithText("Who wrote what").assertExists()
+        compose.onNodeWithText("Kwesi takes the round · 1 point per vote").assertExists()
+        night.end("ama")
+        refresh()
+        save("21-quip-results")
+        compose.onNodeWithText("3 points").assertExists() // not "3 of 0 right"
+    }
 }

@@ -63,7 +63,8 @@ JDK 17; Android SDK 35 for the app (without one, only `:core` builds).
 cd tvapp
 ./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug
 ./gradlew :core:runGame          # game server on :8095 with dev routes, open it on a phone
-phone/test/run.sh                # a whole game on simulated phones (Node + Playwright)
+                                 # (one browser, several players: add ?seat=2, ?seat=3 to the address)
+phone/test/run.sh                # whole games on simulated phones (Node + Playwright)
 ```
 
 ## Writing a game
@@ -78,8 +79,9 @@ prompt: Which planet has the most known moons?
 - Saturn (correct)
 ```
 
-Supported blocks today: `guess`, `poll` and `mostlikely` ("who's most likely to…", where the
-options are the players). Anything else is reported as unsupported, never
+Supported blocks today: `guess`, `poll`, `mostlikely` ("who's most likely to…", where the
+options are the players), `hivemind` (match the room) and `quip` (write, then vote for the
+best). Anything else is reported as unsupported, never
 guessed at. See `games/trivia-night.md`.
 
 ## Releases and updates

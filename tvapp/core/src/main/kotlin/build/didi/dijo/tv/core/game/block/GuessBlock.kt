@@ -39,7 +39,7 @@ data class GuessContent(
     val correct: Int,
 ) : RoundContent {
     override val kind = GuessBlock.kind
-    override fun play(players: List<String>) = GuessPlay(this)
+    override fun play(players: List<String>, previous: RoundPlay?) = GuessPlay(this)
 }
 
 class GuessPlay internal constructor(override val content: GuessContent) : ChoicePlay(content.options) {

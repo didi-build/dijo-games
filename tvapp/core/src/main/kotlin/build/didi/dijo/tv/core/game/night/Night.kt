@@ -66,7 +66,7 @@ class Night(private val clock: () -> Long) {
         val current = session
         if (current != null && current.phase != Phase.RESULTS) return Outcome.Refused(Refusal.WRONG_PHASE)
         if (!game.playable) return Outcome.Refused(Refusal.INVALID)
-        session = Session(game, ::isConnected).also { s -> members.values.filter { it.connected }.forEach { s.admit(it.id) } }
+        session = Session(game, ::isConnected, clock).also { s -> members.values.filter { it.connected }.forEach { s.admit(it.id) } }
         changed()
         return Outcome.Ok
     }

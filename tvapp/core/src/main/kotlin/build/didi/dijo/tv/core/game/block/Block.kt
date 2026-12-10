@@ -18,6 +18,12 @@ interface Block {
 
     /** Content for one Markdown round. Problems the author should fix go into [warnings]. */
     fun content(round: RawRound, warnings: MutableList<String>): RoundContent
+
+    /**
+     * The steps one Markdown round plays as: usually just [content]; `## quip` is a writing
+     * step then a vote on what was written. Empty means this round can't be played (yet).
+     */
+    fun contents(round: RawRound, warnings: MutableList<String>): List<RoundContent> = listOf(content(round, warnings))
 }
 
 /** One round's content, as authored. Safe to show on the TV only through [RoundPlay]. */
@@ -27,8 +33,20 @@ interface RoundContent {
     /** Seconds to answer, or null for an untimed round. */
     val timerSeconds: Int?
 
-    /** A fresh playing of this round, by the game's [players] (ids, in opt-in order). */
-    fun play(players: List<String> = emptyList()): RoundPlay
+    /**
+     * True for a step that continues the round before it (a vote on what was just written):
+     * it shares that round's number, and its play is given the previous play.
+     */
+    val followsPrevious: Boolean get() = false
+
+    /** True for a step with nothing to reveal: once answers close, the next step opens. */
+    val advancesWhenLocked: Boolean get() = false
+
+    /**
+     * A fresh playing of this round, by the game's [players] (ids, in opt-in order).
+     * [previous] is the previous step's play, for steps that [followsPrevious].
+     */
+    fun play(players: List<String> = emptyList(), previous: RoundPlay? = null): RoundPlay
 }
 
 /**
@@ -59,6 +77,8 @@ enum class FieldType {
     CHOICES,
     /** Answer choices where exactly one is marked right. */
     CHOICES_WITH_ANSWER,
+    /** A whole number (e.g. a character limit). */
+    NUMBER,
 }
 
 /**
@@ -95,3 +115,21 @@ internal fun timerOf(value: String?, default: Int?): Int? {
 
 /** Doot's list rule: at least two options, else two placeholders. */
 internal fun optionsOf(round: RawRound): List<String> = round.labels.takeIf { it.size >= 2 } ?: listOf("Option A", "Option B")
+
+/** Doot's answer matching: capitals, accents, punctuation, spacing and a leading the/a/an don't count. */
+fun matchKey(text: String): String {
+    val folded = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
+    return folded.lowercase().replace(Regex("[^\\p{L}\\p{N}\\s]"), " ").replace(Regex("\\s+"), " ").trim()
+        .replace(Regex("^(the|a|an)\\s+"), "")
+}
+
+/** A typed answer: `{"text": "..."}`, trimmed, not empty, at most [maxLength] characters. */
+internal fun textOf(json: kotlinx.serialization.json.JsonElement, maxLength: Int): String? {
+    val raw = (json as? JsonObject)?.get("text") as? kotlinx.serialization.json.JsonPrimitive ?: return null
+    if (!raw.isString) return null
+    return raw.content.trim().replace(Regex("\\s+"), " ").takeIf { it.isNotEmpty() && it.length <= maxLength }
+}
+
+/** Doot's number fields: a positive whole number up to [max], else [default]. */
+internal fun lengthOf(value: String?, default: Int, max: Int): Int =
+    value?.trim()?.toIntOrNull()?.takeIf { it > 0 }?.coerceAtMost(max) ?: default

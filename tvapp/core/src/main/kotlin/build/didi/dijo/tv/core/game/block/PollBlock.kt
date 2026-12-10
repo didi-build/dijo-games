@@ -29,7 +29,7 @@ data class PollContent(
     val options: List<String>,
 ) : RoundContent {
     override val kind = PollBlock.kind
-    override fun play(players: List<String>) = PollPlay(this)
+    override fun play(players: List<String>, previous: RoundPlay?) = PollPlay(this)
 }
 
 class PollPlay internal constructor(override val content: PollContent) : ChoicePlay(content.options) {

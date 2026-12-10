@@ -2,6 +2,7 @@ package build.didi.dijo.tv.core.game.tv
 
 import build.didi.dijo.tv.core.game.LoadedGame
 import build.didi.dijo.tv.core.game.block.MostLikelySummary
+import build.didi.dijo.tv.core.game.block.QuipVotePlay
 import build.didi.dijo.tv.core.game.block.RoundContent
 import build.didi.dijo.tv.core.game.block.RoundPlay
 import build.didi.dijo.tv.core.game.night.Member
@@ -43,13 +44,14 @@ data class TvState(
                 driver = s.driver?.let(night::member),
                 watchReasons = s.watchers.associateWith { s.watchReason(it) ?: WatchReason.CHOSE },
                 round = if (s.phase == Phase.ROUND && play != null) TvRound(
-                    index = s.roundIndex,
-                    count = s.roundCount,
+                    index = s.game.roundNumber(s.roundIndex) - 1,
+                    count = s.game.roundCount,
                     state = s.roundState,
                     deadline = s.deadline,
                     content = play.content,
                     answered = s.players.filter(play::hasAnswered).toSet(),
                     revealed = play.takeIf { s.roundState == RoundState.REVEAL },
+                    voteOptions = (play as? QuipVotePlay)?.entries?.map { it.text }.orEmpty(),
                 ) else null,
                 standings = s.scores.mapNotNull { (id, pts) -> night.member(id)?.let { it to pts } }
                     .sortedWith(compareByDescending<Pair<Member, Int>> { it.second }.thenBy { it.first.name.lowercase() }),
@@ -84,4 +86,6 @@ data class TvRound(
     val answered: Set<String>,
     /** The round's play once revealed (answer key, picks, points); null until then. */
     val revealed: RoundPlay?,
+    /** A vote on what the room wrote: the answers up for it, without their authors. */
+    val voteOptions: List<String> = emptyList(),
 )

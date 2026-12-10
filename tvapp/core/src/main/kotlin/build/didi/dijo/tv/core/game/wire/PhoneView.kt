@@ -83,8 +83,9 @@ object PhoneView {
     private fun round(s: Session, me: String?): JsonObject {
         val play = s.play!!
         return buildJsonObject {
-            put("index", s.roundIndex)
-            put("count", s.roundCount)
+            // Rounds as players count them (a vote shares its writing round's number).
+            put("index", s.game.roundNumber(s.roundIndex) - 1)
+            put("count", s.game.roundCount)
             put("state", s.roundState.name.lowercase())
             put("deadline", s.deadline)
             put("question", play.questionView())

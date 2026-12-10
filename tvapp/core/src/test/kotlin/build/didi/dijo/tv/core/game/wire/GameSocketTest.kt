@@ -75,6 +75,7 @@ class GameSocketTest {
         }
         hub.act { it.pickGame(quiz) }
         ama.send("""{"t":"optIn","playing":true}""")
+        ama.state { it.game()?.get("players").toString() == """["ama"]""" } // Ama first: she drives
         leo.send("""{"t":"optIn","playing":true}""")
         sam.send("""{"t":"optIn","playing":false}""")
         ama.state { it.game()?.get("players").toString() == """["ama","leo"]""" && it.game()?.str("driver") == "ama" }

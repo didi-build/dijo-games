@@ -1,0 +1,83 @@
+package build.didi.dijo.tv.core.game.tv
+
+import build.didi.dijo.tv.core.game.LoadedGame
+import build.didi.dijo.tv.core.game.block.RoundContent
+import build.didi.dijo.tv.core.game.block.RoundPlay
+import build.didi.dijo.tv.core.game.night.Member
+import build.didi.dijo.tv.core.game.night.Night
+import build.didi.dijo.tv.core.game.night.Phase
+import build.didi.dijo.tv.core.game.night.Reaction
+import build.didi.dijo.tv.core.game.night.RoundState
+import build.didi.dijo.tv.core.game.night.Session
+import build.didi.dijo.tv.core.game.night.WatchReason
+
+/**
+ * What the TV draws, as one immutable snapshot taken under the hub's lock. Like the phones'
+ * view, it only exposes who picked what once a round is revealed: the TV is in front of
+ * everyone.
+ */
+data class TvState(
+    val here: List<Member>,
+    val reactions: List<Reaction>,
+    val game: TvGame?,
+) {
+    companion object {
+        val EMPTY = TvState(emptyList(), emptyList(), null)
+
+        fun of(night: Night): TvState = TvState(
+            here = night.everyone,
+            reactions = night.reactions,
+            game = night.session?.let { s -> game(night, s) },
+        )
+
+        private fun game(night: Night, s: Session): TvGame {
+            fun members(ids: List<String>) = ids.mapNotNull(night::member)
+            val play = s.play
+            return TvGame(
+                game = s.game,
+                phase = s.phase,
+                players = members(s.players),
+                watchers = members(s.watchers),
+                undecided = members(s.undecided),
+                driver = s.driver?.let(night::member),
+                watchReasons = s.watchers.associateWith { s.watchReason(it) ?: WatchReason.CHOSE },
+                round = if (s.phase == Phase.ROUND && play != null) TvRound(
+                    index = s.roundIndex,
+                    count = s.roundCount,
+                    state = s.roundState,
+                    deadline = s.deadline,
+                    content = play.content,
+                    answered = s.players.filter(play::hasAnswered).toSet(),
+                    revealed = play.takeIf { s.roundState == RoundState.REVEAL },
+                ) else null,
+                standings = s.scores.mapNotNull { (id, pts) -> night.member(id)?.let { it to pts } }
+                    .sortedWith(compareByDescending<Pair<Member, Int>> { it.second }.thenBy { it.first.name.lowercase() }),
+            )
+        }
+    }
+}
+
+data class TvGame(
+    val game: LoadedGame,
+    val phase: Phase,
+    val players: List<Member>,
+    val watchers: List<Member>,
+    val undecided: List<Member>,
+    val driver: Member?,
+    val watchReasons: Map<String, WatchReason>,
+    val round: TvRound?,
+    /** Players by score, best first (ties by name). */
+    val standings: List<Pair<Member, Int>>,
+)
+
+data class TvRound(
+    val index: Int,
+    val count: Int,
+    val state: RoundState,
+    val deadline: Long?,
+    val content: RoundContent,
+    /** Who has answered (never what). */
+    val answered: Set<String>,
+    /** The round's play once revealed (answer key, picks, points); null until then. */
+    val revealed: RoundPlay?,
+)

@@ -42,7 +42,8 @@ class Session internal constructor(val game: LoadedGame, private val isConnected
 
     val maxPlayers get() = game.players.last
     val minPlayers get() = game.players.first
-    val players: List<String> get() = roles.filterValues { it == Role.PLAYER }.keys.toList()
+    /** Players in the order they opted in (so the driver comes first). */
+    val players: List<String> get() = optInOrder.filter { roles[it] == Role.PLAYER }
     val watchers: List<String> get() = roles.filterValues { it == Role.WATCHER }.keys.toList()
     val undecided: List<String> get() = roles.filterValues { it == Role.UNDECIDED }.keys.toList()
     val driver: String? get() = optInOrder.firstOrNull { roles[it] == Role.PLAYER && isConnected(it) }

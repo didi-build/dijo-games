@@ -47,3 +47,14 @@ tasks.register<JavaExec>("runSite") {
         (findProperty("relayPort") as String?) ?: "7330",
     )
 }
+
+tasks.register<JavaExec>("runGame") {
+    description = "Run the game server (phone pages + WebSocket) on this machine, with dev routes to pick a game."
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("build.didi.dijo.tv.core.game.server.DevGameMainKt")
+    args(
+        rootProject.file("phone").path,
+        rootProject.file("../games").path,
+        (findProperty("port") as String?) ?: "8095",
+    )
+}

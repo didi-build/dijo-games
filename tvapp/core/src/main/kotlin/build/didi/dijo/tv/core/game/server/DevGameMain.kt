@@ -1,0 +1,45 @@
+package build.didi.dijo.tv.core.game.server
+
+import build.didi.dijo.tv.core.game.GameLibrary
+import build.didi.dijo.tv.core.game.night.Night
+import build.didi.dijo.tv.core.game.wire.GameHub
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.response.respondText
+import io.ktor.server.routing.post
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import java.io.File
+
+/**
+ * Runs the game server on a desktop JVM, for the phone pages' end-to-end test and for trying
+ * the phone pages in a browser: `./gradlew :core:runGame -Pport=8095`.
+ *
+ * The TV's remote is stood in for by two dev-only routes (never in the app):
+ * `POST /__dev/pick/{id}` picks a game, `POST /__dev/close` closes it.
+ */
+fun main(args: Array<String>) {
+    val phone = File(args.getOrElse(0) { "phone" })
+    val games = File(args.getOrElse(1) { "../games" })
+    val port = args.getOrElse(2) { "8095" }.toInt()
+    val library = GameLibrary.fromDir(games)
+    val hub = GameHub(Night(System::currentTimeMillis), System::currentTimeMillis)
+    hub.startTicker(CoroutineScope(SupervisorJob() + Dispatchers.Default))
+
+    val server = GameServer(phone, port, hub, extraRoutes = {
+        post("/__dev/pick/{id}") {
+            val game = library.byId(call.parameters["id"].orEmpty())
+                ?: return@post call.respondText("no such game", status = HttpStatusCode.NotFound)
+            call.respondText(hub.act { it.pickGame(game) }.toString())
+        }
+        post("/__dev/close") {
+            hub.act { it.closeGame() }
+            call.respondText("ok")
+        }
+    })
+    server.start()
+    println("dijo game server on 0.0.0.0:$port: phone pages from $phone, ${library.playable.size} playable games from $games")
+    library.all.filterNot { it.playable }.forEach { println("  not playable: ${it.id}: ${it.warnings.joinToString(" ")}") }
+    Runtime.getRuntime().addShutdownHook(Thread { server.stop() })
+    Thread.currentThread().join()
+}

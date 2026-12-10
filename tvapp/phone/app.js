@@ -1,0 +1,393 @@
+// dijo phone controller. Connects to the TV that served this page, sends what the player
+// does, and draws whatever state the TV sends back. The TV sends whole states, so drawing is
+// always "from scratch" (except the character picker, which keeps its own gesture state).
+(function () {
+  'use strict';
+  const A = window.dijoAvatar;
+  const app = document.getElementById('app');
+  const toastEl = document.getElementById('toast');
+  const offlineEl = document.getElementById('offline');
+
+  const REACTIONS = ['🤣', '💯', '🎉', '👎🏽', '👏🏽', '👀'];
+  const REFUSALS = {
+    NOT_THE_DRIVER: 'Only the driver can do that.',
+    WRONG_PHASE: 'Too late for that.',
+    NOT_A_PLAYER: "You're watching this one.",
+    TOO_FEW_PLAYERS: 'Not enough players yet.',
+    INVALID_ANSWER: "That answer didn't go through.",
+    TOO_SOON: 'Easy! One at a time.',
+    NOT_A_MEMBER: 'Join first.',
+    INVALID: "That didn't work.",
+  };
+
+  // ---- identity: remembered so a reload or reconnect rejoins as the same person ----
+  const store = {
+    get() { try { return JSON.parse(localStorage.getItem('dijo.me') || 'null'); } catch (e) { return null; } },
+    set(v) { try { localStorage.setItem('dijo.me', JSON.stringify(v)); } catch (e) { /* private mode: memory only */ } },
+  };
+  let me = store.get(); // { name, character } once joined
+  let state = null;
+  let clockOffset = 0;
+  let screen = '';
+  let picker = null; // the character picker's working state
+  let joining = false; // a join is on its way: don't flash the picker meanwhile
+
+  // ---- connection ----
+  let ws = null;
+  let retry = 0;
+  function connect() {
+    ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+    ws.onopen = () => {
+      retry = 0;
+      offlineEl.hidden = true;
+      if (me) { joining = true; send({ t: 'join', name: me.name, character: me.character }); }
+    };
+    ws.onmessage = (e) => {
+      const msg = JSON.parse(e.data);
+      if (msg.t === 'state') { state = msg; clockOffset = msg.now - Date.now(); render(); }
+      else if (msg.t === 'joined') { joining = false; me = { name: msg.you.name, character: msg.you.character }; store.set(me); }
+      else if (msg.t === 'refused') toast(REFUSALS[msg.why] || "That didn't work.");
+      else if (msg.t === 'error') { toast(msg.message); if (joining) { joining = false; render(); } }
+    };
+    ws.onclose = () => {
+      offlineEl.hidden = state === null;
+      setTimeout(connect, Math.min(5000, 500 * 2 ** retry++));
+    };
+  }
+  function send(msg) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); }
+
+  let toastTimer = 0;
+  function toast(text) {
+    toastEl.textContent = text;
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2600);
+  }
+
+  // ---- helpers ----
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const person = (id) => state.here.find((p) => p.id === id);
+  const nameOf = (id) => (person(id) || { name: id }).name;
+  const av = (ch, size, label) => A.avatar(ch, size, 'all', null, label);
+  const listNames = (ids) => ids.map(nameOf).reduce((s, n, i, a) => s + (i === 0 ? '' : i === a.length - 1 ? ' and ' : ', ') + esc(n), '');
+  const top = (right) => `<div class="top"><span class="brand">dijo</span>${right || ''}</div>`;
+  const myPill = () => state.you ? `<span class="pill">${av(state.you.character, 28)}${esc(state.you.name)}</span>` : '';
+  const btn = (label, action, cls) => `<button type="button" class="btn ${cls || ''}" data-act="${action}">${label}</button>`;
+
+  function setMyColor() {
+    const c = (state && state.you && state.you.character.color) || (picker && picker.color) || 'iris';
+    document.documentElement.style.setProperty('--me', A.COLORS[c] || A.COLORS.iris);
+  }
+
+  // ---- screens ----
+  function render() {
+    if (screen === 'join' && picker) return; // picking a character: keep its live state
+    setMyColor();
+    const g = state.game;
+    const you = state.you;
+    if (!you && joining) { app.innerHTML = '<p class="pad soft">Joining…</p>'; return; }
+    if (!you) return showJoin();
+    let name, html;
+    if (!g) [name, html] = ['tonight', tonight()];
+    else if (g.phase === 'lobby') [name, html] = you.role === 'undecided' ? ['optin', optIn(g)] : you.role === 'player' ? ['in', inLobby(g)] : ['watch', watching(g)];
+    else if (g.phase === 'round') [name, html] = you.role === 'player' ? ['round', round(g)] : ['watch', watching(g)];
+    else [name, html] = ['results', results(g)];
+    screen = name;
+    picker = null;
+    app.innerHTML = html;
+    tickTimers();
+  }
+
+  function tonight() {
+    const people = state.here.map((p) => `<div class="person${p.connected ? '' : ' away'}">${av(p.character, 50)}${esc(p.name)}</div>`).join('');
+    return top(btn('Edit character', 'edit', 'text')) + `
+      <div class="stack center" style="margin-top:20px">${av(state.you.character, 120, 'You')}
+        <h1>You're here, ${esc(state.you.name)}</h1>
+        <p class="soft" style="max-width:280px">Waiting for the TV to pick a game. You'll get asked if you want in.</p></div>
+      <div class="stack"><p class="mute" style="font-weight:600">${state.here.length} here tonight</p><div class="people">${people}</div></div>
+      <p class="card mute" style="margin-top:auto">Keep this page open. If you lose it, scan the code on the TV again and use the same name: you'll be back as yourself.</p>`;
+  }
+
+  function gameIntro(g) {
+    return `<div class="stack" style="margin-top:24px"><p class="eyebrow">Up next on the TV</p><h1>${esc(g.title)}</h1>
+      ${g.description ? `<p class="soft">${esc(g.description)}</p>` : ''}
+      <p class="mute">${g.range[0]}–${g.range[1]} players</p></div>`;
+  }
+
+  function whoIsIn(g) {
+    if (!g.players.length) return '<p class="card mute">Nobody is in yet.</p>';
+    const stack = g.players.map((id) => `<span>${av((person(id) || {}).character, 30)}</span>`).join('');
+    return `<div class="card row"><div class="stack-avatars">${stack}</div><span class="soft"><b style="color:var(--ink)">${listNames(g.players)}</b> ${g.players.length === 1 ? 'is' : 'are'} in</span></div>`;
+  }
+
+  function optIn(g) {
+    return top(myPill()) + gameIntro(g) + whoIsIn(g) + `
+      <div class="stack" style="margin-top:auto">${btn("I'm in", 'in')}${btn('Just watch', 'watch', 'ghost')}
+        <p class="mute center">Watchers follow along on their phone and can join the next game.</p></div>`;
+  }
+
+  function inLobby(g) {
+    const driving = state.you.driving;
+    const missing = Math.max(0, g.range[0] - g.players.length);
+    const driverBox = driving
+      ? `<div class="drive"><p>You're driving</p>${btn(missing ? `Need ${missing} more` : 'Start game', 'start')}</div>`
+      : `<p class="card mute center">Waiting for ${esc(nameOf(g.driver))} to start.</p>`;
+    return top(myPill()) + gameIntro(g) + whoIsIn(g) + `
+      <div class="stack" style="margin-top:auto">${driverBox}${btn('Actually, just watch', 'watch', 'text')}</div>`
+      .replace('data-act="start"', missing ? 'data-act="start" disabled' : 'data-act="start"');
+  }
+
+  function timerChip(r) {
+    return r.deadline ? `<span class="chip" data-deadline="${r.deadline}"></span>` : '';
+  }
+
+  function round(g) {
+    const r = g.round;
+    const q = r.question;
+    const head = `<div class="top"><span class="mute" style="font-weight:600">Round ${r.index + 1} of ${r.count}</span>${r.state === 'open' ? timerChip(r) : `<span class="mute">Your score <b style="color:var(--ink)">${g.scores[state.you.id] || 0}</b></span>`}</div>`;
+    const mine = r.yourAnswer ? r.yourAnswer.choice : null;
+    if (r.state === 'open') {
+      const opts = q.options.map((label, i) => `<button type="button" class="option${mine === null ? '' : mine === i ? ' mine' : ' dim'}" style="background:${A.optionColor(i)}" data-act="pick" data-i="${i}" aria-pressed="${mine === i}">${A.optionShape(i, 30)}${esc(label)}</button>`).join('');
+      const note = mine === null ? (q.kind === 'poll' ? 'No right answer: pick what you think.' : 'Tap your answer.') : 'Locked in. Tap another to change it.';
+      return head + `<h1 class="question">${esc(q.prompt)}</h1><div class="options">${opts}</div><p class="mute center">${note}</p>`;
+    }
+    if (r.state === 'locked') {
+      const answer = mine === null ? '<p class="soft">You didn\'t answer this one.</p>'
+        : `<div class="big-answer" style="background:${A.optionColor(mine)}">${A.optionShape(mine, 32)}${esc(q.options[mine])}</div>`;
+      return head + `<div class="stack center grow" style="justify-content:center;gap:18px"><p class="eyebrow" style="color:var(--soft)">Your answer</p>${answer}<h1>Answers are in</h1></div>` +
+        (state.you.driving ? `<div class="drive"><p>You're driving</p>${btn('Reveal the answer', 'reveal')}</div>` : `<p class="mute center">Waiting for ${esc(nameOf(g.driver))} to reveal it.</p>`);
+    }
+    return head + reveal(g, r, mine) + driverNext(g);
+  }
+
+  function reveal(g, r, mine) {
+    const q = r.question;
+    const rv = r.reveal;
+    if (q.kind === 'guess') {
+      const right = mine === rv.correct;
+      const icon = right
+        ? '<svg class="result-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#5eead4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>'
+        : '<svg class="result-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#ff7a8a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9 9l6 6M15 9l-6 6"/></svg>';
+      const title = right ? 'Nice one! +1' : mine === null ? 'No answer this time' : 'Not this time';
+      const said = mine === null ? '' : `You said <b>${esc(q.options[mine])}</b>. `;
+      return `<div class="stack center grow" style="justify-content:center;gap:14px">${icon}<h1>${title}</h1>
+        <p class="soft">${right ? '' : said}The answer was <b style="color:var(--mint)">${esc(q.options[rv.correct])}</b>.</p></div>`;
+    }
+    const total = rv.pickedBy.reduce((n, ids) => n + ids.length, 0);
+    const same = mine === null ? 0 : rv.pickedBy[mine].length - 1;
+    const text = mine === null ? 'You sat this one out.' : same === 0 ? `Only you said <b>${esc(q.options[mine])}</b>.` : `You and ${same} other${same === 1 ? '' : 's'} said <b>${esc(q.options[mine])}</b>.`;
+    const bars = q.options.map((label, i) => {
+      const n = rv.pickedBy[i].length;
+      const pct = total ? Math.round((n / total) * 100) : 0;
+      return `<div class="stack" style="gap:4px"><div class="row" style="justify-content:space-between"><b>${esc(label)}</b><span class="mute">${pct}%</span></div>
+        <div style="height:12px;border-radius:99px;background:rgba(255,255,255,.08)"><div style="height:12px;width:${pct}%;border-radius:99px;background:${A.optionColor(i)}"></div></div></div>`;
+    }).join('');
+    return `<div class="stack grow" style="justify-content:center;gap:14px"><h1>The room has spoken</h1><p class="soft">${text}</p>${bars}</div>`;
+  }
+
+  function driverNext(g) {
+    if (!state.you.driving) return `<p class="mute center">Waiting for ${esc(nameOf(g.driver))} to move on.</p>`;
+    const last = g.round.index + 1 >= g.round.count;
+    return `<div class="drive"><p>You're driving</p>${btn(last ? 'See the results' : 'Next round', 'next')}${last ? '' : btn('End game now', 'end', 'text')}</div>`;
+  }
+
+  function standings(g) {
+    const rows = Object.entries(g.scores).sort((a, b) => b[1] - a[1] || nameOf(a[0]).localeCompare(nameOf(b[0])));
+    return rows.map(([id, pts], i) => `<li><span class="rank">${i + 1}</span>${av((person(id) || {}).character, 32)}<span class="grow" style="font-weight:600">${esc(nameOf(id))}</span><span class="pts">${pts}</span></li>`).join('');
+  }
+
+  function watching(g) {
+    const why = state.you.watchReason;
+    const title = why === 'full' ? 'This game is full' : why === 'late' ? "You're watching this one" : "You're watching";
+    const sub = why === 'late' ? `${esc(g.title)} was already going when you arrived. You'll be asked to join the next game.`
+      : why === 'full' ? `${esc(g.title)} has all the players it can take. You'll be asked first next time.`
+      : `Following ${esc(g.title)} from the sidelines.`;
+    const canJoin = g.phase === 'lobby' && g.players.length < g.range[1];
+    const live = g.phase === 'round'
+      ? `<div class="row" style="justify-content:space-between"><h2>${esc(g.title)}</h2><span class="mute" style="color:var(--mint);font-weight:600">Round ${g.round.index + 1} of ${g.round.count}</span></div><ol class="board">${standings(g)}</ol>`
+      : `<h2>${esc(g.title)}</h2>${whoIsIn(g)}`;
+    const tray = REACTIONS.map((e, i) => `<button type="button" class="reaction" data-act="react" data-i="${i}" aria-label="Send ${e}">${e}</button>`).join('');
+    return top(`<span class="pill">${av(state.you.character, 28)}Watching</span>`) + `
+      <div class="stack" style="margin-top:16px"><h1>${title}</h1><p class="soft">${sub}</p></div>
+      <section class="card stack" aria-label="Live game">${live}</section>
+      ${canJoin ? btn('Join in instead', 'in', 'ghost') : ''}
+      <section class="stack" style="margin-top:auto" aria-label="Send a reaction"><p class="mute" style="font-weight:600">React on the TV</p><div class="reactions">${tray}</div></section>`;
+  }
+
+  function results(g) {
+    return top(myPill()) + `<div class="stack" style="margin-top:20px"><p class="eyebrow">Final results</p><h1>${esc(g.title)}</h1></div>
+      <section class="card"><ol class="board">${standings(g) || '<li class="mute">No scores in this one.</li>'}</ol></section>
+      <p class="mute center" style="margin-top:auto">The TV picks what's next.</p>`;
+  }
+
+  // ---- join: the character picker (D23) ----
+  function showJoin(editing) {
+    if (screen === 'join' && picker) return; // keep the picker's live state
+    screen = 'join';
+    const prev = (me && me.character) || {};
+    const shapes = A.SHAPES, faces = A.FACES;
+    const any = (xs) => Math.floor(Math.random() * xs.length);
+    picker = {
+      color: prev.color || Object.keys(A.COLORS)[any(Object.keys(A.COLORS))],
+      shape: Math.max(0, shapes.indexOf(prev.shape || shapes[any(shapes)])),
+      face: Math.max(0, faces.indexOf(prev.face || 'happy')),
+      editing: !!editing,
+    };
+    const swatches = Object.keys(A.COLORS).map((c) => `<button type="button" class="swatch" style="background:${A.COLORS[c]}" data-color="${c}" aria-label="${A.COLOR_NAMES[c]}"></button>`).join('');
+    app.innerHTML = top(`<button type="button" class="pill" data-act="shuffle" style="padding:10px 16px">Surprise me</button>`) + `
+      <div class="stage" id="stage" aria-label="Your character">
+        <div class="reel v" id="shapes"></div><div class="reel h" id="faces"></div>
+        <div class="hint" id="hint"><span>&#8597; shape</span><span class="mute">·</span><span>&#8596; face</span></div>
+        <button type="button" class="sr" data-act="shape-1">Previous shape</button><button type="button" class="sr" data-act="shape+1">Next shape</button>
+        <button type="button" class="sr" data-act="face-1">Previous face</button><button type="button" class="sr" data-act="face+1">Next face</button>
+      </div>
+      <label class="sr" for="name">Your name</label>
+      <input class="name" id="name" maxlength="16" autocomplete="nickname" placeholder="Your name" value="${esc((me && me.name) || '')}">
+      <div class="stack"><p class="mute" style="font-weight:600">Colour</p><div class="swatches">${swatches}</div></div>
+      <button type="button" class="btn" data-act="join" style="margin-top:auto">${picker.editing ? 'Save' : "That's me, join"}</button>`;
+    drawReels(0, null, false);
+    wireStage();
+  }
+
+  const STEP = 140;
+  function drawReels(d, axis, anim) {
+    if (!picker) return;
+    const shapes = A.SHAPES, faces = A.FACES;
+    const wrap = (i, n) => ((i % n) + n) % n;
+    const near = (pos) => Math.min(Math.abs(pos) / STEP, 1);
+    const ch = { color: picker.color, shape: shapes[picker.shape], face: faces[picker.face] };
+    const sEl = document.getElementById('shapes'), fEl = document.getElementById('faces');
+    sEl.classList.toggle('anim', anim); fEl.classList.toggle('anim', anim);
+    sEl.innerHTML = [-2, -1, 0, 1, 2].map((k) => {
+      const pos = k * STEP + (axis === 'y' ? d : 0);
+      return `<div style="transform:translateY(${pos}px) scale(${1 - 0.32 * near(pos)});opacity:${1 - 0.4 * near(pos)}">${A.avatar({ color: ch.color, shape: shapes[wrap(picker.shape + k, shapes.length)] }, 130, 'shape')}</div>`;
+    }).join('');
+    fEl.innerHTML = [-2, -1, 0, 1, 2].map((k) => {
+      const pos = k * STEP + (axis === 'x' ? d : 0);
+      const ink = Math.abs(pos) < STEP / 2 ? '#0b0a1f' : '#f4f7fa';
+      return `<div style="transform:translateX(${pos}px) scale(${1 - 0.32 * near(pos)});opacity:${1 - 0.3 * near(pos)}">${A.avatar({ face: faces[wrap(picker.face + k, faces.length)] }, 130, 'face', ink)}</div>`;
+    }).join('');
+    document.querySelectorAll('.swatch').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.color === picker.color)));
+    document.documentElement.style.setProperty('--me', A.COLORS[picker.color]);
+  }
+
+  let busy = false;
+  function commit(axis, dir) {
+    if (busy || !picker) return;
+    busy = true;
+    document.getElementById('hint').classList.add('gone');
+    drawReels(-dir * STEP, axis, true);
+    setTimeout(() => {
+      if (picker) {
+        const n = axis === 'y' ? A.SHAPES.length : A.FACES.length;
+        const key = axis === 'y' ? 'shape' : 'face';
+        picker[key] = (((picker[key] + dir) % n) + n) % n;
+        drawReels(0, null, false);
+      }
+      busy = false;
+    }, 240);
+  }
+
+  function wireStage() {
+    const stage = document.getElementById('stage');
+    let p = null;
+    stage.addEventListener('pointerdown', (e) => {
+      if (busy || e.target.closest('button')) return;
+      p = { x: e.clientX, y: e.clientY, axis: null };
+      stage.setPointerCapture(e.pointerId);
+    });
+    stage.addEventListener('pointermove', (e) => {
+      if (!p) return;
+      const dx = e.clientX - p.x, dy = e.clientY - p.y;
+      if (!p.axis && Math.max(Math.abs(dx), Math.abs(dy)) > 8) {
+        p.axis = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x';
+        document.getElementById('hint').classList.add('gone');
+      }
+      if (p.axis) drawReels(p.axis === 'y' ? dy : dx, p.axis, false);
+    });
+    const end = (e) => {
+      if (!p) return;
+      const q = p; p = null;
+      if (!q.axis) {
+        const r = stage.getBoundingClientRect();
+        const rx = e.clientX - r.left, ry = e.clientY - r.top;
+        if (ry < 60) commit('y', -1); else if (ry > r.height - 60) commit('y', 1);
+        else if (rx < 60) commit('x', -1); else if (rx > r.width - 60) commit('x', 1);
+        return;
+      }
+      const dist = q.axis === 'y' ? e.clientY - q.y : e.clientX - q.x;
+      if (Math.abs(dist) > STEP * 0.3) commit(q.axis, dist < 0 ? 1 : -1);
+      else drawReels(0, q.axis, true);
+    };
+    stage.addEventListener('pointerup', end);
+    stage.addEventListener('pointercancel', () => { if (p) { p = null; drawReels(0, null, true); } });
+  }
+
+  // ---- actions ----
+  app.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || b.disabled) return;
+    if (b.dataset.color && picker) { picker.color = b.dataset.color; drawReels(0, null, false); return; }
+    const act = b.dataset.act;
+    const i = Number(b.dataset.i);
+    switch (act) {
+      case 'join': {
+        const name = document.getElementById('name').value.trim();
+        if (!name) { toast('Pick a name first.'); document.getElementById('name').focus(); return; }
+        const character = { color: picker.color, shape: A.SHAPES[picker.shape], face: A.FACES[picker.face] };
+        me = { name, character };
+        store.set(me);
+        picker = null;
+        screen = '';
+        joining = true;
+        send({ t: 'join', name, character });
+        if (state.you) render();
+        return;
+      }
+      case 'shuffle':
+        picker.color = Object.keys(A.COLORS)[Math.floor(Math.random() * 6)];
+        picker.shape = Math.floor(Math.random() * A.SHAPES.length);
+        picker.face = Math.floor(Math.random() * A.FACES.length);
+        drawReels(0, null, false);
+        return;
+      case 'shape-1': return commit('y', -1);
+      case 'shape+1': return commit('y', 1);
+      case 'face-1': return commit('x', -1);
+      case 'face+1': return commit('x', 1);
+      case 'edit': screen = ''; picker = null; return showJoin(true);
+      case 'in': return send({ t: 'optIn', playing: true });
+      case 'watch': return send({ t: 'optIn', playing: false });
+      case 'start': return send({ t: 'start' });
+      case 'pick': return send({ t: 'answer', answer: { choice: i } });
+      case 'reveal': return send({ t: 'reveal' });
+      case 'next': return send({ t: 'next' });
+      case 'end': return send({ t: 'end' });
+      case 'react': {
+        send({ t: 'react', emoji: REACTIONS[i] });
+        const fly = document.createElement('span');
+        fly.className = 'fly';
+        fly.textContent = REACTIONS[i];
+        fly.style.left = `${b.offsetLeft + b.offsetWidth / 2 - 20}px`;
+        b.parentElement.appendChild(fly);
+        setTimeout(() => fly.remove(), 1150);
+        return;
+      }
+    }
+  });
+  app.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.id === 'name') app.querySelector('[data-act="join"]').click();
+  });
+
+  function tickTimers() {
+    const now = Date.now() + clockOffset;
+    document.querySelectorAll('[data-deadline]').forEach((el) => {
+      el.textContent = `${Math.max(0, Math.ceil((Number(el.dataset.deadline) - now) / 1000))} s`;
+    });
+  }
+  setInterval(tickTimers, 250);
+
+  // Before the first state arrives, show the join screen if we don't know this phone yet.
+  if (!me) { state = { here: [], game: null, you: null }; showJoin(); }
+  else app.innerHTML = '<p class="pad soft">Connecting to the TV…</p>';
+  connect();
+})();

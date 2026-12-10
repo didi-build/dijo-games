@@ -1,0 +1,4 @@
+Nunito (Copyright 2014 The Nunito Project Authors), Inter (Copyright 2016 The Inter Project
+Authors) and DM Mono (Copyright 2020 The DM Mono Project Authors) are licensed under the
+SIL Open Font License, Version 1.1: https://openfontlicense.org/open-font-license-official-text/
+Files are the latin and latin-ext woff2 subsets as served by Google Fonts.

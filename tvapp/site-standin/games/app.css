@@ -1,7 +1,0 @@
-body { font: 22px system-ui, sans-serif; background: #101418; color: #eee; margin: 40px 64px; }
-th { text-align: left; padding-right: 24px; color: #9ab; font-weight: normal; }
-td { font-family: monospace; }
-nav { margin-top: 32px; display: flex; gap: 16px; flex-wrap: wrap; }
-button, nav a { font: inherit; padding: 12px 20px; background: #234; color: #fff; border: 2px solid #456; border-radius: 8px; text-decoration: none; }
-button:focus, nav a:focus { outline: 4px solid #fc0; background: #357; }
-.ok { color: #7f7; } .bad { color: #f77; }

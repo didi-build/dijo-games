@@ -29,24 +29,10 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
-    // Optional: point at a real Doot static build (spike S1) to test against it too.
-    System.getenv("DOOT_SITE")?.let { environment("DOOT_SITE", it) }
-    systemProperty("standinSite", rootProject.file("site-standin").absolutePath)
     systemProperty("phoneDir", rootProject.file("phone").absolutePath)
     // Optional: a built release's update.json + APK for ReleaseArtifactsTest.
     for (v in listOf("RELEASE_MANIFEST", "RELEASE_APK")) System.getenv(v)?.let { environment(v, it) }
     testLogging { events("passed", "failed", "skipped"); showStandardStreams = true }
-}
-
-tasks.register<JavaExec>("runSite") {
-    description = "Run the TV web server on this machine (host-side testing)."
-    classpath = sourceSets["main"].runtimeClasspath
-    mainClass.set("build.didi.dijo.tv.core.DevMainKt")
-    args(
-        (findProperty("site") as String?) ?: rootProject.file("site-standin").path,
-        (findProperty("port") as String?) ?: "8090",
-        (findProperty("relayPort") as String?) ?: "7330",
-    )
 }
 
 tasks.register<JavaExec>("runGame") {

@@ -1,0 +1,54 @@
+# Checks a branch before it reaches main (where every push releases): the same tests as a
+# release, a debug APK with every phone page and game packaged, and a whole game played on
+# simulated phones. No signing, no secrets, nothing published.
+name: tvapp-check
+
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - 'tvapp/**'
+      - 'games/**'
+      - '.github/workflows/tvapp-check.yml'
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tvapp-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Tests and debug APK
+        run: cd tvapp && scripts/retry-on-429.sh ./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug
+
+      - name: Every phone page and game is in the APK
+        run: tvapp/scripts/check-apk-assets.sh tvapp/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: A whole game on simulated phones
+        run: |
+          cd tvapp/phone/test && npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+          SHOTS="$RUNNER_TEMP/shots" ./run.sh
+
+      - name: Screens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: |
+            ${{ runner.temp }}/shots
+            tvapp/app/build/screens
+          if-no-files-found: ignore

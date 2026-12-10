@@ -11,14 +11,15 @@ tvapp/core   plain Kotlin, unit-tested on the JVM
   game/md       Markdown -> GameSpec: title, header fields, raw rounds (block-agnostic)
   game/block    Block contract + one file per block kind (guess, poll first)
   game/night    the night: members, characters, current game, reactions
-  game/session  one game: players / watchers / undecided, driver, rounds, timers, scores
+  (Session.kt)  one game: players / watchers / undecided, driver, rounds
   game/wire     JSON messages to and from phones (kotlinx.serialization tree API)
-  SiteServer    Ktor: serves phone pages + /ws WebSocket + /__tv/ routes (unchanged)
+  game/server   Ktor: serves phone pages + /ws WebSocket + /__tv/ routes
+  game/tv       TvState: what the TV screens show
 tvapp/app   Android
-  launcher      launcher F (Compose for TV), fed by the games list + night state
-  game          native TV screens: game lobby, one screen per block, results
+  ui            TV screens (Compose for TV): launcher F, lobby, rounds, results, reactions
+  DijoHost      one night + game server per process, started by HostService
   music, update unchanged
-tvapp/app/src/main/assets/phone   controller pages (plain HTML/CSS/JS, no build step)
+tvapp/phone     controller pages (plain HTML/CSS/JS, no build step), packaged as assets/phone
 ```
 
 Dependency direction: `app -> core`; inside core, `session -> block -> md`, `night -> session`,
@@ -37,6 +38,8 @@ Dependency direction: `app -> core`; inside core, `session -> block -> md`, `nig
 
 ## Slices (each ends green in CI; tests listed are the done-when)
 
+Status: all seven are done on the `native-port` branch.
+
 1. **Markdown parser** (`game/md`): port of Doot's `markdown.ts` syntax layer.
    Tests: Doot's parser cases that apply (title, header fields, items and `(correct)` flags,
    `timer: none`, heading normalisation, prompt clamp, decks reported as unsupported),
@@ -52,11 +55,11 @@ Dependency direction: `app -> core`; inside core, `session -> block -> md`, `nig
    Tests: Ktor test client joins, opts in, answers; a watcher never sees answers early.
 5. **Phone pages**: join + character, here tonight, in-or-watch, guess, poll, locked,
    reveal, watching + reactions, results.
-   Tests: Playwright against the JVM server (`runSite`): a scripted game with 3 phones.
+   Tests: Playwright against the JVM server (`runGame`): a scripted game with 3 phones.
 6. **TV screens**: launcher F, game lobby, guess, poll, reveal, results, reactions layer,
    loading screen, icon and banner.
    Tests: Robolectric screen tests driven by D-pad keys, rendered to PNGs.
 7. **Remove Doot**: the Doot build, relay, theme injection, catalog overlay, WebView game
-   screen; release checks updated (`check-apk-site.sh` checks the phone pages).
+   screen; release checks updated (`check-apk-assets.sh` checks the phone pages and games).
    Done when: a full game plays end to end in CI (TV state + headless phones), and the
    release workflow publishes a signed build.

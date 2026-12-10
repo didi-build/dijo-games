@@ -20,9 +20,7 @@ on:
     branches: [main]
     paths:
       - 'tvapp/**'
-      - 'theme/**'
-      - 'catalog/**'
-      - '.github/actions/tv-site/**'
+      - 'games/**'
       - '.github/workflows/tvapp-release.yml'
   workflow_dispatch:
     inputs:
@@ -100,7 +98,13 @@ jobs:
           printf '%s' "$DIJO_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/signing.keystore"
           { echo "DIJO_KEYSTORE_FILE=$RUNNER_TEMP/signing.keystore"; echo "EXPECTED_CERT_SHA256=$FP"; } >> "$GITHUB_ENV"
 
-      - uses: ./.github/actions/tv-site
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
 
       # Gradle's dependency cache between runs (as dijo-tv does), so a release barely touches
       # Maven Central, which rate-limits busy runners with HTTP 429.
@@ -112,7 +116,7 @@ jobs:
           DIJO_KEYSTORE_PASSWORD: ${{ env.DRY_RUN_PASSWORD }}
         run: |
           cd tvapp && scripts/retry-on-429.sh ./gradlew :core:test :app:testDebugUnitTest :app:writeUpdateManifest \
-            -PversionCode="$VERSION_CODE" -PversionName="$VERSION_NAME" -PapkUrl="$APK_URL" -PsiteDir="$SITE"
+            -PversionCode="$VERSION_CODE" -PversionName="$VERSION_NAME" -PapkUrl="$APK_URL"
 
       - name: Tests, signed APK and update.json (release key)
         if: ${{ !inputs.dry_run }}
@@ -122,15 +126,20 @@ jobs:
         run: |
           [ -n "$DIJO_KEY_PASSWORD" ] || unset DIJO_KEY_PASSWORD
           cd tvapp && scripts/retry-on-429.sh ./gradlew :core:test :app:testDebugUnitTest :app:writeUpdateManifest \
-            -PversionCode="$VERSION_CODE" -PversionName="$VERSION_NAME" -PapkUrl="$APK_URL" -PsiteDir="$SITE"
+            -PversionCode="$VERSION_CODE" -PversionName="$VERSION_NAME" -PapkUrl="$APK_URL"
 
-      - name: Check signer, packaged site, version and update.json
+      - name: A whole game on simulated phones
+        run: |
+          cd tvapp/phone/test && npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+          ./run.sh
+
+      - name: Check signer, packaged phone pages and games, version and update.json
         run: |
           mkdir -p out
           cp tvapp/app/build/outputs/apk/release/app-release.apk "out/$APK_NAME"
           cp tvapp/app/build/release/update.json out/update.json
           tvapp/scripts/verify-apk-cert.sh "out/$APK_NAME" "$EXPECTED_CERT_SHA256"
-          tvapp/scripts/check-apk-site.sh "out/$APK_NAME" "$SITE"   # every site file packaged
+          tvapp/scripts/check-apk-assets.sh "out/$APK_NAME"   # every phone page and game packaged
           tvapp/scripts/check-update-json.sh out/update.json "out/$APK_NAME" "$APK_URL"
           # The app's own parser and engine accept exactly these files.
           (cd tvapp && RELEASE_MANIFEST="$PWD/../out/update.json" RELEASE_APK="$PWD/../out/$APK_NAME" \

@@ -42,11 +42,10 @@ is set, and checks every APK against it.
 
 Releases build and publish themselves, as in dijo-tv:
 
-1. **Push to `main`** (any change under `tvapp/`, `theme/`, `catalog/`, or the
-   release workflow). **tvapp-release** takes the next version number after the highest `v<n>`,
-   runs the tests, builds the site and relay, signs the APK with the release key, writes
+1. **Push to `main`** (any change under `tvapp/` or `games/`). **tvapp-release** takes the next version number after the highest `v<n>`,
+   runs the tests and a whole game on simulated phones, signs the APK with the release key, writes
    `update.json` (its `apkUrl` points at `releases/download/v<n>/...`), and checks: the signer
-   against `tvapp/release-cert.sha256`, every site file packaged, update.json against the APK
+   against `tvapp/release-cert.sha256`, every phone page and game packaged, update.json against the APK
    (versionCode, versionName, SHA-256, URL), and both files through the app's own parser and engine.
 2. It publishes **`v<n>` as the latest release**. A failed check publishes nothing.
 3. TVs download it quietly at their next check (when the app opens, or within 12 h) and show
@@ -61,5 +60,5 @@ release secrets are never referenced), and the release is a **pre-release**
 **Rollback:** Android refuses a lower versionCode. Republish the old code under a higher one.
 
 Local release builds: set `DIJO_KEYSTORE_FILE` (path) and `DIJO_KEYSTORE_PASSWORD`, then
-`./gradlew :app:writeUpdateManifest -PversionCode=<n> -PversionName=v<n> -PapkUrl=<url> -PsiteDir=<site>`
+`./gradlew :app:writeUpdateManifest -PversionCode=<n> -PversionName=v<n> -PapkUrl=<url>`
 and run both scripts in `tvapp/scripts/`.

@@ -6,8 +6,8 @@ import java.net.Inet4Address
 import java.net.NetworkInterface
 
 /**
- * The TV's own IPv4 address on the home network. Doot builds the join link and QR code from
- * the page URL (S1), so the WebView must load the site via this address, not 127.0.0.1.
+ * The TV's own IPv4 address on the home network: the join link and QR code point phones here,
+ * never at 127.0.0.1.
  */
 object LanAddress {
     fun current(context: Context): String? {

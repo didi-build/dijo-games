@@ -68,8 +68,8 @@ android {
         }
     }
 
-    // aapt's default ignore pattern drops asset folders starting with "_" ("<dir>_*"), which
-    // silently removed Doot's _nuxt/ (all its JS and CSS) and _payload.json from the APK.
+    // aapt's default ignore pattern drops asset folders starting with "_" ("<dir>_*") without a
+    // word (it once removed a whole web build's scripts). scripts/check-apk-assets.sh checks it.
     // Same defaults otherwise: still skip VCS folders, dotfiles and editor backups.
     androidResources { ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~" }
 

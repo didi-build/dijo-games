@@ -246,6 +246,35 @@ the games (ones that don't fit are dimmed). Top-left shows who is here tonight a
 small join QR. App icon, TV banner and the loading screen share one picture (night
 background, wordmark, three characters) so start-up is seamless.
 
+### D25. Blocks first, then a few built-in games, then the game builder (2026-12-10)
+- Build the social blocks before writing more games: a small set of strong games beats many
+  weak ones. We port Doot's own blocks (`## <kind>` in the `.md`), so files stay in Doot's
+  format. Doot "games" are just rounds of these blocks.
+- Waves, grouped by the mechanic each one adds (from reading Doot's source):
+  1. **Pick a player:** `mostlikely` (options are the players in the game).
+  2. **Type an answer:** `quip`, `hivemind` (matching answers score), `fill` (complete a
+     sentence).
+  3. **Vote on what the room wrote:** `vote`, `fibvote`, `split` (rounds whose options come
+     from the round before; authors stay anonymous until the reveal).
+  These make Most Likely To, Hivemind, Quip Clash, Fib Finder and Split the Room.
+  Would You Rather is Doot's `poll`, which already works.
+- Later (backlog): `spectrum`, `wavelength`, `faker`/`accuse`, drawing.
+- Each wave: research Doot's rules and fields, design the phone and TV screens, then build
+  with rule tests, screen tests and a whole game on simulated phones.
+- **Every block describes its own fields** (Doot does this already: each field has a
+  description and default) so the builder's forms come from the blocks (D26).
+- A few built-in games prove the blocks work; then the game builder.
+
+### D26. Game builder: a hand-holding form on the phone (2026-12-10)
+- Anyone at the TV (Kojo, his friends) can make and edit games from their phone: forms
+  only, no Markdown or code visible. Very guided, step by step. Screens get a design round.
+- The builder writes a normal `.md` game; the parser checks it.
+- It only works while the TV is on its dedicated Create / Edit screen.
+- Custom games are stored in the app's own storage on the TV (survives updates). Built-in
+  games stay read-only.
+- Later, not now: export to the phone and import back, which needs game ids and a rule for
+  which copy wins.
+
 ## Proposed (awaiting approval)
 
 _None right now._

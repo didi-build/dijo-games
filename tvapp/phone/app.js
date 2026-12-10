@@ -21,9 +21,13 @@
   };
 
   // ---- identity: remembered so a reload or reconnect rejoins as the same person ----
+  // `?seat=2` keeps a separate identity, so one laptop can play as several people in tabs
+  // (handy for trying a game alone).
+  const seat = (new URLSearchParams(location.search).get('seat') || '').replace(/[^\w-]/g, '').slice(0, 8);
+  const KEY = seat ? `dijo.me.${seat}` : 'dijo.me';
   const store = {
-    get() { try { return JSON.parse(localStorage.getItem('dijo.me') || 'null'); } catch (e) { return null; } },
-    set(v) { try { localStorage.setItem('dijo.me', JSON.stringify(v)); } catch (e) { /* private mode: memory only */ } },
+    get() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } },
+    set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* private mode: memory only */ } },
   };
   let me = store.get(); // { name, character } once joined
   let state = null;

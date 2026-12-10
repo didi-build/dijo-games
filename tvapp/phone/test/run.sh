@@ -17,3 +17,4 @@ for _ in $(seq 1 180); do
   sleep 1
 done
 BASE="http://127.0.0.1:$port" node "$here/play-a-game.mjs"
+BASE="http://127.0.0.1:$port" node "$here/seats.mjs"

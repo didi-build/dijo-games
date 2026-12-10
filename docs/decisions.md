@@ -254,13 +254,16 @@ background, wordmark, three characters) so start-up is seamless.
   weak ones. We port Doot's own blocks (`## <kind>` in the `.md`), so files stay in Doot's
   format. Doot "games" are just rounds of these blocks.
 - Waves, grouped by the mechanic each one adds (from reading Doot's source):
-  1. **Pick a player:** `mostlikely` (options are the players in the game).
-  2. **Type an answer:** `quip`, `hivemind` (matching answers score), `fill` (complete a
-     sentence).
-  3. **Vote on what the room wrote:** `vote`, `fibvote`, `split` (rounds whose options come
-     from the round before; authors stay anonymous until the reveal).
-  These make Most Likely To, Hivemind, Quip Clash, Fib Finder and Split the Room.
-  Would You Rather is Doot's `poll`, which already works.
+  1. **Pick a player:** `mostlikely` (options are the players in the game). Done (D27).
+  2. **Type, then the room judges** (revised 2026-12-10: in Doot's Markdown one heading
+     already covers writing *and* the vote that follows, so Waves 2 and 3 merge):
+     - `## hivemind`: type an answer; matching the crowd scores.
+     - `## quip`: write, then vote for the best (Quip Clash); with `truth:`, write a
+       believable lie and spot the truth (Fib Finder).
+     - `## fill`: fill the blanks, then vote for the funniest (Mad Libs); with
+       `split: true`, finish a dilemma and the room votes yes/no (Split the Room).
+     Designed in two rounds: 2a typing + Hivemind + Quip Clash, 2b Fib Finder, Mad Libs,
+     Split the Room. Would You Rather is Doot's `poll`, which already works.
 - Later (backlog): `spectrum`, `wavelength`, `faker`/`accuse`, drawing.
 - Each wave: research Doot's rules and fields, design the phone and TV screens, then build
   with rule tests, screen tests and a whole game on simulated phones.

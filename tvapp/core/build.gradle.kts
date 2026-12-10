@@ -12,12 +12,17 @@ dependencies {
     // no release since 2016.)
     api("io.ktor:ktor-server-cio:3.3.3")
     api("io.ktor:ktor-server-partial-content:3.3.3")   // HTTP Range, so audio can seek
+    // Live game state to and from phones (game/wire).
+    api("io.ktor:ktor-server-websockets:3.3.3")
     // JSON tree API only (no compiler plugin needed) for registry manifests.
     api("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     // Self-update engine (update/): coroutines and flows, also used by Ktor.
     api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
     testImplementation(kotlin("test"))
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
+    // In-memory server + client for the WebSocket tests.
+    testImplementation("io.ktor:ktor-server-test-host:3.3.3")
+    testImplementation("io.ktor:ktor-client-websockets:3.3.3")
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }

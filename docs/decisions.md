@@ -317,6 +317,17 @@ Design "Wave 2b", approved:
   scaled). Authors don't vote on their own, so an odd number of votes can't split exactly.
 - Built-in games: `games/fib-finder.md`, `games/mad-libs.md`, `games/split-the-room.md`.
 
+### D30. Our own round types; Waves 3 and 4 before the builder (2026-12-10)
+- The app will never run on Doot, so game files may use our own round types alongside
+  Doot's. Doot's round types keep Doot's syntax and rules; ours get distinct names
+  (`## headsup`, `## pictionary`). Invariant 1 updated.
+- The builder waits until these round types exist (its forms come from each block's fields):
+  - **Wave 3, turns and secrets:** Imposter (Doot `faker`), Heads Up (ours: the word is on
+    everyone's phone except the hot-seat player's, never on the TV), Wavelength (one
+    clue-giver per round sees the target; a dial on the phone).
+  - **Wave 4, drawing:** Telestrations (Doot `doodle-chain`: drawings and guesses passed
+    along), then Pictionary (ours: live drawing on the TV, guesses racing in).
+
 ## Proposed (awaiting approval)
 
 _None right now._

@@ -10,10 +10,10 @@ are Compose for TV; phones join over the home Wi-Fi in their browser (pages in `
 served by the TV with a WebSocket). The app updates itself from this repo's GitHub Releases.
 
 ## Invariants (do not break)
-1. **Games are Markdown in Doot's format, played natively** (D21, `docs/native-port.md`).
-   No Doot code or build is used. A `.md` game must keep working in Doot's format: our
-   additions are only new header fields (e.g. `players:`). Unsupported blocks are reported,
-   never guessed at.
+1. **Games are Markdown, played natively** (D21, D30). No Doot code or build is used, and
+   the app never runs on Doot. Doot's round types keep Doot's syntax and rules; we may add
+   our own round types (e.g. `## headsup`, `## pictionary`) and header fields (`players:`).
+   Unsupported blocks are reported, never guessed at.
 2. **Secrets are never committed.** The release keystore and its password exist only as
    GitHub secrets (and the owner's backups). The release key is never generated or handled in
    an agent session; throwaway keys for dry runs and tests only.

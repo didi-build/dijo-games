@@ -108,8 +108,9 @@ private fun WatchersPill(watchers: List<Member>) = Row(
     Modifier.clip(RoundedCornerShape(50)).background(Dijo.Surface).border(1.dp, Dijo.Line, RoundedCornerShape(50)).padding(start = 6.dp, top = 6.dp, end = 14.dp, bottom = 6.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    watchers.take(5).forEachIndexed { i, m -> Avatar(m.character, 26.dp, Modifier.offset(x = (-6 * i).dp)) }
-    Spacer(Modifier.width(4.dp))
+    // Side by side like the launcher's row (overlapped bare characters look cluttered).
+    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { watchers.take(5).forEach { m -> Avatar(m.character, 26.dp) } }
+    Spacer(Modifier.width(10.dp))
     val names = if (watchers.size == 1) "${watchers[0].name} is" else "${watchers.size} are"
     Body("$names watching", 13.sp, maxLines = 1)
 }
@@ -128,7 +129,7 @@ internal fun crowdPositions(ids: List<String>, w: Float, h: Float): List<Pair<Fl
         val inRow = if (r == rows - 1) n - r * cols else cols
         val c = i % cols
         val shift = (cols - inRow) * cw / 2 + if (r % 2 == 1) cw * 0.18f else -cw * 0.08f
-        (shift + (c + 0.5f) * cw + jitter(id, 7) * cw * 0.34f) to ((r + 0.5f) * rh + jitter(id, 13) * rh * 0.3f)
+        (shift + (c + 0.5f) * cw + jitter(id, 7) * cw * 0.34f) to ((r + 0.5f) * rh + jitter(id, 13) * rh * (if (rows >= 4) 0.12f else 0.3f))
     }
 }
 
@@ -138,7 +139,7 @@ private fun Crowd(people: List<Member>, undecided: Set<String>, driver: String?,
         Body("Waiting for someone to say they're in…", 18.sp, Modifier.align(Alignment.Center), color = Dijo.Mute)
         return@BoxWithConstraints
     }
-    val size: Dp = if (people.size > 8) 64.dp else 76.dp
+    val size: Dp = when { people.size > 12 -> 54.dp; people.size > 8 -> 64.dp; else -> 76.dp }
     val positions = crowdPositions(people.map { it.id }, maxWidth.value, maxHeight.value)
     people.forEachIndexed { i, m ->
         key(m.id) {

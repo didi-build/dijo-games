@@ -156,6 +156,9 @@ private fun GamePreview(game: LoadedGame, look: GameLook) = Column(verticalArran
     }
 }
 
+/** Characters shown in "here tonight" before the rest become "+N". */
+private const val SHOWN_HERE = 8
+
 @Composable
 private fun HerePill(here: List<Member>, joinUrl: String?) {
     val present = here.filter { it.connected }
@@ -170,8 +173,11 @@ private fun HerePill(here: List<Member>, joinUrl: String?) {
                 color = Dijo.InkSoft, fontFamily = Dijo.Body, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, maxLines = 1,
             )
             // Bare characters side by side: no backing disc (it showed as a black ring on the TV).
-            if (present.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                present.take(8).forEach { m -> Avatar(m.character, 26.dp, label = m.name) }
+            if (present.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                present.take(SHOWN_HERE).forEach { m -> Avatar(m.character, 26.dp, label = m.name) }
+                if (present.size > SHOWN_HERE) {
+                    Text("+${present.size - SHOWN_HERE}", color = Dijo.InkSoft, fontFamily = Dijo.Body, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp))
+                }
             }
         }
         Spacer(Modifier.width(10.dp))

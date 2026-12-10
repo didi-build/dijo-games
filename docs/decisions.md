@@ -201,7 +201,8 @@ _Superseded by D17._
   added after the TV test, 2026-12-10): "Jump" by ThePixel (CC0, from
   OpenGameArt), cut to an exact 8-bar, 26.5 s loop and bundled as OGG (`res/raw`, ~480 KB;
   OGG loops gaplessly with MediaPlayer, MP3 does not).
-- It plays at 15% of full level (about -16 dB), fades in over 1.5 s when the launcher shows,
+- It plays at 15% of full level (about -16 dB) on the launcher and 10% (about -20 dB) during
+  games, gliding between them over 1 s, fades in over 1.5 s when the launcher shows,
   and fades out over 0.4 s and pauses when the app leaves the screen. On by default; the
   launcher's music toggle mutes it.
 - Fade and play/pause logic: `core/music/LauncherMusic.kt` (unit-tested on virtual time);

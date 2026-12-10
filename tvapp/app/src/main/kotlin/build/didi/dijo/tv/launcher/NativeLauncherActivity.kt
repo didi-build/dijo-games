@@ -66,6 +66,8 @@ class NativeLauncherActivity : ComponentActivity() {
             var musicState by remember { mutableStateOf(musicOn) }
             val scope = rememberCoroutineScope()
 
+            LaunchedEffect(tv.game != null) { music?.setInGame(tv.game != null) }
+
             TvApp(
                 tv = tv,
                 games = library.playable,

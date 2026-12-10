@@ -67,6 +67,30 @@ class LauncherMusicTest {
         assertEquals(LauncherMusic.VOLUME, player.volume)
     }
 
+    @Test fun `a game lowers the music to the game level and back, without stopping it`() = runTest {
+        val player = FakePlayer()
+        val music = LauncherMusic(player, backgroundScope)
+        music.onShown(); settle()
+        music.setInGame(true)
+        advanceTimeBy(500)
+        assertTrue(player.volume < LauncherMusic.VOLUME && player.volume > LauncherMusic.GAME_VOLUME) // gliding
+        settle()
+        assertEquals(LauncherMusic.GAME_VOLUME, player.volume, 1e-6f)
+        assertTrue(player.playing)
+        music.setInGame(false); settle()
+        assertEquals(LauncherMusic.VOLUME, player.volume, 1e-6f)
+    }
+
+    @Test fun `opening the app during a game fades up to the game level only`() = runTest {
+        val player = FakePlayer()
+        val music = LauncherMusic(player, backgroundScope)
+        music.setInGame(true)
+        assertTrue(!player.playing) // hidden: nothing starts
+        music.onShown(); settle()
+        assertEquals(LauncherMusic.GAME_VOLUME, player.volume, 1e-6f)
+        assertTrue(player.volumes.all { it <= LauncherMusic.GAME_VOLUME + 1e-6f })
+    }
+
     @Test fun `release stops any fade and frees the player`() = runTest {
         val player = FakePlayer()
         val music = LauncherMusic(player, backgroundScope)

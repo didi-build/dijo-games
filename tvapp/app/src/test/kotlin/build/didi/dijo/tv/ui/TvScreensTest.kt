@@ -52,6 +52,7 @@ class TvScreensTest {
         GameLibrary.fromFiles(
             mapOf(
                 "hot-takes.md" to "# Hot Takes\ndescription: Say what you really think. No right answers, just the room.\nplayers: 2-12\n## poll\nprompt: Cats or dogs?\n- Cats\n- Dogs",
+                "everyone.md" to "# Everyone In\ndescription: The whole room plays.\nplayers: 2-16\n## poll\nprompt: Q\n- A\n- B",
                 "big-quiz.md" to "# The Big Quiz\ndescription: For bigger groups.\nplayers: 5-12\ncolor: lime\n## guess\nprompt: Q\n- A (correct)\n- B",
             ),
         ).playable
@@ -122,7 +123,7 @@ class TvScreensTest {
         val root = compose.onRoot()
         root.performKeyInput { pressKey(Key.DirectionDown) }
         save("2-launcher-next-game")
-        compose.onAllNodesWithText("Hot Takes").assertCountEquals(2) // focus moved: the preview follows
+        compose.onAllNodesWithText(games[1].spec.title).assertCountEquals(2) // focus moved: the preview follows
         // The filter follows the 4 here; right twice makes it 6. The Big Quiz fits; the others dim.
         compose.onNodeWithTag("players-filter").requestFocus()
         root.performKeyInput { pressKey(Key.DirectionRight); pressKey(Key.DirectionRight) }
@@ -195,5 +196,26 @@ class TvScreensTest {
         compose.onRoot().performKeyInput { pressKey(Key.DirectionCenter) } // "Play again" has focus
         settle()
         check(night.session?.phase == Phase.LOBBY) { "Play again should reopen the lobby" }
+    }
+
+    /** A big night: how the launcher's "here tonight" row and the lobby cope with many people. */
+    @Test fun `a crowded night - launcher and lobby`() {
+        val names = listOf("Ama", "Kwesi", "Leo", "Maya", "Sam", "Efua", "Kojo", "Nana", "Zoe", "Ben", "Abena", "Yaw", "Ivy", "Tom", "Esi", "Kofi")
+        names.forEachIndexed { i, n ->
+            night.join(n, Character(Character.COLORS[i % 6], Character.SHAPES[i % 5], Character.FACES[i % 11]))
+        }
+        refresh()
+        show()
+        save("10-crowded-launcher")
+        compose.onNodeWithText("+8").assertExists() // 16 here: 8 characters, then "+8"
+        night.pickGame(trivia)
+        names.take(12).forEach { night.optIn(it.lowercase(), true) }
+        refresh()
+        save("11-crowded-lobby-12")
+        night.closeGame()
+        night.pickGame(games.first { it.id == "everyone" })
+        names.forEach { night.optIn(it.lowercase(), true) }
+        refresh()
+        save("12-crowded-lobby-16")
     }
 }

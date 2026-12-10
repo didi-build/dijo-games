@@ -1,6 +1,7 @@
 package build.didi.dijo.tv.core.game.tv
 
 import build.didi.dijo.tv.core.game.LoadedGame
+import build.didi.dijo.tv.core.game.block.MostLikelySummary
 import build.didi.dijo.tv.core.game.block.RoundContent
 import build.didi.dijo.tv.core.game.block.RoundPlay
 import build.didi.dijo.tv.core.game.night.Member
@@ -52,6 +53,7 @@ data class TvState(
                 ) else null,
                 standings = s.scores.mapNotNull { (id, pts) -> night.member(id)?.let { it to pts } }
                     .sortedWith(compareByDescending<Pair<Member, Int>> { it.second }.thenBy { it.first.name.lowercase() }),
+                mostLikely = if (s.phase == Phase.RESULTS) MostLikelySummary.of(s.revealed) else null,
             )
         }
     }
@@ -68,6 +70,8 @@ data class TvGame(
     val round: TvRound?,
     /** Players by score, best first (ties by name). */
     val standings: List<Pair<Member, Int>>,
+    /** At the results of a game with "most likely" rounds: its verdicts (ids resolve via players). */
+    val mostLikely: MostLikelySummary? = null,
 )
 
 data class TvRound(

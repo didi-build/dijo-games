@@ -117,7 +117,38 @@ try {
   // A reload rejoins as the same person.
   await leo.reload();
   await see(leo, 'Final results');
-  console.log('PASS: a full game on 4 phones');
+
+  // Second game: Most Likely To (the options are the players). Leo opts in first, so Leo drives.
+  await tv('/__dev/close');
+  console.log('pick:', await tv('/__dev/pick/most-likely-to'));
+  for (const p of [ama, leo, sam, kwesi]) await see(p, "I'm in");
+  await tap(leo, "I'm in");
+  await see(leo, 'Need 2 more');
+  for (const p of [ama, sam, kwesi]) await tap(p, "I'm in");
+  await see(leo, 'Start game');
+  await tap(leo, 'Start game');
+  await see(ama, 'cry at a TV advert');
+  await shot('Ama', 'ml-pick');
+  const nominee = (page, text) => page.locator('.nominee', { hasText: text }).first().click();
+  await nominee(ama, 'Leo');
+  await see(ama, 'Your vote:');
+  await nominee(kwesi, 'Leo');
+  await nominee(sam, 'You'); // picking yourself is allowed
+  await nominee(leo, 'Ama');
+  await see(leo, 'Votes are in');
+  await tap(leo, 'Show who the room picked');
+  await see(leo, "It's you, Leo");
+  await see(ama, 'The room says Leo');
+  await see(ama, 'You agreed with the room');
+  await shot('Leo', 'ml-reveal-you');
+  await shot('Ama', 'ml-reveal');
+  await tap(leo, 'End game now');
+  await see(ama, 'The verdicts');
+  await see(ama, 'Most called out');
+  await shot('Ama', 'ml-verdicts');
+  const verdict = await ama.locator('.verdicts li').first().innerText();
+  if (!/cry at a TV advert[\s\S]*Leo/.test(verdict)) throw new Error(`expected Leo's verdict, got ${verdict}`);
+  console.log('PASS: a full game on 4 phones, then Most Likely To');
 } catch (e) {
   for (const [name, page] of Object.entries(phones)) if (SHOTS) await page.screenshot({ path: `${SHOTS}/fail-${name}.png` }).catch(() => {});
   console.error('FAIL:', e.message);

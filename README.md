@@ -78,7 +78,8 @@ prompt: Which planet has the most known moons?
 - Saturn (correct)
 ```
 
-Supported blocks today: `guess` and `poll`. Anything else is reported as unsupported, never
+Supported blocks today: `guess`, `poll` and `mostlikely` ("who's most likely to…", where the
+options are the players). Anything else is reported as unsupported, never
 guessed at. See `games/trivia-night.md`.
 
 ## Releases and updates

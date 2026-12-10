@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import build.didi.dijo.tv.core.game.block.ChoicePlay
 import build.didi.dijo.tv.core.game.block.GuessContent
+import build.didi.dijo.tv.core.game.block.MostLikelyContent
+import build.didi.dijo.tv.core.game.block.MostLikelyPlay
 import build.didi.dijo.tv.core.game.block.PollContent
 import build.didi.dijo.tv.core.game.night.Member
 import build.didi.dijo.tv.core.game.night.Reaction
@@ -68,18 +70,24 @@ fun RoundScreen(g: TvGame, r: TvRound, now: Long) {
             when (r.state) {
                 RoundState.OPEN -> r.deadline?.let { d -> r.content.timerSeconds?.let { TimerRing(d, it, now) } }
                 RoundState.LOCKED -> Tag("Answers are in", Dijo.Surface2, Dijo.Ink)
-                RoundState.REVEAL -> Tag(if (r.content is GuessContent) "Answer revealed" else "Results", if (r.content is GuessContent) Dijo.Ok else look.color, Dijo.IrisInk)
+                RoundState.REVEAL -> Tag(
+                    when (r.content) { is GuessContent -> "Answer revealed"; is MostLikelyContent -> "The room has spoken"; else -> "Results" },
+                    if (r.content is GuessContent) Dijo.Ok else look.color, Dijo.IrisInk,
+                )
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val ml = r.content as? MostLikelyContent
             (r.content as? GuessContent)?.subject?.takeIf { it.isNotBlank() }?.let { Eyebrow(it, Dijo.Iris) }
-            Display(r.content.prompt, 44.sp, Modifier.widthIn(max = 790.dp), maxLines = 3)
+            if (ml != null) Eyebrow("Who's most likely to…", look.color)
+            Display(ml?.rest ?: r.content.prompt, 44.sp, Modifier.widthIn(max = 790.dp), maxLines = 3)
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             val reveal = r.revealed as? ChoicePlay
             when (val c = r.content) {
                 is GuessContent -> Options(c.options, reveal?.pickedBy(), correct = if (reveal != null) c.correct else null, names)
                 is PollContent -> if (reveal != null) PollBars(c.options, reveal.pickedBy(), names) else Options(c.options, null, null, names)
+                is MostLikelyContent -> (r.revealed as? MostLikelyPlay)?.let { MostLikelyReveal(it, names, look.color) } ?: Nominees(g.players)
                 else -> Body("This round can't be shown yet.", 18.sp)
             }
         }
@@ -165,7 +173,10 @@ private fun Footer(g: TvGame, r: TvRound) = Row(verticalAlignment = Alignment.Ce
     when (r.state) {
         RoundState.REVEAL -> {
             val points = r.revealed?.points().orEmpty().filterValues { it > 0 }
-            if (points.isNotEmpty()) {
+            val ml = r.revealed as? MostLikelyPlay
+            if (ml != null) {
+                selfVoteLine(ml, (g.players + g.watchers).associateBy { it.id })?.let { Body(it, 16.sp, maxLines = 1) }
+            } else if (points.isNotEmpty()) {
                 Text("+1 ", color = Dijo.Ok, fontFamily = Dijo.Display, fontWeight = FontWeight.Black, fontSize = 18.sp)
                 Body(g.players.filter { it.id in points }.joinToString { it.name }, 16.sp, color = Dijo.Ink, maxLines = 1)
             } else if (r.content is GuessContent) {
@@ -181,9 +192,13 @@ private fun Footer(g: TvGame, r: TvRound) = Row(verticalAlignment = Alignment.Ce
             }
             Spacer(Modifier.width(6.dp))
             Text("${r.answered.size} of ${g.players.size}", color = Dijo.Ink, fontFamily = Dijo.Body, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-            Body(" answered", 16.sp, maxLines = 1)
+            Body(if (r.content is MostLikelyContent) " voted" else " answered", 16.sp, maxLines = 1)
             Spacer(Modifier.weight(1f))
-            val hint = if (r.state == RoundState.LOCKED) g.driver?.let { "${it.name} reveals it from their phone" } ?: "" else "Answer on your phone"
+            val hint = when {
+                r.state == RoundState.LOCKED -> g.driver?.let { "${it.name} reveals it from their phone" } ?: ""
+                r.content is MostLikelyContent -> "Vote on your phone · votes stay secret until the reveal"
+                else -> "Answer on your phone"
+            }
             Body(hint, 14.sp, color = Dijo.Mute, maxLines = 1)
         }
     }

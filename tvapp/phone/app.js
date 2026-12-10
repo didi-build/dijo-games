@@ -144,6 +144,7 @@
   function round(g) {
     const r = g.round;
     const q = r.question;
+    if (q.kind === 'mostlikely') return mostLikely(g, r);
     const head = `<div class="top"><span class="mute" style="font-weight:600">Round ${r.index + 1} of ${r.count}</span>${r.state === 'open' ? timerChip(r) : `<span class="mute">Your score <b style="color:var(--ink)">${g.scores[state.you.id] || 0}</b></span>`}</div>`;
     const mine = r.yourAnswer ? r.yourAnswer.choice : null;
     if (r.state === 'open') {
@@ -185,6 +186,61 @@
     return `<div class="stack grow" style="justify-content:center;gap:14px"><h1>The room has spoken</h1><p class="soft">${text}</p>${bars}</div>`;
   }
 
+  // ---- "most likely to" (Wave 1): the options are the players; no points ----
+  const CROWN = '<svg class="crown" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#c6f36b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>';
+
+  function mostLikely(g, r) {
+    const q = r.question;
+    const you = state.you.id;
+    const mine = r.yourAnswer ? r.yourAnswer.choice : null;
+    const head = `<div class="top"><span class="mute" style="font-weight:600">Round ${r.index + 1} of ${r.count}</span>${r.state === 'open' ? timerChip(r) : `<span class="mute" style="font-weight:600">Most Likely To</span>`}</div>`;
+    const ask = `<div class="stack" style="gap:4px"><p class="eyebrow" style="color:var(--soft)">Who's most likely to…</p><h1 class="question">${esc(q.rest)}</h1></div>`;
+    if (r.state === 'open') {
+      const tiles = q.options.map((id) => {
+        const p = person(id) || { name: id };
+        const sel = mine === id;
+        return `<button type="button" class="nominee${sel ? ' mine' : ''}" data-act="vote" data-id="${esc(id)}" aria-pressed="${sel}">${av(p.character, 56, p.name)}<span>${id === you ? 'You' : esc(p.name)}</span></button>`;
+      }).join('');
+      const note = mine === null ? 'Tap who fits best. Picking yourself is allowed.'
+        : `<span class="soft">Your vote:</span> <b>${esc(nameOf(mine))}</b><br>Tap someone else to change it. Nobody sees your vote until the reveal.`;
+      return head + ask + `<div class="nominees${q.options.length > 12 ? ' many' : ''}">${tiles}</div><p class="mute center" style="margin-top:auto">${note}</p>`;
+    }
+    if (r.state === 'locked') {
+      const pick = mine === null ? '<p class="soft">You didn\'t vote this time.</p>'
+        : `<div class="stack center">${av((person(mine) || {}).character, 96)}<p class="soft">Your vote: <b style="color:var(--ink)">${esc(nameOf(mine))}</b></p></div>`;
+      return head + `<div class="stack center grow" style="justify-content:center;gap:18px">${pick}<h1>Votes are in</h1></div>` +
+        (state.you.driving ? `<div class="drive"><p>You're driving</p>${btn('Show who the room picked', 'reveal')}</div>` : `<p class="mute center">Waiting for ${esc(nameOf(g.driver))} to reveal it.</p>`);
+    }
+    const rv = r.reveal;
+    const winners = rv.winners;
+    const votesFor = (id) => rv.votes[id] || [];
+    const total = q.options.length;
+    let body;
+    if (!winners.length) {
+      body = `<h1>Nobody voted</h1><p class="soft">The room had no opinion on this one.</p>`;
+    } else if (winners.includes(you)) {
+      const others = winners.filter((w) => w !== you);
+      const by = votesFor(you);
+      body = `${CROWN}${av(state.you.character, 132, 'You')}<h1>It's you, ${esc(state.you.name)}${others.length ? ` (tied with ${listNames(others)})` : ''}</h1>
+        <p class="soft">${by.length} of ${total} think you're most likely to <b style="color:var(--ink)">${esc(q.rest.replace(/\?$/, ''))}</b>.</p>
+        <div class="card stack center"><p class="mute" style="font-weight:600">Picked by</p><div class="row" style="flex-wrap:wrap;justify-content:center">${by.map((id) => av((person(id) || {}).character, 40, nameOf(id))).join('')}</div><p>${listNames(by)}</p></div>`;
+    } else {
+      const faces = winners.map((id) => av((person(id) || {}).character, winners.length > 1 ? 96 : 132, nameOf(id))).join('');
+      const agreed = mine !== null && winners.includes(mine);
+      body = `${CROWN}<div class="row" style="justify-content:center">${faces}</div><h1>The room says ${listNames(winners)}</h1>
+        <p class="soft">${winners.length > 1 ? "It's a tie. " : ''}${votesFor(winners[0]).length} of ${total} vote${votesFor(winners[0]).length === 1 ? '' : 's'}${winners.length > 1 ? ' each' : ''}.</p>
+        <p class="soft">${mine === null ? "You didn't vote." : agreed ? 'You agreed with the room.' : `You voted for ${esc(nameOf(mine))}.`}</p>`;
+    }
+    return head + `<div class="stack center grow" style="justify-content:center;gap:12px">${body}</div>` + driverNext(g);
+  }
+
+  function verdicts(g) {
+    const top1 = g.calledOut[0];
+    const crown = top1 ? `<section class="card row" style="border-color:#c6f36b">${av((person(top1.id) || {}).character, 56)}<div class="grow"><p class="eyebrow" style="color:#c6f36b">Most called out</p><h2>${esc(nameOf(top1.id))}</h2></div><b class="pts">${top1.votes}</b></section>` : '';
+    const rows = g.verdicts.map((v) => `<li>${v.winners.length ? v.winners.map((id) => av((person(id) || {}).character, 32, nameOf(id))).join('') : ''}<span class="grow"><span class="mute">${esc(v.prompt)}</span><br><b>${v.winners.length ? listNames(v.winners) + (v.winners.length > 1 ? ' (tie)' : '') : 'Nobody'}</b></span></li>`).join('');
+    return crown + `<section class="card"><ol class="board verdicts">${rows}</ol></section>`;
+  }
+
   function driverNext(g) {
     if (!state.you.driving) return `<p class="mute center">Waiting for ${esc(nameOf(g.driver))} to move on.</p>`;
     const last = g.round.index + 1 >= g.round.count;
@@ -215,8 +271,9 @@
   }
 
   function results(g) {
-    return top(myPill()) + `<div class="stack" style="margin-top:20px"><p class="eyebrow">Final results</p><h1>${esc(g.title)}</h1></div>
-      <section class="card"><ol class="board">${standings(g) || '<li class="mute">No scores in this one.</li>'}</ol></section>
+    const onlyVerdicts = g.verdicts && Object.values(g.scores).every((p) => p === 0);
+    return top(myPill()) + `<div class="stack" style="margin-top:20px"><p class="eyebrow">${onlyVerdicts ? 'The verdicts' : 'Final results'}</p><h1>${esc(g.title)}</h1></div>
+      ${onlyVerdicts ? verdicts(g) : `<section class="card"><ol class="board">${standings(g) || '<li class="mute">No scores in this one.</li>'}</ol></section>${g.verdicts ? verdicts(g) : ''}`}
       <p class="mute center" style="margin-top:auto">The TV picks what's next.</p>`;
   }
 
@@ -359,6 +416,7 @@
       case 'watch': return send({ t: 'optIn', playing: false });
       case 'start': return send({ t: 'start' });
       case 'pick': return send({ t: 'answer', answer: { choice: i } });
+      case 'vote': return send({ t: 'answer', answer: { choice: b.dataset.id } });
       case 'reveal': return send({ t: 'reveal' });
       case 'next': return send({ t: 'next' });
       case 'end': return send({ t: 'end' });

@@ -98,6 +98,7 @@ object Icons {
     const val CHEVRON_RIGHT = "M9 6l6 6-6 6"
     const val PHONE = "M9 2h6a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3zM11 18h2"
     const val CHECK_CIRCLE = "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20M7.5 12.5l3 3 6-6.5"
+    const val CROWN = "M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"
     const val TROPHY = "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"
 }
 

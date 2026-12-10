@@ -39,6 +39,9 @@ class Session internal constructor(val game: LoadedGame, private val isConnected
     /** When the open round locks by itself (epoch ms), or null when untimed / not open. */
     var deadline: Long? = null; private set
     var play: RoundPlay? = null; private set
+    private val revealedPlays = mutableListOf<RoundPlay>()
+    /** Every round revealed so far, in order (for end-of-game summaries). */
+    val revealed: List<RoundPlay> get() = revealedPlays
 
     val maxPlayers get() = game.players.last
     val minPlayers get() = game.players.first
@@ -108,6 +111,7 @@ class Session internal constructor(val game: LoadedGame, private val isConnected
         if (phase != Phase.ROUND || roundState == RoundState.REVEAL) return Outcome.Refused(Refusal.WRONG_PHASE)
         lock()
         roundState = RoundState.REVEAL
+        play?.let(revealedPlays::add)
         play?.points()?.forEach { (who, pts) -> if (who in totals) totals[who] = totals.getValue(who) + pts }
         return Outcome.Ok
     }
@@ -150,7 +154,7 @@ class Session internal constructor(val game: LoadedGame, private val isConnected
         roundIndex = index
         roundState = RoundState.OPEN
         val content = game.rounds[index]
-        play = content.play()
+        play = content.play(players)
         deadline = content.timerSeconds?.let { now + it * 1000L }
     }
 

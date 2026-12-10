@@ -278,6 +278,16 @@ background, wordmark, three characters) so start-up is seamless.
 - Later, not now: export to the phone and import back, which needs game ids and a rule for
   which copy wins.
 
+### D27. Most Likely To: rules (Wave 1, 2026-12-10)
+Doot's `mostlikely` block, with these choices (design "Wave 1", approved):
+- The options are the players in the game (not its watchers); picking yourself is allowed.
+- Votes stay secret until the reveal; the reveal shows who picked whom.
+- A tie crowns everyone tied (Doot picks one alphabetically).
+- No points: votes are tallied apart as "most called out", so a mixed game's scores stay fair.
+  A game of only these rounds ends on "the verdicts" (each round's pick) instead of scores.
+- Game file: `## mostlikely` (or `## most-likely`), `prompt:`, optional `timer:` (default 20 s).
+- Built-in game: `games/most-likely-to.md`.
+
 ## Proposed (awaiting approval)
 
 _None right now._

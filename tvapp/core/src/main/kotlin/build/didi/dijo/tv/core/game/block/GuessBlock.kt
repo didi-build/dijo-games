@@ -8,6 +8,12 @@ import kotlinx.serialization.json.put
 /** Multiple choice with one right answer (Doot `guess`). Each correct answer scores a point. */
 object GuessBlock : Block {
     override val kind = "guess"
+    override val fields = listOf(
+        Field("subject", "Category", "Optional label shown on the big screen, e.g. Space.", FieldType.TEXT),
+        Field("prompt", "Question", "What everyone answers.", FieldType.TEXT, "Who is this?"),
+        Field(Field.OPTIONS, "Answers", "At least two. Mark the right one.", FieldType.CHOICES_WITH_ANSWER),
+        Field("timer", "Time to answer", "Seconds to answer. Turn off for an untimed round.", FieldType.SECONDS, "20"),
+    )
 
     override fun content(round: RawRound, warnings: MutableList<String>): GuessContent {
         val correct = round.items.indexOfFirst { "correct" in it.flags }
@@ -33,7 +39,7 @@ data class GuessContent(
     val correct: Int,
 ) : RoundContent {
     override val kind = GuessBlock.kind
-    override fun play() = GuessPlay(this)
+    override fun play(players: List<String>) = GuessPlay(this)
 }
 
 class GuessPlay internal constructor(override val content: GuessContent) : ChoicePlay(content.options) {

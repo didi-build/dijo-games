@@ -1,5 +1,6 @@
 package build.didi.dijo.tv.core.game.wire
 
+import build.didi.dijo.tv.core.game.block.MostLikelySummary
 import build.didi.dijo.tv.core.game.night.Character
 import build.didi.dijo.tv.core.game.night.Member
 import build.didi.dijo.tv.core.game.night.Night
@@ -21,7 +22,8 @@ import kotlinx.serialization.json.putJsonObject
  * key and who picked what appear only once the round is revealed.
  *
  * Shape (`t: "state"`): `you` (null before joining), `here` (everyone tonight),
- * `game` (null on the launcher), `now` (server time, for countdowns).
+ * `game` (null on the launcher), `now` (server time, for countdowns). At the results, a game
+ * with "most likely" rounds also carries `verdicts` and `calledOut`.
  */
 object PhoneView {
     fun of(night: Night, memberId: String?, now: Long): JsonObject = buildJsonObject {
@@ -68,6 +70,14 @@ object PhoneView {
         put("driver", s.driver)
         put("round", if (s.phase == Phase.ROUND) round(s, me) else JsonNull)
         putJsonObject("scores") { s.scores.forEach { (id, pts) -> put(id, pts) } }
+        // "Most likely" verdicts, only at the end (each was already public at its reveal).
+        val summary = if (s.phase == Phase.RESULTS) MostLikelySummary.of(s.revealed) else null
+        put("verdicts", summary?.let { sm ->
+            JsonArray(sm.verdicts.map { (c, winners) -> buildJsonObject { put("prompt", c.prompt); put("winners", ids(winners)) } })
+        } ?: JsonNull)
+        put("calledOut", summary?.let { sm ->
+            JsonArray(sm.calledOut.map { (id, n) -> buildJsonObject { put("id", id); put("votes", n) } })
+        } ?: JsonNull)
     }
 
     private fun round(s: Session, me: String?): JsonObject {

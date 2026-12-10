@@ -118,7 +118,7 @@ class TvScreensTest {
         refresh()
         show()
         save("1-launcher")
-        compose.onAllNodesWithText("Trivia Night").assertCountEquals(2) // the preview and the list
+        compose.onAllNodesWithText(games[0].spec.title).assertCountEquals(2) // the preview and the list
 
         val root = compose.onRoot()
         root.performKeyInput { pressKey(Key.DirectionDown) }
@@ -217,5 +217,43 @@ class TvScreensTest {
         names.forEach { night.optIn(it.lowercase(), true) }
         refresh()
         save("12-crowded-lobby-16")
+    }
+
+    /** Wave 1: "most likely to", from voting to the verdicts, with a self-vote and a tie. */
+    @Test fun `most likely to - voting, reveal, verdicts`() {
+        joinFour()
+        night.join("Sam", Character("bubblegum", "drop", "kiss"))
+        night.join("Kojo", Character("lime", "square", "wink"))
+        val ml = games.first { it.id == "most-likely-to" }
+        night.pickGame(ml)
+        listOf("ama", "kwesi", "leo", "maya", "sam", "kojo").forEach { night.optIn(it, true) }
+        night.start("ama")
+        fun vote(who: String, whom: String) = night.answer(who, Json.parseToJsonElement("""{"choice":"$whom"}"""))
+        vote("ama", "kojo"); vote("leo", "kojo"); vote("maya", "kojo")
+        refresh()
+        show()
+        save("13-ml-voting")
+        compose.onNodeWithText("Who's most likely to…".uppercase()).assertExists()
+        compose.onNodeWithText("cry at a TV advert").assertExists()
+
+        vote("sam", "maya"); vote("kwesi", "kwesi"); vote("kojo", "maya")
+        night.reveal("ama")
+        refresh()
+        save("14-ml-reveal")
+        compose.onNodeWithText("The room has spoken").assertExists()
+        compose.onNodeWithText("Kwesi picked Kwesi. Respect.").assertExists()
+
+        // Round 2 ends in a tie; then straight to the verdicts.
+        night.next("ama")
+        vote("ama", "leo"); vote("leo", "sam")
+        night.reveal("ama")
+        refresh()
+        save("15-ml-tie")
+        compose.onNodeWithText("Leo & Sam").assertExists()
+        night.end("ama")
+        refresh()
+        save("16-ml-verdicts")
+        compose.onNodeWithText("Most called out tonight".uppercase()).assertExists()
+        compose.onNodeWithText("Leo & Sam (tie)").assertExists()
     }
 }

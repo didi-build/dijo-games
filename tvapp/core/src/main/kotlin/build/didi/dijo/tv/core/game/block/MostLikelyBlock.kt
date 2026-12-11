@@ -31,8 +31,10 @@ object MostLikelyBlock : Block {
 data class MostLikelyContent(
     override val prompt: String,
     override val timerSeconds: Int?,
-) : RoundContent {
+) : TakesPrompt {
     override val kind = MostLikelyBlock.kind
+    /** A player's prompt; "cry at adverts" becomes "Most likely to cry at adverts". */
+    override fun withPrompt(prompt: String) = copy(prompt = if (LEAD.containsMatchIn(prompt)) prompt else "Most likely to $prompt")
     override fun play(players: List<String>, previous: RoundPlay?) = MostLikelyPlay(this, players)
 
     /** The prompt without its "Most likely to" lead, for "Who's most likely to… cry at a TV advert?". */

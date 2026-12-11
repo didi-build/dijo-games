@@ -4,6 +4,7 @@ import build.didi.dijo.tv.core.game.block.Block
 import build.didi.dijo.tv.core.game.block.FillBlock
 import build.didi.dijo.tv.core.game.block.GuessBlock
 import build.didi.dijo.tv.core.game.block.HivemindBlock
+import build.didi.dijo.tv.core.game.block.InputBlock
 import build.didi.dijo.tv.core.game.block.QuipBlock
 import build.didi.dijo.tv.core.game.block.MostLikelyBlock
 import build.didi.dijo.tv.core.game.block.PollBlock
@@ -12,7 +13,7 @@ import build.didi.dijo.tv.core.game.md.GameSpec
 import build.didi.dijo.tv.core.game.md.MarkdownGame
 
 /** The blocks this build can play. Adding a block is adding it here. */
-val SupportedBlocks: List<Block> = listOf(GuessBlock, PollBlock, MostLikelyBlock, HivemindBlock, QuipBlock, FillBlock)
+val SupportedBlocks: List<Block> = listOf(GuessBlock, PollBlock, MostLikelyBlock, HivemindBlock, QuipBlock, FillBlock, InputBlock)
 
 /**
  * A game file read and interpreted: its metadata, its rounds as block content, and every
@@ -31,11 +32,16 @@ data class LoadedGame(
     val players: IntRange get() = spec.players ?: 1..MarkdownGame.OPEN_MAX
     val playable get() = unsupported.isEmpty() && rounds.isNotEmpty()
 
-    /** Rounds as players count them: a step that follows the round before shares its number. */
-    val roundCount: Int get() = rounds.count { !it.followsPrevious }
+    /**
+     * Rounds as players count them: a step that follows the round before shares its number,
+     * and the Input round's writing isn't counted.
+     */
+    val roundCount: Int get() = rounds.count(::startsRound)
 
-    /** The round number (from 1) that step [index] belongs to. */
-    fun roundNumber(index: Int): Int = rounds.take(index + 1).count { !it.followsPrevious }
+    /** The round number (from 1) that step [index] belongs to (1 for steps before round 1). */
+    fun roundNumber(index: Int): Int = rounds.take(index + 1).count(::startsRound).coerceAtLeast(1)
+
+    private fun startsRound(r: RoundContent) = !r.followsPrevious && r.countsAsRound
 }
 
 object GameLoader {

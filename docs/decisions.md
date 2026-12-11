@@ -339,6 +339,11 @@ Design "Wave 2b", approved:
   the players' prompts first, shuffled with the file's own, and fall back to the file's.
   Most Likely To: 2 each, then 8 vote rounds, then verdicts. Quip Clash: 1 each, then 5
   write-and-vote rounds, then scores. Mad Libs has none.
+  As built: `## input` (`prompt:`, `count:` 1–3, `placeholder:`, `maxlength:`, `timer:` 90).
+  It isn't counted as a round. Each round after it that can take a prompt takes the next
+  player's prompt (written order hidden); rounds left over keep their own; extra prompts go
+  unused; the same prompt written twice (capitals, punctuation aside) is played once. In Most
+  Likely To, "cry at adverts" becomes "Most likely to cry at adverts".
 - **Imposter (ours, `## imposter`: `category:`, `word:`, `hint:`, `turns:`):** 3 cases a game,
   each with its own word and a random imposter. The category is on the TV and every phone;
   others see the word, the imposter sees the hint (first turn only). Turns go round one

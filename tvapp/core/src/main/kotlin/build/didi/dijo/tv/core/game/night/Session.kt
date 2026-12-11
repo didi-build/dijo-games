@@ -1,7 +1,9 @@
 package build.didi.dijo.tv.core.game.night
 
 import build.didi.dijo.tv.core.game.LoadedGame
+import build.didi.dijo.tv.core.game.block.InputPlay
 import build.didi.dijo.tv.core.game.block.RoundPlay
+import build.didi.dijo.tv.core.game.block.TakesPrompt
 import kotlinx.serialization.json.JsonElement
 
 enum class Role { UNDECIDED, PLAYER, WATCHER }
@@ -45,6 +47,10 @@ class Session internal constructor(
     var deadline: Long? = null; private set
     var play: RoundPlay? = null; private set
     private val revealedPlays = mutableListOf<RoundPlay>()
+    /** Prompts the players wrote in an Input round, for the rounds after it (D31). */
+    private val playerPrompts = ArrayDeque<String>()
+    /** The player's prompt the current round plays with (its later steps too), if any. */
+    private var roundPrompt: String? = null
     /** Every round revealed so far, in order (for end-of-game summaries). */
     val revealed: List<RoundPlay> get() = revealedPlays
 
@@ -159,7 +165,9 @@ class Session internal constructor(
         phase = Phase.ROUND
         roundIndex = index
         roundState = RoundState.OPEN
-        val content = game.rounds[index]
+        val authored = game.rounds[index]
+        if (!authored.followsPrevious) roundPrompt = if (authored is TakesPrompt) playerPrompts.removeFirstOrNull() else null
+        val content = roundPrompt?.let { (authored as? TakesPrompt)?.withPrompt(it) } ?: authored
         play = content.play(players, previous = play.takeIf { content.followsPrevious })
         deadline = content.timerSeconds?.let { now + it * 1000L }
         // A vote nobody can take part in (nothing was written) closes at once.
@@ -170,6 +178,7 @@ class Session internal constructor(
         if (roundState != RoundState.OPEN) return
         roundState = RoundState.LOCKED
         deadline = null
+        (play as? InputPlay)?.let { playerPrompts.addAll(it.prompts()) }
         // A step with nothing to reveal (writing) goes straight on to the next (its vote).
         if (game.rounds[roundIndex].advancesWhenLocked && roundIndex + 1 < roundCount) openRound(roundIndex + 1, clock())
     }

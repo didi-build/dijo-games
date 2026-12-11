@@ -143,7 +143,7 @@ fun LauncherScreen(
 @Composable
 private fun GamePreview(game: LoadedGame, look: GameLook) = Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
     val range = game.players.let { if (it.first == it.last) "${it.first}" else "${it.first}–${it.last}" }
-    val rounds = game.rounds.size.let { if (it == 1) "1 round" else "$it rounds" }
+    val rounds = game.roundCount.let { if (it == 1) "1 round" else "$it rounds" }
     Eyebrow("${look.kindLabel} · $range players · $rounds", look.color)
     Display(game.title, 72.sp, maxLines = 2)
     game.spec.description?.let { Body(it, 18.sp, Modifier.widthIn(max = 450.dp), color = Color(0xFFD5DCE5)) }

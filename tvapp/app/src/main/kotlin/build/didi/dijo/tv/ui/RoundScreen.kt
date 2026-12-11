@@ -43,6 +43,7 @@ import build.didi.dijo.tv.core.game.block.GuessContent
 import build.didi.dijo.tv.core.game.block.SplitVoteContent
 import build.didi.dijo.tv.core.game.block.SplitVotePlay
 import build.didi.dijo.tv.core.game.block.HivemindContent
+import build.didi.dijo.tv.core.game.block.InputContent
 import build.didi.dijo.tv.core.game.block.HivemindPlay
 import build.didi.dijo.tv.core.game.block.QuipVoteContent
 import build.didi.dijo.tv.core.game.block.QuipVotePlay
@@ -75,7 +76,8 @@ fun RoundScreen(g: TvGame, r: TvRound, now: Long) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Wordmark()
             Spacer(Modifier.width(12.dp))
-            Body("Round ${r.index + 1} of ${r.count} · ${g.game.title}${if (r.content.followsPrevious) " · vote" else ""}", 15.sp, maxLines = 1)
+            val which = if (r.content is InputContent) "Before round 1" else "Round ${r.index + 1} of ${r.count}"
+            Body("$which · ${g.game.title}${if (r.content.followsPrevious) " · vote" else ""}", 15.sp, maxLines = 1)
             Spacer(Modifier.weight(1f))
             when (r.state) {
                 RoundState.OPEN -> r.deadline?.let { d -> r.content.timerSeconds?.let { TimerRing(d, it, now) } }
@@ -95,6 +97,7 @@ fun RoundScreen(g: TvGame, r: TvRound, now: Long) {
             (r.content as? GuessContent)?.subject?.takeIf { it.isNotBlank() }?.let { Eyebrow(it, Dijo.Iris) }
             if (ml != null) Eyebrow("Who's most likely to…", look.color)
             when (val c = r.content) {
+                is InputContent -> Eyebrow(if (c.count > 1) "Everyone writes ${c.count} secret prompts" else "Everyone writes a secret prompt", look.color)
                 is HivemindContent -> Eyebrow("Say what everyone else will say", look.color)
                 is QuipWriteContent -> Eyebrow(if (c.truth != null) "Write a believable fake answer" else "Write your best answer", look.color)
                 is QuipVoteContent -> Eyebrow(c.votePrompt, look.color)
@@ -115,6 +118,7 @@ fun RoundScreen(g: TvGame, r: TvRound, now: Long) {
                 is MostLikelyContent -> (r.revealed as? MostLikelyPlay)?.let { MostLikelyReveal(it, names, look.color) } ?: Nominees(g.players)
                 is HivemindContent -> (r.revealed as? HivemindPlay)?.let { HiveReveal(it, names, look.color) } ?: TypingStatus(g.players, r.answered)
                 is QuipWriteContent -> TypingStatus(g.players, r.answered)
+                is InputContent -> TypingStatus(g.players, r.answered)
                 is QuipVoteContent -> (r.revealed as? QuipVotePlay)?.let { QuipReveal(it, names, look.color) } ?: QuipVoteBoard(r.voteEntries, look.color)
                 is FibVoteContent -> (r.revealed as? FibVotePlay)?.let { FibReveal(it, names, look.color) } ?: QuipVoteBoard(r.voteEntries, look.color)
                 is FillWriteContent -> TypingStatus(g.players, r.answered)
@@ -233,10 +237,11 @@ private fun Footer(g: TvGame, r: TvRound) = Row(verticalAlignment = Alignment.Ce
             }
             Spacer(Modifier.width(6.dp))
             Text("${r.answered.size} of ${g.players.size}", color = Dijo.Ink, fontFamily = Dijo.Body, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-            Body(if (r.content is MostLikelyContent || r.content.followsPrevious) " voted" else " answered", 16.sp, maxLines = 1)
+            Body(when { r.content is InputContent -> " written"; r.content is MostLikelyContent || r.content.followsPrevious -> " voted"; else -> " answered" }, 16.sp, maxLines = 1)
             Spacer(Modifier.weight(1f))
             val hint = when {
                 r.state == RoundState.LOCKED -> g.driver?.let { "${it.name} reveals it from their phone" } ?: ""
+                r.content is InputContent -> "Write on your phone · nobody will know whose is whose"
                 r.content is MostLikelyContent -> "Vote on your phone · votes stay secret until the reveal"
                 r.content is HivemindContent -> "Type on your phone · answers stay hidden until the reveal"
                 r.content is QuipWriteContent -> "Write on your phone · everyone votes next"

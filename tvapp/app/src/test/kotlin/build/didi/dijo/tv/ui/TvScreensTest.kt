@@ -230,10 +230,19 @@ class TvScreensTest {
         night.pickGame(ml)
         listOf("ama", "kwesi", "leo", "maya", "sam", "kojo").forEach { night.optIn(it, true) }
         night.start("ama")
+        // The Input round first. The same prompt written twice is played once, as round 1.
+        fun write(who: String, vararg t: String) = night.answer(who, Json.parseToJsonElement(t.joinToString(",", """{"texts":[""", "]}") { "\"$it\"" }))
+        write("ama", "cry at a TV advert", "Cry at a TV advert!")
+        write("kwesi", "cry at a tv advert", "CRY AT A TV ADVERT")
+        refresh()
+        show()
+        save("12b-ml-input")
+        compose.onNodeWithText("Before round 1 · Most Likely To").assertExists()
+        compose.onNodeWithText("2 of 6").assertExists()
+        night.reveal("ama") // the driver closes the writing early: round 1 opens
         fun vote(who: String, whom: String) = night.answer(who, Json.parseToJsonElement("""{"choice":"$whom"}"""))
         vote("ama", "kojo"); vote("leo", "kojo"); vote("maya", "kojo")
         refresh()
-        show()
         save("13-ml-voting")
         compose.onNodeWithText("Who's most likely to…".uppercase()).assertExists()
         compose.onNodeWithText("cry at a TV advert").assertExists()
@@ -283,11 +292,12 @@ class TvScreensTest {
         night.pickGame(games.first { it.id == "quip-clash" })
         listOf("ama", "kwesi", "leo", "maya", "sam").forEach { night.optIn(it, true) }
         night.start("ama")
+        night.reveal("ama") // nobody writes a prompt: the file's own are played
         text("ama", "Do you mind if my mum joins?"); text("kwesi", "I've already named our kids"); text("leo", "Is that your real face?")
         text("maya", "I don't really like music"); text("sam", "So what's your credit score?")
         refresh()
         save("19-quip-vote")
-        compose.onNodeWithText("Round 1 of 6 · Quip Clash · vote").assertExists()
+        compose.onNodeWithText("Round 1 of 5 · Quip Clash · vote").assertExists()
         compose.onNodeWithText("Which answer wins?".uppercase()).assertExists()
         val vote = night.session!!.play as build.didi.dijo.tv.core.game.block.QuipVotePlay
         val kids = vote.entries.indexOfFirst { it.author == "kwesi" }

@@ -39,6 +39,9 @@ interface RoundContent {
      */
     val followsPrevious: Boolean get() = false
 
+    /** False for a step players don't count as a round (the Input round's writing). */
+    val countsAsRound: Boolean get() = true
+
     /** True for a step with nothing to reveal: once answers close, the next step opens. */
     val advancesWhenLocked: Boolean get() = false
 

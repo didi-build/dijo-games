@@ -82,7 +82,8 @@ prompt: Most likely to start a podcast
 
 Supported blocks today: `guess`, `poll`, `mostlikely` ("who's most likely to…", where the
 options are the players), `hivemind` (match the room), `quip` (write, then vote for the best;
-with `truth:` it's Fib Finder) and `fill` (Mad Libs; with `split: true` it's Split the Room). Anything else is reported as unsupported, never
+with `truth:` it's Fib Finder) `fill` (Mad Libs; with `split: true` it's Split the Room) and `input` (ours: everyone writes
+prompts first, which the rounds after it play). Anything else is reported as unsupported, never
 guessed at. The catalog is in `games/` (D31).
 
 ## Releases and updates

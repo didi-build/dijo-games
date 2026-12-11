@@ -158,6 +158,7 @@
   function round(g) {
     const r = g.round;
     const q = r.question;
+    if (q.kind === 'input') return inputPrompts(g, r);
     if (q.kind === 'mostlikely') return mostLikely(g, r);
     if (q.kind === 'hivemind' || q.kind === 'quip') return typing(g, r);
     if (q.kind === 'vote') return quipVote(g, r);
@@ -364,6 +365,27 @@
     }).join('');
     return head + ask + preview + `<div class="stack" style="gap:12px">${inputs}</div>${btn('Send', 'send-fill')}
       <p class="mute center" style="margin-top:auto">${q.split ? 'Too easy or too wild scores less: aim for a tough call.' : 'Then everyone votes for the funniest story. Not your own.'}</p>`;
+  }
+
+  // ---- The Input round: everyone writes prompts for the game, anonymously (D31) ----
+  function inputPrompts(g, r) {
+    const q = r.question;
+    const sent = r.yourAnswer ? r.yourAnswer.texts : null;
+    const head = `<div class="top"><span class="mute" style="font-weight:600">Before round 1 · write</span>${r.state === 'open' ? timerChip(r) : ''}</div>`;
+    const ask = `<div class="stack" style="gap:4px"><p class="eyebrow" style="color:var(--soft)">Your secret ${q.count > 1 ? 'prompts' : 'prompt'}</p><h1 class="question">${esc(q.prompt)}</h1></div>`;
+    if (r.state !== 'open') return head + ask + '<div class="stack center grow" style="justify-content:center"><h1>Prompts are in</h1></div>';
+    if (sent && !editing) {
+      return head + ask + `<div class="stack center grow" style="justify-content:center;gap:12px"><p class="eyebrow" style="color:var(--soft)">Sent</p>
+        ${sent.map((t) => `<p class="sent">${esc(t)}</p>`).join('')}${btn('Edit', 'edit-answer', 'ghost')}</div>
+        <p class="mute center">Nobody will know which ones are yours. Waiting for the others.</p>`;
+    }
+    const inputs = Array.from({ length: q.count }, (_, i) => {
+      const v = fillDraft[i] ?? (editing && sent ? sent[i] : '') ?? '';
+      return `<label class="stack" style="gap:6px"><span class="sr">Prompt ${i + 1}</span>
+        <input type="text" class="blank typing-input" data-blank="${i}" maxlength="${q.maxLength}" placeholder="${esc(q.placeholder || 'Type a prompt')}" value="${esc(v)}" autocomplete="off"></label>`;
+    }).join('');
+    return head + ask + `<div class="stack" style="gap:12px">${inputs}</div>${btn('Send', 'send-prompts')}
+      <p class="mute center" style="margin-top:auto">The game plays everyone's prompts first, mixed up, then its own.</p>`;
   }
 
   // ---- Fib Finder: find the real answer among everyone's fakes ----
@@ -634,6 +656,18 @@
         }
         fillDraft = {}; editing = false;
         send({ t: 'answer', answer: { values } });
+        if (document.activeElement) document.activeElement.blur();
+        return;
+      }
+      case 'send-prompts': {
+        const texts = [];
+        for (const el of document.querySelectorAll('[data-blank]')) {
+          const v = el.value.trim();
+          if (!v) { toast(texts.length || document.querySelectorAll('[data-blank]').length > 1 ? 'Fill in every prompt first.' : 'Type something first.'); el.focus(); return; }
+          texts.push(v);
+        }
+        fillDraft = {}; editing = false;
+        send({ t: 'answer', answer: { texts } });
         if (document.activeElement) document.activeElement.blur();
         return;
       }

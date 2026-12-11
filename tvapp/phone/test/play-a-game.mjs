@@ -127,7 +127,21 @@ try {
   for (const p of [ama, sam, kwesi]) await tap(p, "I'm in");
   await see(leo, 'Start game');
   await tap(leo, 'Start game');
-  await see(ama, 'cry at a TV advert');
+  // The Input round: everyone writes two secret prompts; the game plays them first.
+  await see(ama, 'Your secret prompts');
+  const written = { Ama: ['cry at a TV advert', 'own a llama'], Leo: ['lose their phone', 'become a DJ'], Sam: ['start a band', 'eat cold pizza'], Kwesi: ['move abroad', 'sing in the shower'] };
+  for (const [name, page] of [['Ama', ama], ['Leo', leo], ['Sam', sam], ['Kwesi', kwesi]]) {
+    const boxes = page.locator('[data-blank]');
+    await boxes.nth(0).fill(written[name][0]);
+    if (name === 'Ama') { await tap(page, 'Send'); await see(page, 'Fill in every prompt first'); await shot('Ama', 'ml-write'); }
+    await boxes.nth(1).fill(written[name][1]);
+    await tap(page, 'Send');
+    if (name !== 'Kwesi') await see(page, 'Nobody will know which ones are yours');
+  }
+  await ama.locator('.nominee').first().waitFor({ timeout: 5000 });
+  const asked = (await ama.locator('h1.question, .question').first().innerText()).trim();
+  const prompt = Object.values(written).flat().find((t) => asked.includes(t));
+  if (!prompt) throw new Error(`round 1 should play a player's prompt, got: ${asked}`);
   await shot('Ama', 'ml-pick');
   const nominee = (page, text) => page.locator('.nominee', { hasText: text }).first().click();
   await nominee(ama, 'Leo');
@@ -147,7 +161,7 @@ try {
   await see(ama, 'Most called out');
   await shot('Ama', 'ml-verdicts');
   const verdict = await ama.locator('.verdicts li').first().innerText();
-  if (!/cry at a TV advert[\s\S]*Leo/.test(verdict)) throw new Error(`expected Leo's verdict, got ${verdict}`);
+  if (!verdict.includes(prompt) || !/Leo/.test(verdict)) throw new Error(`expected Leo's verdict on "${prompt}", got ${verdict}`);
   console.log('PASS: a full game on 4 phones, then Most Likely To');
 } catch (e) {
   for (const [name, page] of Object.entries(phones)) if (SHOTS) await page.screenshot({ path: `${SHOTS}/fail-${name}.png` }).catch(() => {});

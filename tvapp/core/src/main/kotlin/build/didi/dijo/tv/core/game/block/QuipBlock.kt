@@ -57,9 +57,10 @@ data class QuipWriteContent(
     override val timerSeconds: Int?,
     /** Fib Finder's real answer: never sent anywhere before the reveal; nobody may write it as their fake. */
     val truth: String? = null,
-) : RoundContent {
+) : TakesPrompt {
     override val kind = QuipBlock.kind
     override val advancesWhenLocked get() = true
+    override fun withPrompt(prompt: String) = copy(prompt = prompt)
     override fun play(players: List<String>, previous: RoundPlay?) = QuipWritePlay(this)
 }
 
@@ -102,9 +103,10 @@ data class QuipVoteContent(
     override val prompt: String,
     val votePrompt: String,
     override val timerSeconds: Int?,
-) : RoundContent {
+) : TakesPrompt {
     override val kind = "vote"
     override val followsPrevious get() = true
+    override fun withPrompt(prompt: String) = copy(prompt = prompt)
     override fun play(players: List<String>, previous: RoundPlay?) =
         QuipVotePlay(this, (previous as? Writing)?.written.orEmpty())
 }

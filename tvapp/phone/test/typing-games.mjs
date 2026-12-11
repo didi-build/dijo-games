@@ -69,7 +69,14 @@ try {
   await see(pia, 'Final results');
 
   // Quip Clash: write, the vote opens by itself, nobody can vote for their own.
+  // It starts with the Input round: the same prompt from everyone is played once, as round 1.
   await everyoneIn('quip-clash', [mira, otto, pia]);
+  await see(otto, 'Your secret prompt');
+  for (const [page, text] of [[mira, 'The worst thing to say on a first date'], [otto, 'the worst thing to say on a first date!'], [pia, 'The worst thing to say on a FIRST DATE']]) {
+    await page.locator('[data-blank]').first().fill(text);
+    await tap(page, 'Send');
+  }
+  await see(otto, 'Write your best answer');
   await see(otto, 'first date');
   await type(mira, 'Do you mind if my mum joins?');
   await type(otto, "I've already named our kids");

@@ -66,6 +66,9 @@ class InputPlay internal constructor(override val content: InputContent) : Round
     }
 
     override fun hasAnswered(player: String) = player in written
+
+    /** What each player wrote: for rounds that keep authors apart from their own words (Pictionary). */
+    internal fun byPlayer(): Map<String, List<String>> = LinkedHashMap(written)
     override fun points(): Map<String, Int> = emptyMap()
 
     /**

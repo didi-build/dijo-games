@@ -66,7 +66,7 @@ fun turnHeadline(r: TvRound, names: Map<String, Member>): Pair<String, String>? 
             p.running -> "Help ${name(p.hotSeat)} guess the word"
             else -> "${name(p.hotSeat)} is up next"
         }
-        else -> null
+        else -> drawingHeadline(r, names)
     }
 }
 
@@ -77,7 +77,7 @@ fun turnStepLabel(r: TvRound, title: String): String? = when (val p = r.live) {
     is ImposterStealPlay -> "Case ${r.index + 1} of ${r.count} · $title"
     is WavelengthGuessPlay -> "Round ${r.index + 1} of ${r.count} · $title · guess"
     is HeadsUpPlay -> "Round ${r.index + 1} of ${r.count} · $title · ${p.content.category}"
-    else -> null
+    else -> drawingStepLabel(r, title)
 }
 
 /** The body of a turn-taking round, or false if [r] isn't one. */
@@ -90,7 +90,7 @@ fun TurnBody(r: TvRound, players: List<Member>, names: Map<String, Member>, acce
         is ImposterVotePlay -> ClueGrid(p.imposterCase, p.content.case.turns, null, names, accent, voted = r.answered)
         is ImposterStealPlay -> if (r.state == RoundState.REVEAL) ImposterReveal(p, names, accent) else ImposterCaught(p, names, accent)
         is HeadsUpPlay -> if (r.state == RoundState.REVEAL) HeadsUpSummary(p, names, accent) else HeadsUpLive(p, names, accent)
-        else -> return false
+        else -> return DrawingBody(r, players, names, accent)
     }
     return true
 }
@@ -119,7 +119,7 @@ fun turnFooter(r: TvRound, names: Map<String, Member>, driver: Member?): String?
             p.running -> "The word is never on the TV · only ${name(p.hotSeat)} taps Got it or Pass"
             else -> "The words show on everyone else's phone, never here"
         }
-        else -> null
+        else -> drawingFooter(r, names)
     }
 }
 
@@ -355,5 +355,5 @@ private fun HeadsUpSummary(p: HeadsUpPlay, names: Map<String, Member>, accent: C
     }
 
 /** True for rounds that list who has answered in the footer; turn-taking steps say whose go it is instead. */
-fun showsAnswered(r: TvRound) = r.live !is HeadsUpPlay && r.live !is ImposterCluePlay && r.live !is WavelengthCluePlay &&
+fun showsAnswered(r: TvRound) = !isDrawingRound(r) && r.live !is HeadsUpPlay && r.live !is ImposterCluePlay && r.live !is WavelengthCluePlay &&
     r.live !is WavelengthGuessPlay && r.live !is ImposterStealPlay

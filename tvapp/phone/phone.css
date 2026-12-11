@@ -159,3 +159,28 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 .hu-buttons button { padding: 30px 10px; border-radius: 24px; font: 800 24px/1 var(--display); }
 .hu-pass { border: 1px solid rgba(255,255,255,.2); background: var(--card); color: var(--ink); }
 .hu-got { border: 0; background: var(--mint); color: #06231f; font-weight: 900 !important; }
+
+/* Drawing (D31): the pad, its tools, and drawings made by others */
+.pad { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 18px; background: #f6f3ea; touch-action: none; }
+.pad-tools { display: flex; align-items: center; justify-content: space-between; }
+.ink { width: 30px; height: 30px; border-radius: 50%; border: 0; padding: 0; }
+.ink.on { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--ink); }
+.tool { width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 20px; }
+.tool.on { background: var(--ink); color: var(--bg); }
+.sketch { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 18px; background: #f6f3ea; }
+.sketch.thumb { border-radius: 12px; }
+
+/* Pictionary */
+.word-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 16px 18px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); color: var(--ink); text-align: left; font: inherit; }
+.word-choice b { font: 900 26px/1.1 var(--display); }
+.wrong { padding: 6px 12px; border-radius: 99px; background: rgba(255,122,138,.14); color: #ffb3bc; text-decoration: line-through; }
+
+/* Telestrations */
+.chip-btn { padding: 10px 14px; border-radius: 99px; border: 1px solid rgba(255,255,255,.2); background: var(--card); color: var(--ink); font: 600 15px/1.2 Inter, system-ui, sans-serif; }
+.chip-btn.more { border-style: dashed; color: var(--soft); }
+.moments { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.moment { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); color: var(--ink); text-align: left; font: inherit; }
+.moment .said { font: 800 18px/1.2 var(--display); padding: 10px 6px; flex-grow: 1; }
+.moment.mine { border: 2px solid var(--me); background: rgba(142,140,255,.14); }
+.moment.win { border: 2px solid var(--mint); background: rgba(94,234,212,.12); }
+.moment:disabled { opacity: 1; }

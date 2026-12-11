@@ -65,12 +65,13 @@ class HeadsUpPlay internal constructor(
     private val random: kotlin.random.Random,
     private val clock: () -> Long,
 ) : RoundPlay {
-    private var seat = 0
-    private var startedAt: Long? = null
+    @Volatile private var seat = 0
+    @Volatile private var startedAt: Long? = null
     private var deck = ArrayDeque<String>()
-    private var got = mutableListOf<String>()
-    private var passed = mutableListOf<String>()
-    private val turnsTaken = mutableListOf<HeadsUpTurn>()
+    // Swapped whole, never changed in place: the TV reads them on its own thread.
+    @Volatile private var got = listOf<String>()
+    @Volatile private var passed = listOf<String>()
+    @Volatile private var turnsTaken = listOf<HeadsUpTurn>()
     private var refusal: Refusal? = null
 
     /** The word on the helpers' phones (null between turns). */
@@ -104,7 +105,7 @@ class HeadsUpPlay internal constructor(
             }
             flag("got") || flag("pass") -> {
                 val w = word?.takeIf { running } ?: return false
-                if (flag("got")) got += w else passed += w
+                if (flag("got")) got = got + w else passed = passed + w
                 draw()
             }
             else -> return false
@@ -128,14 +129,14 @@ class HeadsUpPlay internal constructor(
     }
 
     private fun endTurn() {
-        hotSeat?.let { turnsTaken += HeadsUpTurn(it, got.toList(), passed.toList()) }
+        hotSeat?.let { turnsTaken = turnsTaken + HeadsUpTurn(it, got, passed) }
         // An unfinished word goes back for someone else.
         word?.let { if (running) deck.addLast(it) }
         seat++
         startedAt = null
         word = null
-        got = mutableListOf()
-        passed = mutableListOf()
+        got = emptyList()
+        passed = emptyList()
     }
 
     /** The round is done for everyone once everyone has had their turn. */

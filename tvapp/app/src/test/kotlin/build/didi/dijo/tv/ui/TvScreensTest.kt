@@ -462,4 +462,71 @@ class TvScreensTest {
         save("38-hu-summary")
         compose.onNodeWithText("Round over").assertExists()
     }
+
+    /** Wave 4 (D31): Pictionary and Telestrations. The word and the chains stay hidden until their reveal. */
+    @Test fun `pictionary and telestrations - drawing live, chains, votes`() {
+        joinFour()
+        fun js(t: String) = Json.parseToJsonElement(t)
+        fun everyone() = listOf("ama", "kwesi", "leo", "maya").forEach { night.optIn(it, true) }
+        // A lighthouse-ish doodle, stroke by stroke.
+        val doodle = listOf(
+            "[150,280,170,80,230,80,250,280,150,280]", "[160,60,240,60,240,80,160,80]", "[150,60,200,30,250,60]",
+            "[250,70,380,30]", "[250,80,380,120]", "[20,290,80,270,140,290,200,270,260,290,320,270,380,290]",
+        )
+        fun draw(who: String) = doodle.forEachIndexed { i, p -> night.answer(who, js("""{"draw":{"id":${i + 1},"c":${if (i == 5) 2 else if (i >= 3) 4 else 0},"w":${if (i == 0) 1 else 0},"p":$p}}""")) }
+
+        night.pickGame(games.first { it.id == "pictionary" }); everyone(); night.start("ama")
+        listOf("ama", "kwesi", "leo", "maya").forEachIndexed { i, who -> night.answer(who, js("""{"texts":["Teapot$i","Kite$i"]}""")) }
+        refresh()
+        show()
+        save("39-pic-choosing")
+        compose.onNodeWithText("Ama is picking a word").assertExists()
+        night.answer("ama", js("""{"pick":0}"""))
+        val pic = night.session!!.play as build.didi.dijo.tv.core.game.block.PictionaryPlay
+        val word = pic.word!!
+        draw("ama")
+        night.answer("leo", js("""{"text":"tower"}""")); night.answer("maya", js("""{"text":"rocket"}"""))
+        night.answer("kwesi", js("""{"text":"$word"}"""))
+        refresh()
+        save("40-pic-live")
+        compose.onNodeWithText("Ama is drawing").assertExists()
+        compose.onNodeWithText(word).assertDoesNotExist() // never the word while it's being drawn
+        night.answer("leo", js("""{"text":"$word"}""")); night.answer("maya", js("""{"text":"$word"}"""))
+        refresh()
+        save("41-pic-between")
+        compose.onNodeWithText(word).assertExists()
+        repeat(3) { night.answer(pic.drawer!!, js("""{"pick":0}""")); draw(pic.drawer!!); now += 60_000; night.tick() }
+        refresh()
+        save("42-pic-summary")
+        compose.onNodeWithText("Everyone has drawn").assertExists()
+
+        night.closeGame()
+        night.pickGame(games.first { it.id == "telestrations" }); everyone(); night.start("ama")
+        val tel = night.session!!.play as build.didi.dijo.tv.core.game.block.TelestrationsPlay
+        night.answer("ama", js("""{"text":"A lighthouse at night"}""")); night.answer("kwesi", js("""{"text":"A cat on a skateboard"}"""))
+        refresh()
+        save("43-tel-writing")
+        compose.onNodeWithText("Everyone's writing something to draw").assertExists()
+        compose.onNodeWithText("A lighthouse at night").assertDoesNotExist() // nothing shows until the reveal
+        night.answer("leo", js("""{"text":"A snowman in summer"}""")); night.answer("maya", js("""{"text":"Grandma at a rave"}"""))
+        repeat(4) { s ->
+            listOf("ama", "kwesi", "leo", "maya").forEach { who ->
+                if (tel.phase == build.didi.dijo.tv.core.game.block.TelestrationsPhase.DRAW) { draw(who); night.answer(who, js("""{"done":true}""")) }
+                else night.answer(who, js("""{"text":"a lighthouse ${listOf("tower", "rocket", "candle", "beacon")[s % 4]}"}"""))
+            }
+        }
+        repeat(2) { night.answer("ama", js("""{"next":true}""")) }
+        refresh()
+        save("44-tel-show")
+        compose.onNodeWithText("Ama's chain".uppercase()).assertExists()
+        repeat(3) { night.answer("ama", js("""{"next":true}""")) }
+        listOf("kwesi", "leo", "maya").forEach { night.answer(it, js("""{"vote":1}""")) }
+        refresh()
+        save("45-tel-vote")
+        compose.onNodeWithText("Vote for the funniest moment").assertExists()
+        night.answer("ama", js("""{"vote":2}"""))
+        refresh()
+        save("46-tel-result")
+        compose.onNodeWithText("The room's favourite").assertExists()
+    }
 }

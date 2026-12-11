@@ -70,6 +70,10 @@ class PlayContext(
     val clock: () -> Long = { 0L },
     /** How many rounds of this kind were played before this one: whose turn it is. */
     val turn: Int = 0,
+    /** What each player wrote in the game's Input rounds so far (never shown with its author). */
+    val playerWords: Map<String, List<String>> = emptyMap(),
+    /** Who's driving now (moves a turn-taking round on between its steps). */
+    val driver: () -> String? = { null },
 )
 
 /**

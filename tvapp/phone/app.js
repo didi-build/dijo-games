@@ -95,6 +95,9 @@
   function render() {
     if (screen === 'join' && picker) return; // picking a character: keep its live state
     // Typing an answer: don't redraw under the person's thumbs (it would drop the keyboard).
+    // Never redraw mid-stroke: the screen catches up when the finger lifts.
+    if (pad && pad.drawing) { renderPending = true; return; }
+    renderPending = false;
     const box = document.activeElement;
     if (box && box.classList && box.classList.contains('typing-input') && state.game && state.game.round && state.game.round.state === 'open' && screen === typingKey(state.game)) return;
     setMyColor();
@@ -112,6 +115,7 @@
     screen = name;
     picker = null;
     app.innerHTML = html;
+    mountPad();
     tickTimers();
   }
 
@@ -167,6 +171,8 @@
     if (q.kind === 'impvote') return impVote(g, r);
     if (q.kind === 'impsteal') return impSteal(g, r);
     if (q.kind === 'headsup') return headsUp(g, r);
+    if (q.kind === 'pictionary') return pictionary(g, r);
+    if (q.kind === 'telestrations') return telestrations(g, r);
     if (q.kind === 'mostlikely') return mostLikely(g, r);
     if (q.kind === 'hivemind' || q.kind === 'quip') return typing(g, r);
     if (q.kind === 'vote') return quipVote(g, r);
@@ -268,6 +274,8 @@
     if (!r) return '';
     const q = r.question;
     if (['hivemind', 'quip', 'fill', 'input', 'wavelength', 'wlguess', 'impsteal'].includes(q.kind)) return `type:${r.index}:${q.kind}`;
+    if (q.kind === 'pictionary' && q.drawing && q.drawer !== (state.you && state.you.id) && !q.word) return `type:${r.index}:pic:${q.drawer}`;
+    if (q.kind === 'telestrations' && (q.phase === 'write' || q.phase === 'guess')) return `type:${r.index}:tel:${q.phase}:${q.step}`;
     // Imposter: a fresh box each time it's someone's go.
     if (q.kind === 'impclue') return `type:${r.index}:impclue:${q.turn}:${q.speaker}`;
     return '';
@@ -562,6 +570,204 @@
       (state.you.driving ? btn(`Skip ${nameOf(q.seat)}`, 'hu', 'text', 'skip') : '');
   }
 
+  // ---- Drawing (D31): one pad that survives redraws; strokes go to the server ----
+  const INKS = ['#1b1b1f', '#ff5a5f', '#3d8bfd', '#2fbf71', '#ffc233'];
+  const PAGE_W = 400, PAGE_H = 300, WIDTHS = [5, 14], MAX_STROKE = 600;
+  let pad = null;
+  let renderPending = false;
+
+  /** A drawing as an SVG, for drawings someone else made. */
+  function sketchSvg(strokes, cls) {
+    const lines = (strokes || []).map((st) => {
+      const p = st.p.length === 2 ? st.p.concat(st.p) : st.p;
+      const pts = [];
+      for (let i = 0; i < p.length; i += 2) pts.push(`${p[i]},${p[i + 1]}`);
+      return `<polyline points="${pts.join(' ')}" stroke="${INKS[st.c] || INKS[0]}" stroke-width="${WIDTHS[st.w] || WIDTHS[0]}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+    }).join('');
+    return `<svg class="sketch ${cls || ''}" viewBox="0 0 ${PAGE_W} ${PAGE_H}" role="img" aria-label="A drawing">${lines}</svg>`;
+  }
+
+  /** The pad's place on a screen, with its tools. [live]: send strokes while they're drawn (Pictionary). */
+  function padSlot(key, live) {
+    if (!pad || pad.key !== key) pad = makePad(key, live);
+    const dots = INKS.map((c, i) => `<button type="button" class="ink${pad.c === i ? ' on' : ''}" style="background:${c}" data-act="pad-ink" data-i="${i}" aria-label="Colour ${i + 1}" aria-pressed="${pad.c === i}"></button>`).join('');
+    return `<div class="pad-slot"></div><div class="pad-tools"><div class="row" style="gap:8px">${dots}</div><div class="row" style="gap:6px">
+      <button type="button" class="tool${pad.w ? ' on' : ''}" data-act="pad-thick" aria-label="Thick line" aria-pressed="${!!pad.w}">${pad.w ? '●' : '•'}</button>
+      <button type="button" class="tool" data-act="pad-undo" aria-label="Undo">↶</button><button type="button" class="tool" data-act="pad-clear" aria-label="Clear">✕</button></div></div>`;
+  }
+
+  function mountPad() {
+    const slot = app.querySelector('.pad-slot');
+    if (slot && pad) { slot.appendChild(pad.el); paint(); }
+  }
+
+  function makePad(key, live) {
+    const el = document.createElement('canvas');
+    el.className = 'pad';
+    el.width = PAGE_W * 2; el.height = PAGE_H * 2;
+    const p = { key, live, el, ctx: el.getContext('2d'), strokes: [], c: 0, w: 0, seq: 0, drawing: false, cur: null, sentAt: 0 };
+    const at = (e) => {
+      const b = el.getBoundingClientRect();
+      return [Math.round(Math.min(PAGE_W, Math.max(0, ((e.clientX - b.left) / b.width) * PAGE_W))), Math.round(Math.min(PAGE_H, Math.max(0, ((e.clientY - b.top) / b.height) * PAGE_H)))];
+    };
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      el.setPointerCapture(e.pointerId);
+      p.drawing = true;
+      p.cur = { id: ++p.seq, c: p.c, w: p.w, p: at(e) };
+      p.strokes.push(p.cur);
+      paint();
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!p.drawing) return;
+      const [x, y] = at(e);
+      const q = p.cur.p;
+      if (Math.abs(x - q[q.length - 2]) + Math.abs(y - q[q.length - 1]) < 2) return;
+      if (q.length >= MAX_STROKE) { sendStroke(p.cur); p.cur = { id: ++p.seq, c: p.c, w: p.w, p: [q[q.length - 2], q[q.length - 1]] }; p.strokes.push(p.cur); }
+      p.cur.p.push(x, y);
+      paint();
+      if (p.live && Date.now() - p.sentAt > 120) sendStroke(p.cur);
+    });
+    const up = () => {
+      if (!p.drawing) return;
+      p.drawing = false;
+      sendStroke(p.cur);
+      if (renderPending) render();
+    };
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    return p;
+  }
+
+  function sendStroke(st) {
+    pad.sentAt = Date.now();
+    send({ t: 'answer', answer: { draw: { id: st.id, c: st.c, w: st.w, p: st.p.slice() } } });
+  }
+
+  function paint() {
+    const { ctx, strokes } = pad;
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
+    ctx.fillStyle = '#f6f3ea';
+    ctx.fillRect(0, 0, PAGE_W, PAGE_H);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const st of strokes) {
+      ctx.strokeStyle = INKS[st.c]; ctx.lineWidth = WIDTHS[st.w];
+      ctx.beginPath();
+      ctx.moveTo(st.p[0], st.p[1]);
+      if (st.p.length === 2) ctx.lineTo(st.p[0] + 0.1, st.p[1]);
+      for (let i = 2; i < st.p.length; i += 2) ctx.lineTo(st.p[i], st.p[i + 1]);
+      ctx.stroke();
+    }
+  }
+
+  function padTool(act, i) {
+    if (!pad) return;
+    if (act === 'pad-ink') pad.c = i;
+    if (act === 'pad-thick') pad.w = pad.w ? 0 : 1;
+    if (act === 'pad-undo' && pad.strokes.length) { pad.strokes.pop(); send({ t: 'answer', answer: { undo: true } }); }
+    if (act === 'pad-clear' && pad.strokes.length) { pad.strokes = []; send({ t: 'answer', answer: { clear: true } }); }
+    paint();
+    app.querySelectorAll('[data-act="pad-ink"]').forEach((b) => { const on = Number(b.dataset.i) === pad.c; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    const thick = app.querySelector('[data-act="pad-thick"]');
+    if (thick) { thick.classList.toggle('on', !!pad.w); thick.textContent = pad.w ? '●' : '•'; thick.setAttribute('aria-pressed', !!pad.w); }
+  }
+
+  // ---- Pictionary (D31): pick 1 of 3 words, draw live on the TV; several can get it ----
+  function pictionary(g, r) {
+    const q = r.question;
+    const me = state.you.id;
+    const turnNo = q.drawer ? q.order.indexOf(q.drawer) + 1 : q.order.length;
+    const head = `<div class="top"><span class="mute" style="font-weight:600">Pictionary · turn ${turnNo} of ${q.order.length}</span>${r.state === 'open' && q.drawer ? timerChip(r) : ''}</div>`;
+    if (r.state !== 'open') {
+      const pts = (r.points || {})[me] || 0;
+      const rows = (r.reveal ? r.reveal.turns : []).map((t) => `<div class="row" style="justify-content:space-between"><span>${t.drawer === me ? 'You' : esc(nameOf(t.drawer))} drew <b>${esc(t.word || '(skipped)')}</b></span><span class="mute">${t.got.length} got it</span></div>`).join('');
+      return head + `<div class="stack center" style="gap:6px"><p class="eyebrow" style="color:var(--mint)">Everyone has drawn</p><h1 class="big-points${pts ? '' : ' none'}">+${pts}</h1></div><section class="card stack">${rows}</section>` + driverNext(g);
+    }
+    if (q.drawer === me && !q.drawing) {
+      const opts = q.options.map((o, i) => `<button type="button" class="word-choice" data-act="pic-pick" data-i="${i}"><b>${esc(o.word)}</b><span class="mute">${o.byPlayer ? 'Written by a player' : 'From the game'}</span></button>`).join('');
+      return head + `<div class="row" style="gap:14px">${av(state.you.character, 64, 'You')}<div class="stack" style="gap:2px"><h1 style="margin:0">${esc(state.you.name)}, you're drawing!</h1><span class="soft">Pick a word. Your time starts when you tap.</span></div></div>
+        <div class="stack" style="gap:10px">${opts}</div><p class="mute center" style="margin-top:auto">No pick in time: the first one is chosen.</p>`;
+    }
+    if (q.drawer === me) {
+      const guesses = q.guesses.length ? q.guesses.map((x) => `${esc(nameOf(x.player))}: <b>${esc(x.text)}</b>`).join(' · ') : 'None yet';
+      return head + `<div class="row" style="justify-content:space-between;align-items:baseline"><div class="stack" style="gap:2px"><p class="eyebrow" style="color:var(--soft)">Draw</p><h1 style="margin:0">${esc(q.word)}</h1></div><span class="mute">only you see it</span></div>
+        ${padSlot(`pic:${r.index}:${turnNo}`, true)}
+        <p class="mute" style="margin:0">${q.got.length} of ${q.order.length - 1} got it · wrong guesses: ${guesses}</p>`;
+    }
+    if (q.word) {
+      return head + `<div class="stack center grow" style="justify-content:center;gap:12px"><p class="eyebrow" style="color:var(--mint)">You got it · ${['1st', '2nd', '3rd'][q.place] || `${q.place + 1}th`}</p>
+        <h1 style="font-size:44px;margin:0">${esc(q.word)}</h1><h1 class="big-points">+${q.points}</h1><p class="soft">Keep it to yourself! The others are still guessing.</p></div>
+        <p class="mute center">${q.got.length} of ${q.order.length - 1} got it</p>`;
+    }
+    if (q.drawing) {
+      const mine = (q.mine || []).map((t) => `<span class="wrong">${esc(t)}</span>`).join('');
+      return head + `<div class="card row">${av((person(q.drawer) || {}).character, 36)}<span><b>${esc(nameOf(q.drawer))}</b> <span class="soft">is drawing. Watch the TV!</span></span></div>
+        <label class="stack" style="gap:6px"><span class="mute" style="font-weight:600">Your guess</span><input type="text" id="answer" class="blank typing-input" maxlength="40" value="${esc(draft)}" autocomplete="off"></label>${btn('Guess', 'send')}
+        ${mine ? `<div class="stack" style="gap:6px"><span class="mute" style="font-weight:600">Your guesses</span><div class="row" style="flex-wrap:wrap;gap:8px">${mine}</div></div>` : ''}
+        <p class="mute center" style="margin-top:auto">Guess as often as you like. ${q.got.length ? `${q.got.length} got it already.` : 'First right guess scores the most.'}</p>`;
+    }
+    const last = q.lastTurn;
+    const recap = last ? `<section class="card stack"><p class="mute" style="font-weight:600;margin:0">The word was ${esc(last.word || '(skipped)')}</p><p class="soft" style="margin:0">${last.got.length ? `${listNames(last.got)} got it` : 'Nobody got it'}</p></section>` : '';
+    return head + `<div class="stack center grow" style="justify-content:center;gap:12px">${av((person(q.drawer) || {}).character, 96)}<h1>${esc(nameOf(q.drawer))} is picking a word</h1><p class="soft">Get ready to guess.</p></div>${recap}` +
+      (state.you.driving ? btn(`Skip ${nameOf(q.drawer)}`, 'flag', 'text', 'skip') : '');
+  }
+
+  // ---- Telestrations (D31): write, draw, guess, pass it on; then each chain on the TV ----
+  let suggestAt = 0;
+  function telestrations(g, r) {
+    const q = r.question;
+    const me = state.you.id;
+    const doneMe = q.done.includes(me);
+    const left = q.order.length - q.done.length;
+    const label = q.phase === 'write' ? `step 1 of ${q.steps + 1}` : ['draw', 'guess'].includes(q.phase) ? `step ${q.step + 1} of ${q.steps + 1}` : q.chain != null ? `chain ${q.chain + 1} of ${q.order.length}` : '';
+    const head = `<div class="top"><span class="mute" style="font-weight:600">Telestrations${label ? ` · ${label}` : ''}</span>${r.state === 'open' && r.deadline ? timerChip(r) : ''}</div>`;
+    const waiting = (msg) => `<div class="stack center grow" style="justify-content:center;gap:12px"><h1>${msg}</h1><p class="soft">Waiting for ${left} more.</p></div>`;
+    if (r.state !== 'open') {
+      const pts = (r.points || {})[me] || 0;
+      return head + `<div class="stack center grow" style="justify-content:center;gap:10px"><p class="eyebrow" style="color:var(--mint)">Votes for your moments</p><h1 class="big-points${pts ? '' : ' none'}">+${pts}</h1></div>` + driverNext(g);
+    }
+    if (q.phase === 'write') {
+      if (q.mine && !editing) return head + `<div class="stack center grow" style="justify-content:center;gap:12px"><p class="eyebrow" style="color:var(--soft)">Your chain starts with</p><p class="sent">${esc(q.mine)}</p>${btn('Edit', 'edit-answer', 'ghost')}</div><p class="mute center">Waiting for ${left} more.</p>`;
+      const list = q.suggestions || [];
+      const three = [0, 1, 2].map((k) => list[(suggestAt + k) % Math.max(1, list.length)]).filter(Boolean);
+      const chips = three.map((t) => `<button type="button" class="chip-btn" data-act="tel-suggest" data-t="${esc(t)}">${esc(t)}</button>`).join('');
+      const value = editing && !draft ? q.mine || '' : draft;
+      return head + `<div class="stack" style="gap:4px"><p class="eyebrow" style="color:var(--soft)">Your chain</p><h1 class="question">Write something to draw</h1><p class="soft">It'll be drawn, guessed, drawn again… Funny and specific works best.</p></div>
+        <label class="stack" style="gap:6px"><span class="sr">Your word or phrase</span><input type="text" id="answer" class="blank typing-input" maxlength="60" value="${esc(value)}" autocomplete="off"></label>
+        <div class="stack" style="gap:8px"><span class="mute" style="font-weight:600">Stuck? Tap one</span><div class="row" style="flex-wrap:wrap;gap:8px">${chips}<button type="button" class="chip-btn more" data-act="tel-more" aria-label="Three more">↻</button></div></div>
+        ${btn('Start my chain', 'send')}`;
+    }
+    if (q.phase === 'draw') {
+      if (doneMe) return head + waiting('Done!');
+      return head + `<div class="stack" style="gap:2px"><p class="eyebrow" style="color:var(--soft)">Draw this</p><h1 style="margin:0">${esc(q.prompt)}</h1></div>
+        ${padSlot(`tel:${r.index}:${q.step}`, false)}${btn('Done', 'flag', '', 'done')}<p class="mute center" style="margin:0">No words or letters. When time runs out, your drawing is passed on as it is.</p>`;
+    }
+    if (q.phase === 'guess') {
+      if (doneMe) return head + waiting('Sent!');
+      return head + `<div class="stack" style="gap:2px"><p class="eyebrow" style="color:var(--soft)">Guess</p><h1 style="margin:0">What is this?</h1></div>${sketchSvg(q.strokes)}
+        <label class="stack" style="gap:6px"><span class="sr">Your guess</span><input type="text" id="answer" class="blank typing-input" maxlength="60" value="${esc(draft)}" autocomplete="off" placeholder="Your guess"></label>${btn('Send guess', 'send')}
+        <p class="mute center" style="margin:0">Your guess is what the next person draws.</p>`;
+    }
+    const owner = q.owner === me ? 'your' : `${esc(nameOf(q.owner))}'s`;
+    if (q.phase === 'show') {
+      const all = q.shown >= q.total;
+      return head + `<div class="stack center grow" style="justify-content:center;gap:12px"><p class="eyebrow" style="color:var(--soft)">On the TV</p><h1>Watch ${owner} chain</h1><p class="soft">Step ${q.shown} of ${q.total}</p></div>` +
+        (state.you.driving ? `<div class="drive"><p>You're driving</p>${btn(all ? 'Vote on this chain' : 'Show the next step', 'flag', '', 'next')}</div>` : `<p class="mute center">${esc(nameOf(g.driver))} moves it on.</p>`);
+    }
+    const tiles = q.items.map((it, i) => {
+      const own = it.author === me;
+      const on = q.myVote === i;
+      const win = q.phase === 'result' && (q.winners || []).includes(i);
+      const body = it.strokes ? sketchSvg(it.strokes, 'thumb') : `<span class="said">"${esc(it.text)}"</span>`;
+      return `<button type="button" class="moment${on ? ' mine' : ''}${win ? ' win' : ''}" data-act="tel-vote" data-i="${i}"${own || q.phase === 'result' ? ' disabled' : ''} aria-pressed="${on}">${body}<span class="mute">${own ? 'You' : esc(nameOf(it.author))} ${it.strokes ? 'drew' : i === 0 ? 'wrote' : 'guessed'}${win ? ' · funniest!' : ''}</span></button>`;
+    }).join('');
+    if (q.phase === 'vote') {
+      return head + `<div class="stack" style="gap:4px"><p class="eyebrow" style="color:var(--soft)">Vote</p><h1 class="question">Funniest moment in ${owner} chain?</h1><p class="soft">1 point to whoever made it. Not your own.</p></div><div class="moments">${tiles}</div>`;
+    }
+    return head + `<div class="stack" style="gap:4px"><p class="eyebrow" style="color:var(--mint)">The room voted</p><h1 class="question">${owner === 'your' ? 'Your' : owner} chain</h1></div><div class="moments">${tiles}</div>` +
+      (state.you.driving ? `<div class="drive"><p>You're driving</p>${btn(q.chain + 1 >= q.order.length ? 'See the scores' : 'Next chain', 'flag', '', 'next')}</div>` : '');
+  }
+
   // ---- Fib Finder: find the real answer among everyone's fakes ----
   function fibVote(g, r) {
     const q = r.question;
@@ -845,7 +1051,17 @@
         if (document.activeElement) document.activeElement.blur();
         return;
       }
-      case 'hu': return send({ t: 'answer', answer: { [b.dataset.v]: true } });
+      case 'hu': case 'flag': return send({ t: 'answer', answer: { [b.dataset.v]: true } });
+      case 'pad-ink': case 'pad-thick': case 'pad-undo': case 'pad-clear': return padTool(act, i);
+      case 'pic-pick': return send({ t: 'answer', answer: { pick: i } });
+      case 'tel-vote': return send({ t: 'answer', answer: { vote: i } });
+      case 'tel-more': suggestAt += 3; render(); return;
+      case 'tel-suggest': {
+        draft = b.dataset.t;
+        const box = document.getElementById('answer');
+        if (box) box.value = draft;
+        return;
+      }
       case 'yn': {
         const votes = Object.assign({}, (state.game.round.yourAnswer && state.game.round.yourAnswer.votes) || {});
         votes[i] = b.dataset.v;

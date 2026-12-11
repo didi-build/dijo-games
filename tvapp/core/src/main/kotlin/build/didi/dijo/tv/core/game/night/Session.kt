@@ -52,6 +52,8 @@ class Session internal constructor(
     private val revealedPlays = mutableListOf<RoundPlay>()
     /** Prompts the players wrote in an Input round, for the rounds after it (D31). */
     private val playerPrompts = ArrayDeque<String>()
+    /** Everything written in Input rounds so far, by player. */
+    private val playerWords = linkedMapOf<String, List<String>>()
     /** The player's prompt the current round plays with (its later steps too), if any. */
     private var roundPrompt: String? = null
     /** Every round revealed so far, in order (for end-of-game summaries). */
@@ -185,7 +187,7 @@ class Session internal constructor(
         if (!authored.followsPrevious) roundPrompt = if (authored is TakesPrompt) playerPrompts.removeFirstOrNull() else null
         val content = roundPrompt?.let { (authored as? TakesPrompt)?.withPrompt(it) } ?: authored
         val turn = game.rounds.take(index).count { it.kind == authored.kind && !it.followsPrevious }
-        play = content.play(PlayContext(players, play.takeIf { content.followsPrevious }, random, clock, turn))
+        play = content.play(PlayContext(players, play.takeIf { content.followsPrevious }, random, clock, turn, LinkedHashMap(playerWords), { driver }))
         deadline = content.timerSeconds?.let { now + it * 1000L }
         // A vote nobody can take part in (nothing was written) closes at once.
         if (content.followsPrevious && players.filter(isConnected).all(play!!::hasAnswered)) lock()
@@ -195,7 +197,10 @@ class Session internal constructor(
         if (roundState != RoundState.OPEN) return
         roundState = RoundState.LOCKED
         deadline = null
-        (play as? InputPlay)?.let { playerPrompts.addAll(it.prompts()) }
+        (play as? InputPlay)?.let { input ->
+            playerPrompts.addAll(input.prompts())
+            input.byPlayer().forEach { (who, words) -> playerWords[who] = playerWords[who].orEmpty() + words }
+        }
         if (game.rounds[roundIndex].revealsWhenLocked) return show()
         // A step with nothing to reveal (writing) goes straight on to the next (its vote).
         if (game.rounds[roundIndex].advancesWhenLocked && roundIndex + 1 < roundCount) openRound(roundIndex + 1, clock())

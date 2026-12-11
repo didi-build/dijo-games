@@ -373,6 +373,24 @@ Design "Wave 2b", approved:
     may get its own question (`questionViewFor`, for the word, hint and target); a round can
     run its own timer (`turnDeadline`, `tick`); a step can show itself when answers close
     (`revealsWhenLocked`).
+- **Wave 4 as built (2026-12-11):**
+  - Pictionary (revised with the owner): starts with an Input round (2 words each). Each
+    drawer picks 1 of 3 words (up to 2 written by other players, the rest the round's own,
+    never their own, never one already used; 15 s to pick, else the first). Several players can
+    get it: 3 for the first right guess, 2 for the second, 1 after that; the drawer gets 1 per
+    player who got it. The turn ends when time runs out or everyone has it. A right guesser's
+    phone shows the word; the TV names who got it, never the word. Guessers watch the drawing
+    on the TV, not on their phones. The driver can skip a drawer who hasn't picked.
+  - Telestrations: "Stuck? Tap one" offers 3 of the round's own suggestions (↻ for more);
+    words from earlier games tonight are not remembered (owner agreed). Write 45 s, draw 60 s,
+    guess 20 s, vote 30 s. Words not written in time come from the suggestions; drawings are
+    passed on as they stand; a missing guess becomes "(no guess)". The driver steps through each
+    chain; everyone votes for its funniest moment (not their own), 1 point per vote.
+  - Drawing: 400 × 300 page, 5 colours, thin or thick, undo, clear. Phones send strokes
+    (Pictionary while drawing, Telestrations when the finger lifts); the TV draws them. Phones
+    aren't re-sent an unchanged view, so strokes don't redraw every phone.
+  - Turn-taking plays replace whole values instead of changing them in place, because the TV
+    reads the live play on its own thread.
 - **Telestrations:** 4 to 10 players. Everyone writes their own starting word ("Give me one"
   helps). Even groups draw their own word first; odd groups pass it on first. Draw 60s, guess
   20s, alternating; each chain passes everyone and ends on a guess. The TV plays each chain;

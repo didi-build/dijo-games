@@ -138,7 +138,9 @@ class MostLikelyTest {
     @Test fun `every block describes its fields for the game builder`() {
         SupportedBlocks.forEach { b ->
             val names = b.fields.map { it.name }
-            assertEquals(build.didi.dijo.tv.core.game.block.FieldType.TEXT, b.fields.first().type, "${b.kind} doesn't lead with a text field")
+            // The builder's form leads with the round's main content: a line of text, or a list (words to draw).
+            val lead = b.fields.first().type
+            assertTrue(lead == build.didi.dijo.tv.core.game.block.FieldType.TEXT || lead == build.didi.dijo.tv.core.game.block.FieldType.CHOICES, "${b.kind} doesn't lead with its main content")
             assertEquals(names.distinct(), names, "${b.kind} repeats a field")
             assertTrue(b.fields.all { it.label.isNotBlank() && it.help.isNotBlank() }, "${b.kind} has a field without words")
         }

@@ -35,6 +35,8 @@ class GameHub(val night: Night, private val clock: () -> Long) {
 
     private class Connection(val out: SendChannel<String>) {
         var member: String? = null
+        /** The last view sent, without its clock: an unchanged view isn't sent again. */
+        var lastView: String? = null
     }
 
     /** A phone connected; [out] receives its messages. Returns the connection id. */
@@ -105,7 +107,14 @@ class GameHub(val night: Night, private val clock: () -> Long) {
         if (night.revision == sentRevision) return
         sentRevision = night.revision
         val now = clock()
-        for (c in connections.values) c.out.trySend(PhoneView.of(night, c.member, now).toString())
+        // Most changes matter to every phone; some (a stroke of a drawing) only to the TV.
+        for (c in connections.values) {
+            val view = PhoneView.of(night, c.member, now)
+            val withoutClock = kotlinx.serialization.json.JsonObject(view - "now").toString()
+            if (withoutClock == c.lastView) continue
+            c.lastView = withoutClock
+            c.out.trySend(view.toString())
+        }
         _revision.value = night.revision
     }
 

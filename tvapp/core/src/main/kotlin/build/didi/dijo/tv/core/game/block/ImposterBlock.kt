@@ -66,7 +66,8 @@ data class ImposterContent(val category: String, val word: String, val hint: Str
 /** Who is the imposter in this playing of a case, and the order clues go round. */
 class ImposterCase(val imposter: String?, val order: List<String>) {
     /** Each player's clues so far, one per turn (null: they ran out of time). */
-    val clues = linkedMapOf<String, MutableList<String?>>()
+    // Swapped whole, never changed in place: the TV reads it on its own thread.
+    @Volatile var clues: Map<String, List<String?>> = emptyMap(); internal set
 
     companion object {
         /** A random imposter; clues start with someone else, then go round in opt-in order. */
@@ -154,7 +155,7 @@ class ImposterCluePlay internal constructor(
 
     private fun say(text: String?) {
         val who = speaker ?: return
-        imposterCase.clues.getOrPut(who) { mutableListOf() }.add(text)
+        imposterCase.clues = imposterCase.clues + (who to imposterCase.clues[who].orEmpty() + text)
         next++
         speakerSince = clock()
     }

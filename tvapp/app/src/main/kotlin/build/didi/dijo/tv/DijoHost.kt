@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 object DijoHost {
     private val clock: () -> Long = System::currentTimeMillis
-    val hub = GameHub(Night(clock), clock)
+    val hub = GameHub(Night(clock = clock), clock)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val _library = MutableStateFlow(GameLibrary(emptyList()))
     val library: StateFlow<GameLibrary> = _library.asStateFlow()

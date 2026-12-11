@@ -15,7 +15,7 @@ data class Reaction(val seq: Long, val member: String, val emoji: String, val at
  * call these methods, from one thread or under one lock, and read the state back.
  * Time comes from [clock] so the rules are testable without waiting.
  */
-class Night(private val clock: () -> Long) {
+class Night(private val random: kotlin.random.Random = kotlin.random.Random.Default, private val clock: () -> Long) {
     private val members = linkedMapOf<String, Member>()
     private val lastReactionAt = mutableMapOf<String, Long>()
     private var reactionSeq = 0L
@@ -66,7 +66,7 @@ class Night(private val clock: () -> Long) {
         val current = session
         if (current != null && current.phase != Phase.RESULTS) return Outcome.Refused(Refusal.WRONG_PHASE)
         if (!game.playable) return Outcome.Refused(Refusal.INVALID)
-        session = Session(game, ::isConnected, clock).also { s -> members.values.filter { it.connected }.forEach { s.admit(it.id) } }
+        session = Session(game, ::isConnected, clock, random).also { s -> members.values.filter { it.connected }.forEach { s.admit(it.id) } }
         changed()
         return Outcome.Ok
     }
@@ -102,9 +102,7 @@ class Night(private val clock: () -> Long) {
     /** Call regularly (or at the session's deadline): timed rounds lock on their own. */
     fun tick() {
         val s = session ?: return
-        val before = s.roundState
-        s.tick(clock())
-        if (s.roundState != before) changed()
+        if (s.tick(clock())) changed()
     }
 
     private inline fun act(block: Session.() -> Outcome): Outcome {

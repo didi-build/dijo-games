@@ -87,8 +87,9 @@ object PhoneView {
             put("index", s.game.roundNumber(s.roundIndex) - 1)
             put("count", s.game.roundCount)
             put("state", s.roundState.name.lowercase())
-            put("deadline", s.deadline)
-            put("question", play.questionView())
+            // A timer inside the round (a hot-seat turn, a clue) shows in place of the round's.
+            put("deadline", play.turnDeadline ?: s.deadline)
+            put("question", play.questionViewFor(me, me != null && me in s.players))
             put("answered", ids(s.players.filter(play::hasAnswered)))
             put("yourAnswer", me?.let(play::ownAnswerView) ?: JsonNull)
             put("reveal", if (s.roundState == RoundState.REVEAL) play.revealView() else JsonNull)

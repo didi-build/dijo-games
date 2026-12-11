@@ -2,6 +2,7 @@ package build.didi.dijo.tv.core.game.night
 
 import build.didi.dijo.tv.core.game.LoadedGame
 import build.didi.dijo.tv.core.game.block.InputPlay
+import build.didi.dijo.tv.core.game.block.PlayContext
 import build.didi.dijo.tv.core.game.block.RoundPlay
 import build.didi.dijo.tv.core.game.block.TakesPrompt
 import kotlinx.serialization.json.JsonElement
@@ -17,7 +18,7 @@ enum class Phase { LOBBY, ROUND, RESULTS }
 enum class RoundState { OPEN, LOCKED, REVEAL }
 
 /** Why an action was refused. Phones show these; nothing else changes. */
-enum class Refusal { NOT_A_MEMBER, NOT_THE_DRIVER, WRONG_PHASE, NOT_A_PLAYER, TOO_FEW_PLAYERS, INVALID_ANSWER, IS_THE_TRUTH, INVALID, TOO_SOON }
+enum class Refusal { NOT_A_MEMBER, NOT_THE_DRIVER, WRONG_PHASE, NOT_A_PLAYER, TOO_FEW_PLAYERS, INVALID_ANSWER, IS_THE_TRUTH, GIVES_IT_AWAY, NOT_YOUR_TURN, INVALID, TOO_SOON }
 
 sealed interface Outcome {
     data object Ok : Outcome
@@ -33,6 +34,8 @@ class Session internal constructor(
     private val isConnected: (String) -> Boolean,
     /** For steps that open by themselves (a vote after writing). */
     private val clock: () -> Long = { 0L },
+    /** For anything a round picks at random (an imposter, a target). */
+    private val random: kotlin.random.Random = kotlin.random.Random.Default,
 ) {
     private val roles = linkedMapOf<String, Role>()
     private val watchReasons = mutableMapOf<String, WatchReason>()
@@ -121,11 +124,16 @@ class Session internal constructor(
         if (by != driver) return Outcome.Refused(Refusal.NOT_THE_DRIVER)
         if (phase != Phase.ROUND || roundState == RoundState.REVEAL) return Outcome.Refused(Refusal.WRONG_PHASE)
         lock()
-        if (roundState == RoundState.OPEN) return Outcome.Ok // a writing step: closing it opened the vote
+        // A writing step: closing it opened the vote. A step with nothing to hold back: already shown.
+        if (roundState != RoundState.LOCKED) return Outcome.Ok
+        show()
+        return Outcome.Ok
+    }
+
+    private fun show() {
         roundState = RoundState.REVEAL
         play?.let(revealedPlays::add)
         play?.points()?.forEach { (who, pts) -> if (who in totals) totals[who] = totals.getValue(who) + pts }
-        return Outcome.Ok
     }
 
     /** The driver moves on: the next round, or the results after the last one. */
@@ -144,10 +152,18 @@ class Session internal constructor(
         return Outcome.Ok
     }
 
-    /** Time passing: a timed round locks at its deadline. */
-    internal fun tick(now: Long) {
-        val d = deadline ?: return
-        if (phase == Phase.ROUND && roundState == RoundState.OPEN && now >= d) lock()
+    /** Time passing: a timer inside the round runs out, or a timed round locks at its deadline. True if anything changed. */
+    internal fun tick(now: Long): Boolean {
+        if (phase != Phase.ROUND || roundState != RoundState.OPEN) return false
+        val p = play ?: return false
+        if (p.tick(now)) {
+            if (players.filter(isConnected).all(p::hasAnswered)) lock()
+            return true
+        }
+        val d = deadline ?: return false
+        if (now < d) return false
+        lock()
+        return true
     }
 
     /** Someone dropped: if everyone still connected has answered, close the round. */
@@ -168,7 +184,8 @@ class Session internal constructor(
         val authored = game.rounds[index]
         if (!authored.followsPrevious) roundPrompt = if (authored is TakesPrompt) playerPrompts.removeFirstOrNull() else null
         val content = roundPrompt?.let { (authored as? TakesPrompt)?.withPrompt(it) } ?: authored
-        play = content.play(players, previous = play.takeIf { content.followsPrevious })
+        val turn = game.rounds.take(index).count { it.kind == authored.kind && !it.followsPrevious }
+        play = content.play(PlayContext(players, play.takeIf { content.followsPrevious }, random, clock, turn))
         deadline = content.timerSeconds?.let { now + it * 1000L }
         // A vote nobody can take part in (nothing was written) closes at once.
         if (content.followsPrevious && players.filter(isConnected).all(play!!::hasAnswered)) lock()
@@ -179,6 +196,7 @@ class Session internal constructor(
         roundState = RoundState.LOCKED
         deadline = null
         (play as? InputPlay)?.let { playerPrompts.addAll(it.prompts()) }
+        if (game.rounds[roundIndex].revealsWhenLocked) return show()
         // A step with nothing to reveal (writing) goes straight on to the next (its vote).
         if (game.rounds[roundIndex].advancesWhenLocked && roundIndex + 1 < roundCount) openRound(roundIndex + 1, clock())
     }

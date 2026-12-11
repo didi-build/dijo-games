@@ -42,6 +42,9 @@ interface RoundContent {
     /** False for a step players don't count as a round (the Input round's writing). */
     val countsAsRound: Boolean get() = true
 
+    /** True for a step with nothing secret to hold back: once answers close, it shows at once. */
+    val revealsWhenLocked: Boolean get() = false
+
     /** True for a step with nothing to reveal: once answers close, the next step opens. */
     val advancesWhenLocked: Boolean get() = false
 
@@ -50,7 +53,24 @@ interface RoundContent {
      * [previous] is the previous step's play, for steps that [followsPrevious].
      */
     fun play(players: List<String> = emptyList(), previous: RoundPlay? = null): RoundPlay
+
+    /** A fresh playing with everything the session knows; turn-taking rounds need more than the players. */
+    fun play(context: PlayContext): RoundPlay = play(context.players, context.previous)
 }
+
+/** What a play is started with (D31). */
+class PlayContext(
+    /** The game's players, in opt-in order. */
+    val players: List<String>,
+    /** The previous step's play, for steps that [RoundContent.followsPrevious]. */
+    val previous: RoundPlay? = null,
+    /** For anything picked at random (an imposter, a target, the order of words). */
+    val random: kotlin.random.Random = kotlin.random.Random.Default,
+    /** The session's clock (epoch ms), for timers inside a round. */
+    val clock: () -> Long = { 0L },
+    /** How many rounds of this kind were played before this one: whose turn it is. */
+    val turn: Int = 0,
+)
 
 /**
  * One thing an author fills in for a block, described well enough to build a form from (D25):
@@ -104,6 +124,21 @@ interface RoundPlay {
 
     /** What a phone may see while the round is open: the question, never the answer key. */
     fun questionView(): JsonObject
+
+    /**
+     * What [member]'s phone may see: the same for everyone, except in rounds where some phones
+     * hold a secret (the word, the target) that others mustn't see. [isPlayer] is false for watchers.
+     */
+    fun questionViewFor(member: String?, isPlayer: Boolean): JsonObject = questionView()
+
+    /** A timer inside the round (a hot-seat turn, one player's clue): when it ends, or null. */
+    val turnDeadline: Long? get() = null
+
+    /** The full length of [turnDeadline]'s timer, in seconds. */
+    val turnSeconds: Int? get() = null
+
+    /** Time passing inside the round. True if anything changed. */
+    fun tick(now: Long): Boolean = false
 
     /** [player]'s own answer, for their phone (null if they haven't answered). */
     fun ownAnswerView(player: String): JsonElement?

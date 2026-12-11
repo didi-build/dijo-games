@@ -26,7 +26,7 @@ fun main(args: Array<String>) {
     val library = GameLibrary.fromFiles(
         games.flatMap { dir -> dir.listFiles { f -> f.isFile && f.name.endsWith(".md") }.orEmpty().toList() }.associate { it.name to it.readText() },
     )
-    val hub = GameHub(Night(System::currentTimeMillis), System::currentTimeMillis)
+    val hub = GameHub(Night(clock = System::currentTimeMillis), System::currentTimeMillis)
     hub.startTicker(CoroutineScope(SupervisorJob() + Dispatchers.Default))
 
     val server = GameServer(phone, port, hub, extraRoutes = {

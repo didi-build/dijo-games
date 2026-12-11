@@ -376,4 +376,90 @@ class TvScreensTest {
         compose.onNodeWithText("How the room split").assertExists()
         compose.onNodeWithText("Closer to 50/50 scores more: up to 3 points").assertExists()
     }
+
+    /** Wave 3 (D31): Wavelength, Imposter and Heads Up, step by step. Nothing secret shows before its reveal. */
+    @Test fun `wavelength, imposter and heads up - turns, secrets and reveals`() {
+        joinFour()
+        fun js(t: String) = Json.parseToJsonElement(t)
+        fun everyone() = listOf("ama", "kwesi", "leo", "maya").forEach { night.optIn(it, true) }
+
+        // Wavelength: Ama gives the clue; the target appears only at the reveal.
+        night.pickGame(games.first { it.id == "wavelength" }); everyone(); night.start("ama")
+        refresh()
+        show()
+        save("28-wl-clue")
+        compose.onNodeWithText("Ama is thinking of a clue").assertExists()
+        night.answer("ama", js("""{"text":"A cup of tea"}"""))
+        val target = (night.session!!.play as build.didi.dijo.tv.core.game.block.WavelengthGuessPlay).target
+        night.answer("kwesi", js("""{"dial":$target}"""))
+        night.answer("leo", js("""{"dial":${(target + 9).coerceAtMost(100)}}"""))
+        refresh()
+        save("29-wl-guess")
+        compose.onNodeWithText("Round 1 of 6 · Wavelength · guess").assertExists()
+        compose.onNodeWithText("\u201CA cup of tea\u201D").assertExists()
+        night.answer("maya", js("""{"dial":${if (target > 50) 5 else 95}}"""))
+        night.reveal("ama")
+        refresh()
+        save("30-wl-reveal")
+        compose.onNodeWithText("The target").assertExists()
+
+        // Imposter: clues one at a time, talk, vote, caught, steal.
+        night.closeGame()
+        night.pickGame(games.first { it.id == "imposter" }); everyone(); night.start("ama")
+        val first = night.session!!.play as build.didi.dijo.tv.core.game.block.ImposterCluePlay
+        val imp = first.imposterCase.imposter!!
+        val clues = mutableListOf("gravy", "roast", "crispy", "Christmas", "oven", "feathers", "carve", "golden", "stuffing", "wishbone", "leftovers", "basted")
+        fun say() { val p = night.session!!.play as build.didi.dijo.tv.core.game.block.ImposterCluePlay; night.answer(p.speaker!!, js("""{"text":"${clues.removeAt(0)}"}""")) }
+        say(); say()
+        refresh()
+        save("31-imp-clues")
+        compose.onNodeWithText("Who doesn't know the word?").assertExists()
+        compose.onNodeWithText("Turkey").assertDoesNotExist() // the word never shows on the TV
+        say(); say()
+        refresh()
+        save("32-imp-talk")
+        compose.onNodeWithText("Talk it over").assertExists()
+        repeat(2) { night.next("ama"); repeat(4) { say() } }
+        night.next("ama")
+        val others = listOf("ama", "kwesi", "leo", "maya").filter { it != imp }
+        others.take(2).forEach { night.answer(it, js("""{"choice":"$imp"}""")) }
+        refresh()
+        save("33-imp-vote")
+        compose.onNodeWithText("Who's the imposter?").assertExists()
+        night.answer(others[2], js("""{"choice":"$imp"}"""))
+        night.answer(imp, js("""{"choice":"${others[0]}"}"""))
+        refresh()
+        save("34-imp-caught")
+        compose.onNodeWithText("Turkey").assertDoesNotExist()
+        night.answer(imp, js("""{"text":"turkey"}"""))
+        night.reveal("ama")
+        refresh()
+        save("35-imp-reveal")
+        compose.onNodeWithText("Turkey").assertExists()
+
+        // Heads Up: the hot seat's turn (no word on the TV), between turns, the round's summary.
+        night.closeGame()
+        night.pickGame(games.first { it.id == "heads-up" }); everyone(); night.start("ama")
+        night.answer("ama", js("""{"start":true}"""))
+        val hu = night.session!!.play as build.didi.dijo.tv.core.game.block.HeadsUpPlay
+        repeat(3) { night.answer("ama", js("""{"got":true}""")) }
+        night.answer("ama", js("""{"pass":true}"""))
+        val word = hu.word!!
+        refresh()
+        save("36-hu-turn")
+        compose.onNodeWithText("Help Ama guess the word").assertExists()
+        compose.onNodeWithText(word).assertDoesNotExist()
+        now += 60_000; night.tick()
+        refresh()
+        save("37-hu-next")
+        compose.onNodeWithText("Kwesi is up next").assertExists()
+        listOf("kwesi", "leo", "maya").forEach { who ->
+            night.answer(who, js("""{"start":true}"""))
+            repeat(if (who == "leo") 5 else 1) { night.answer(who, js("""{"got":true}""")) }
+            now += 60_000; night.tick()
+        }
+        refresh()
+        save("38-hu-summary")
+        compose.onNodeWithText("Round over").assertExists()
+    }
 }

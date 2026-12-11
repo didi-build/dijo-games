@@ -125,3 +125,37 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 #toast { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: 90vw; padding: 12px 18px; border-radius: 16px; background: #1a1d2b; border: 1px solid var(--line); font-weight: 600; font-size: 15px; z-index: 10; }
 #offline { position: fixed; top: 0; left: 0; right: 0; padding: 10px; text-align: center; background: #3a2a10; color: #ffd9a8; font-weight: 600; font-size: 14px; z-index: 10; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Wavelength (D31): the scale, with the target and dials as pins */
+.scale { display: flex; flex-direction: column; gap: 6px; }
+.scale .bar { position: relative; height: 54px; border-radius: 16px; overflow: hidden; background: linear-gradient(90deg, #4da3ff, #8e8cff 50%, #ff7a8a); }
+.scale .pin { position: absolute; top: 0; bottom: 0; width: 6px; margin-left: -3px; border-radius: 4px; background: #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.35); }
+/* The target: an exact line inside its "close" zone (±12 on the dial); its label kept inside the bar. */
+.scale .zone { position: absolute; top: 0; bottom: 0; background: rgba(255,255,255,.3); }
+.scale .pin.target { width: 3px; margin-left: -1.5px; border-radius: 0; box-shadow: none; }
+.scale .label { position: absolute; top: 4px; transform: translateX(-50%); font-size: 12px; font-weight: 700; color: #06080c; background: #fff; padding: 2px 6px; border-radius: 6px; white-space: nowrap; }
+.scale .pin.me { background: var(--ink); width: 8px; margin-left: -4px; }
+.scale .pin.other { background: rgba(6,8,12,.7); }
+.scale .ends { display: flex; justify-content: space-between; font-weight: 600; color: var(--soft); }
+.dial { width: 100%; height: 44px; accent-color: var(--me); }
+
+/* Imposter */
+.secret { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px; border-radius: 22px; background: rgba(142,140,255,.10); border: 1px solid rgba(142,140,255,.4); text-align: center; }
+.secret.imp { background: rgba(255,122,138,.10); border-color: rgba(255,122,138,.45); }
+.secret .big { font: 900 36px/1.05 var(--display); }
+.secret .imp-hint { padding: 6px 14px; border-radius: 99px; background: rgba(255,255,255,.08); }
+.clues { list-style: none; margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.clues li { display: flex; gap: 10px; font-size: 14px; }
+.clues li b { width: 60px; flex-shrink: 0; }
+.suspect { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); color: var(--ink); text-align: left; font: inherit; }
+.suspect.mine { background: var(--me); border-color: var(--me); color: #0b0a1f; }
+.suspect.mine .soft { color: #0b0a1f; }
+
+/* Heads Up */
+.hu-word { font: 900 64px/1 var(--display); overflow-wrap: anywhere; }
+.count { padding: 10px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); font: 800 18px/1 var(--display); }
+.count.got { background: rgba(94,234,212,.12); border-color: rgba(94,234,212,.4); }
+.hu-buttons { display: grid; grid-template-columns: 1fr 1.6fr; gap: 12px; }
+.hu-buttons button { padding: 30px 10px; border-radius: 24px; font: 800 24px/1 var(--display); }
+.hu-pass { border: 1px solid rgba(255,255,255,.2); background: var(--card); color: var(--ink); }
+.hu-got { border: 0; background: var(--mint); color: #06231f; font-weight: 900 !important; }

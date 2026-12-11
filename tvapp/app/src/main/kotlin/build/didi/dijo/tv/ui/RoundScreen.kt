@@ -44,6 +44,12 @@ import build.didi.dijo.tv.core.game.block.SplitVoteContent
 import build.didi.dijo.tv.core.game.block.SplitVotePlay
 import build.didi.dijo.tv.core.game.block.HivemindContent
 import build.didi.dijo.tv.core.game.block.InputContent
+import build.didi.dijo.tv.core.game.block.HeadsUpContent
+import build.didi.dijo.tv.core.game.block.ImposterClueContent
+import build.didi.dijo.tv.core.game.block.ImposterStealContent
+import build.didi.dijo.tv.core.game.block.ImposterVotePlay
+import build.didi.dijo.tv.core.game.block.WavelengthGuessContent
+import build.didi.dijo.tv.core.game.block.WavelengthGuessPlay
 import build.didi.dijo.tv.core.game.block.HivemindPlay
 import build.didi.dijo.tv.core.game.block.QuipVoteContent
 import build.didi.dijo.tv.core.game.block.QuipVotePlay
@@ -77,22 +83,28 @@ fun RoundScreen(g: TvGame, r: TvRound, now: Long) {
             Wordmark()
             Spacer(Modifier.width(12.dp))
             val which = if (r.content is InputContent) "Before round 1" else "Round ${r.index + 1} of ${r.count}"
-            Body("$which · ${g.game.title}${if (r.content.followsPrevious) " · vote" else ""}", 15.sp, maxLines = 1)
+            Body(turnStepLabel(r, g.game.title) ?: "$which · ${g.game.title}${if (r.content.followsPrevious) " · vote" else ""}", 15.sp, maxLines = 1)
             Spacer(Modifier.weight(1f))
             when (r.state) {
-                RoundState.OPEN -> r.deadline?.let { d -> r.content.timerSeconds?.let { TimerRing(d, it, now) } }
+                RoundState.OPEN -> r.deadline?.let { d -> r.timerSeconds?.let { TimerRing(d, it, now) } }
                 RoundState.LOCKED -> Tag("Answers are in", Dijo.Surface2, Dijo.Ink)
                 RoundState.REVEAL -> Tag(
                     when (r.content) {
                         is GuessContent -> "Answer revealed"; is MostLikelyContent -> "The room has spoken"
                         is HivemindContent -> "The hive has spoken"; is QuipVoteContent -> "Who wrote what"
-                        is FibVoteContent -> "The truth"; is SplitVoteContent -> "How the room split"; else -> "Results"
+                        is FibVoteContent -> "The truth"; is SplitVoteContent -> "How the room split"
+                        is WavelengthGuessContent -> "The target"; is ImposterClueContent -> "Clues are in"
+                        is ImposterStealContent -> "The imposter was…"; is HeadsUpContent -> "Round over"; else -> "Results"
                     },
                     if (r.content is GuessContent) Dijo.Ok else look.color, Dijo.IrisInk,
                 )
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val turn = turnHeadline(r, names)
+        if (turn != null) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Eyebrow(turn.first, look.color)
+            Display(turn.second, if (r.state == RoundState.REVEAL) 32.sp else 44.sp, Modifier.widthIn(max = 1000.dp), maxLines = 2)
+        } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val ml = r.content as? MostLikelyContent
             (r.content as? GuessContent)?.subject?.takeIf { it.isNotBlank() }?.let { Eyebrow(it, Dijo.Iris) }
             if (ml != null) Eyebrow("Who's most likely to…", look.color)
@@ -112,7 +124,7 @@ fun RoundScreen(g: TvGame, r: TvRound, now: Long) {
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             val reveal = r.revealed as? ChoicePlay
-            when (val c = r.content) {
+            if (!TurnBody(r, g.players, names, look.color)) when (val c = r.content) {
                 is GuessContent -> Options(c.options, reveal?.pickedBy(), correct = if (reveal != null) c.correct else null, names)
                 is PollContent -> if (reveal != null) PollBars(c.options, reveal.pickedBy(), names) else Options(c.options, null, null, names)
                 is MostLikelyContent -> (r.revealed as? MostLikelyPlay)?.let { MostLikelyReveal(it, names, look.color) } ?: Nominees(g.players)
@@ -208,9 +220,12 @@ private fun Footer(g: TvGame, r: TvRound) = Row(verticalAlignment = Alignment.Ce
     when (r.state) {
         RoundState.REVEAL -> {
             val points = r.revealed?.points().orEmpty().filterValues { it > 0 }
+            val turnLine = turnFooter(r, (g.players + g.watchers).associateBy { it.id }, g.driver)
             val ml = r.revealed as? MostLikelyPlay
             val quip = r.revealed as? QuipVotePlay
-            if (ml != null) {
+            if (turnLine != null) {
+                Body(turnLine, 16.sp, color = Dijo.Ink, maxLines = 1)
+            } else if (ml != null) {
                 selfVoteLine(ml, (g.players + g.watchers).associateBy { it.id })?.let { Body(it, 16.sp, maxLines = 1) }
             } else if (quip != null) {
                 val won = quip.winners().mapNotNull { id -> g.players.firstOrNull { it.id == id }?.name }
@@ -230,7 +245,9 @@ private fun Footer(g: TvGame, r: TvRound) = Row(verticalAlignment = Alignment.Ce
             Spacer(Modifier.weight(1f))
             Body(g.driver?.let { "${it.name} moves on from their phone" } ?: "", 14.sp, color = Dijo.Mute, maxLines = 1)
         }
-        else -> {
+        else -> if (!showsAnswered(r)) {
+            Body(turnFooter(r, (g.players + g.watchers).associateBy { it.id }, g.driver) ?: "", 16.sp, color = Dijo.InkSoft, maxLines = 1)
+        } else {
             g.players.forEach { p ->
                 val done = p.id in r.answered
                 Box(Modifier.padding(end = 7.dp).alpha(if (done) 1f else 0.35f)) { Avatar(p.character, 33.dp, label = p.name) }
@@ -242,6 +259,8 @@ private fun Footer(g: TvGame, r: TvRound) = Row(verticalAlignment = Alignment.Ce
             val hint = when {
                 r.state == RoundState.LOCKED -> g.driver?.let { "${it.name} reveals it from their phone" } ?: ""
                 r.content is InputContent -> "Write on your phone · nobody will know whose is whose"
+                r.live is ImposterVotePlay -> "Vote on your phone · not for yourself"
+                r.live is WavelengthGuessPlay -> "Turn your dial on your phone"
                 r.content is MostLikelyContent -> "Vote on your phone · votes stay secret until the reveal"
                 r.content is HivemindContent -> "Type on your phone · answers stay hidden until the reveal"
                 r.content is QuipWriteContent -> "Write on your phone · everyone votes next"

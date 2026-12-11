@@ -50,10 +50,13 @@ data class TvState(
                     index = s.game.roundNumber(s.roundIndex) - 1,
                     count = s.game.roundCount,
                     state = s.roundState,
-                    deadline = s.deadline,
+                    // A timer inside the round (a hot-seat turn, one clue) shows in place of the round's.
+                    deadline = play.turnDeadline ?: s.deadline,
+                    timerSeconds = play.turnSeconds ?: play.content.timerSeconds,
                     content = play.content,
                     answered = s.players.filter(play::hasAnswered).toSet(),
                     revealed = play.takeIf { s.roundState == RoundState.REVEAL },
+                    live = play,
                     voteEntries = when (play) {
                         is QuipVotePlay -> play.entries
                         is FibVotePlay -> play.entries
@@ -89,6 +92,8 @@ data class TvRound(
     val count: Int,
     val state: RoundState,
     val deadline: Long?,
+    /** The full length of [deadline]'s timer, in seconds. */
+    val timerSeconds: Int?,
     val content: RoundContent,
     /** Who has answered (never what). */
     val answered: Set<String>,
@@ -96,4 +101,10 @@ data class TvRound(
     val revealed: RoundPlay?,
     /** A vote on what the room wrote: the answers up for it, authors removed. */
     val voteEntries: List<Entry> = emptyList(),
+    /**
+     * The round as it's being played, for turn-taking rounds whose public progress the TV shows
+     * (whose go it is, the clues so far). The TV is in front of everyone: screens may show only
+     * what [RoundPlay.questionView] would, never a word, a target or an imposter before the reveal.
+     */
+    val live: RoundPlay? = null,
 )

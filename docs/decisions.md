@@ -358,6 +358,21 @@ Design "Wave 2b", approved:
 - **Wavelength (`## wavelength`: `left:`, `right:`, `timer:` 45, `guesstimer:` 30):** 6 rounds;
   the clue-giver rotates, sees the target, writes a clue; others drag a dial. Bullseye 3,
   close 2, nearby 1; the clue-giver gets the average, rounded.
+- **Wave 3 as built (2026-12-11):**
+  - Imposter: 3–12 players. Clue timer 30 s each (confirmed); out of time = skipped, shown
+    as "·". Vote 45 s, steal 20 s (confirmed). A clue that says the word is refused, except
+    from the imposter (refusing it would tell them the word). A tie at the top counts as
+    caught. The talk after each turn is the step's reveal: the driver moves on.
+  - Heads Up: words are shared out from one shuffled deck (reshuffled when it runs out; an
+    unfinished word goes back). Anyone may skip a hot-seat player who hasn't started (the
+    driver's phone shows "Skip"), for someone who left or isn't ready.
+  - Wavelength: the dial runs 0–100; bullseye within 5, close within 12, nearby within 20.
+    The clue-giver's average is over those who guessed. The target is never on the TV or a
+    guesser's phone before the reveal.
+  - Engine: plays get a `PlayContext` (players, previous step, random, clock, turn); a phone
+    may get its own question (`questionViewFor`, for the word, hint and target); a round can
+    run its own timer (`turnDeadline`, `tick`); a step can show itself when answers close
+    (`revealsWhenLocked`).
 - **Telestrations:** 4 to 10 players. Everyone writes their own starting word ("Give me one"
   helps). Even groups draw their own word first; odd groups pass it on first. Draw 60s, guess
   20s, alternating; each chain passes everyone and ends on a guess. The TV plays each chain;

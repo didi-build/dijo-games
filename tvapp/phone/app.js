@@ -16,6 +16,8 @@
     TOO_FEW_PLAYERS: 'Not enough players yet.',
     INVALID_ANSWER: "That answer didn't go through.",
     IS_THE_TRUTH: "That's the real answer! Write a fake one.",
+    GIVES_IT_AWAY: "No saying the word! Try another clue.",
+    NOT_YOUR_TURN: 'Not your turn yet.',
     TOO_SOON: 'Easy! One at a time.',
     NOT_A_MEMBER: 'Join first.',
     INVALID: "That didn't work.",
@@ -40,6 +42,7 @@
   let editing = false; // reopened a sent answer to change it
   let typingFor = ''; // the round the draft belongs to
   let fillDraft = {}; // Mad Libs / Split the Room: what's typed in each blank
+  let dial = null; // Wavelength: where your dial is while you drag it, { key, value }
 
   // ---- connection ----
   let ws = null;
@@ -81,7 +84,7 @@
   const listNames = (ids) => ids.map(nameOf).reduce((s, n, i, a) => s + (i === 0 ? '' : i === a.length - 1 ? ' and ' : ', ') + esc(n), '');
   const top = (right) => `<div class="top"><span class="brand">dijo</span>${right || ''}</div>`;
   const myPill = () => state.you ? `<span class="pill">${av(state.you.character, 28)}${esc(state.you.name)}</span>` : '';
-  const btn = (label, action, cls) => `<button type="button" class="btn ${cls || ''}" data-act="${action}">${label}</button>`;
+  const btn = (label, action, cls, value) => `<button type="button" class="btn ${cls || ''}" data-act="${action}"${value ? ` data-v="${value}"` : ''}>${label}</button>`;
 
   function setMyColor() {
     const c = (state && state.you && state.you.character.color) || (picker && picker.color) || 'iris';
@@ -159,6 +162,11 @@
     const r = g.round;
     const q = r.question;
     if (q.kind === 'input') return inputPrompts(g, r);
+    if (q.kind === 'wavelength' || q.kind === 'wlguess') return wavelength(g, r);
+    if (q.kind === 'impclue') return impClue(g, r);
+    if (q.kind === 'impvote') return impVote(g, r);
+    if (q.kind === 'impsteal') return impSteal(g, r);
+    if (q.kind === 'headsup') return headsUp(g, r);
     if (q.kind === 'mostlikely') return mostLikely(g, r);
     if (q.kind === 'hivemind' || q.kind === 'quip') return typing(g, r);
     if (q.kind === 'vote') return quipVote(g, r);
@@ -257,7 +265,12 @@
   // ---- typing rounds (Wave 2a): Hivemind, and Quip Clash's writing step ----
   function typingKey(g) {
     const r = g && g.round;
-    return r && ['hivemind', 'quip', 'fill'].includes(r.question.kind) ? `type:${r.index}:${r.question.kind}` : '';
+    if (!r) return '';
+    const q = r.question;
+    if (['hivemind', 'quip', 'fill', 'input', 'wavelength', 'wlguess', 'impsteal'].includes(q.kind)) return `type:${r.index}:${q.kind}`;
+    // Imposter: a fresh box each time it's someone's go.
+    if (q.kind === 'impclue') return `type:${r.index}:impclue:${q.turn}:${q.speaker}`;
+    return '';
   }
 
   function roundHead(r, label) {
@@ -388,6 +401,167 @@
       <p class="mute center" style="margin-top:auto">The game plays everyone's prompts first, mixed up, then its own.</p>`;
   }
 
+  // ---- Wavelength (D31): one clue-giver sees the target; everyone else turns their dial ----
+  function scale(q, marks) {
+    const pins = marks.map((m) => (m.cls === 'target'
+      ? `<span class="zone" style="left:${m.at - 12}%;width:24%"></span><span class="pin target" style="left:${m.at}%"></span><span class="label" style="left:${Math.min(90, Math.max(10, m.at))}%">Target</span>`
+      : `<span class="pin ${m.cls || ''}" style="left:${m.at}%" title="${esc(m.label || '')}"></span>`)).join('');
+    return `<div class="scale"><div class="bar">${pins}</div><div class="ends"><span>${esc(q.left)}</span><span>${esc(q.right)}</span></div></div>`;
+  }
+
+  function wavelength(g, r) {
+    const q = r.question;
+    const me = state.you.id;
+    const giving = q.giver === me;
+    const head = roundHead(r, q.kind === 'wavelength' ? 'clue' : 'guess');
+    const target = q.target != null ? [{ at: q.target, cls: 'target' }] : [];
+    if (q.kind === 'wavelength') { // the clue step
+      if (!giving) {
+        return head + `<div class="stack center grow" style="justify-content:center;gap:14px">${av((person(q.giver) || {}).character, 96, nameOf(q.giver))}
+          <h1>${esc(nameOf(q.giver))} is thinking of a clue</h1><p class="soft">They can see a secret spot on the scale. Get ready to turn your dial.</p></div>${scale(q, [])}`;
+      }
+      return head + `<div class="stack" style="gap:4px"><p class="eyebrow" style="color:var(--soft)">You're the clue-giver</p><h1 class="question">Give a clue that lands on the target</h1></div>
+        ${scale(q, target)}
+        <label class="stack" style="gap:6px"><span class="mute" style="font-weight:600">Your clue</span>
+        <input type="text" id="answer" class="blank typing-input" maxlength="${q.maxLength}" placeholder="Something in between…" value="${esc(draft)}" autocomplete="off"></label>${btn('Send clue', 'send')}
+        <p class="mute center" style="margin-top:auto">Only you can see the target. Everyone scores more the closer they get, and so do you.</p>`;
+    }
+    const clue = q.clue ? `<h1 class="question">"${esc(q.clue)}"</h1>` : '<h1 class="question">No clue this time</h1>';
+    const ask = `<div class="stack" style="gap:4px"><p class="eyebrow" style="color:var(--soft)">${esc(nameOf(q.giver))}'s clue</p>${clue}</div>`;
+    if (r.state === 'open') {
+      if (giving) return head + ask + scale(q, target) + `<p class="soft center" style="margin-top:auto">Everyone's turning their dial. You score their average.</p>`;
+      const mine = dial && dial.key === typingKey(g) ? dial.value : r.yourAnswer ? r.yourAnswer.dial : 50;
+      return head + ask + scale(q, [{ at: mine, cls: 'me' }]) +
+        `<input type="range" class="dial typing-input" data-dial min="0" max="100" value="${mine}" aria-label="Your dial, from ${esc(q.left)} to ${esc(q.right)}">
+        <p class="mute center dial-note">${r.yourAnswer ? 'Saved. Move it until time runs out.' : 'Drag to where the clue lands.'}</p>`;
+    }
+    if (r.state === 'locked') {
+      return head + ask + `<div class="stack center grow" style="justify-content:center"><h1>Dials are in</h1></div>` +
+        (state.you.driving ? `<div class="drive"><p>You're driving</p>${btn('Show the target', 'reveal')}</div>` : `<p class="mute center">Waiting for ${esc(nameOf(g.driver))} to reveal it.</p>`);
+    }
+    const rv = r.reveal;
+    const pts = (r.points || {})[me] || 0;
+    const marks = [{ at: rv.target, cls: 'target' }].concat(Object.entries(rv.dials).map(([id, d]) => ({ at: d, cls: id === me ? 'me' : 'other', label: nameOf(id) })));
+    const rows = Object.entries(r.points || {}).sort((a, b) => b[1] - a[1]).map(([id, n]) => `<div class="row" style="justify-content:space-between"><span>${id === me ? 'You' : esc(nameOf(id))}${id === q.giver ? ' <span class="mute">(clue)</span>' : ''}</span><b>+${n}</b></div>`).join('');
+    const title = giving ? 'Your clue scored' : pts === 3 ? 'Bullseye!' : pts ? 'Close!' : 'Not quite';
+    return head + ask + scale(q, marks) + `<div class="stack center" style="gap:8px"><p class="eyebrow" style="color:var(--mint)">${title}</p><h1 class="big-points${pts ? '' : ' none'}">+${pts}</h1></div>
+      <section class="card stack">${rows || '<p class="mute">Nobody turned their dial.</p>'}</section>` + driverNext(g);
+  }
+
+  // ---- Imposter (D31): clues one at a time, a vote, and a caught imposter's steal ----
+  function caseHead(r, label) {
+    return `<div class="top"><span class="mute" style="font-weight:600">Case ${r.index + 1} of ${r.count}${label ? ` · ${label}` : ''}</span>${r.state === 'open' ? timerChip(r) : `<span class="mute">Your score <b style="color:var(--ink)">${state.game.scores[state.you.id] || 0}</b></span>`}</div>`;
+  }
+
+  function secretCard(q) {
+    if (q.imposter) {
+      return `<div class="secret imp"><span class="big">You're the imposter</span><span class="soft">Category: <b style="color:var(--ink)">${esc(q.category)}</b></span>
+        ${q.hint ? `<span class="imp-hint">Your hint: <b>${esc(q.hint)}</b></span><span class="mute">The hint is only for turn 1</span>` : '<span class="mute">Blend in. Listen for the word.</span>'}</div>`;
+    }
+    if (q.word) return `<div class="secret"><span class="soft">Category: ${esc(q.category)}</span><span class="mute">The secret word is</span><span class="big">${esc(q.word)}</span></div>`;
+    return `<div class="secret"><span class="soft">Category: ${esc(q.category)}</span></div>`;
+  }
+
+  function clueList(q) {
+    const ids = q.order || q.options || Object.keys(q.clues);
+    const rows = ids.filter((id) => (q.clues[id] || []).length).map((id) => `<li><b style="color:${(person(id) || { character: {} }).character.color || 'var(--ink)'}">${id === state.you.id ? 'You' : esc(nameOf(id))}</b><span class="soft">${q.clues[id].map((c) => (c === null ? '·' : esc(c))).join(' · ')}</span></li>`).join('');
+    return rows ? `<p class="mute" style="font-weight:600;margin:0">Clues so far</p><ol class="clues">${rows}</ol>` : '';
+  }
+
+  function impClue(g, r) {
+    const q = r.question;
+    const me = state.you.id;
+    if (r.state !== 'open') { // talk it over
+      const last = q.turn >= q.turns;
+      return caseHead(r, `turn ${q.turn} of ${q.turns}`) + secretCard(q) + `<div class="stack center" style="gap:4px"><h1>Talk it over</h1><p class="soft">Who doesn't know the word?</p></div>` + clueList(q) +
+        (state.you.driving ? `<div class="drive" style="margin-top:auto"><p>You're driving</p>${btn(last ? 'Start the vote' : 'Next turn', 'next')}</div>` : `<p class="mute center" style="margin-top:auto">${esc(nameOf(g.driver))} moves on when you're ready.</p>`);
+    }
+    const head = caseHead(r, `turn ${q.turn} of ${q.turns}`);
+    if (q.speaker === me) {
+      return head + secretCard(q) + `<div class="row"><span style="font:900 22px/1 Nunito,sans-serif">Your turn</span><span class="soft">${q.imposter ? 'Sound like you know it' : "Prove you know it, but don't give it away"}</span></div>
+        <label class="stack" style="gap:6px"><span class="sr">Your clue</span><input type="text" id="answer" class="blank typing-input" maxlength="${q.maxLength}" placeholder="One word is best" value="${esc(draft)}" autocomplete="off"></label>${btn('Send clue', 'send')}` + clueList(q);
+    }
+    const order = q.order || [];
+    const next = order[order.indexOf(q.speaker) + 1];
+    return head + secretCard(q) + `<div class="card row">${av((person(q.speaker) || {}).character, 36)}<span><b>${esc(nameOf(q.speaker))}</b> <span class="soft">is giving a clue.${next === me ? " You're next." : ''}</span></span></div>` + clueList(q);
+  }
+
+  function impVote(g, r) {
+    const q = r.question;
+    const me = state.you.id;
+    const mine = r.yourAnswer ? r.yourAnswer.choice : null;
+    const tiles = q.options.filter((id) => id !== me).map((id) => {
+      const sel = mine === id;
+      const said = (q.clues[id] || []).map((c) => (c === null ? '·' : c)).join(' · ');
+      return `<button type="button" class="suspect${sel ? ' mine' : ''}" data-act="vote" data-id="${esc(id)}" aria-pressed="${sel}">${av((person(id) || {}).character, 40)}<span class="stack" style="gap:2px;align-items:flex-start"><b>${esc(nameOf(id))}</b><span class="soft">${esc(said || 'no clues')}</span></span></button>`;
+    }).join('');
+    const yours = q.imposter ? "You're the imposter: vote to blend in." : q.word ? `Your word was <b style="color:var(--ink)">${esc(q.word)}</b>` : '';
+    return caseHead(r, 'vote') + `<div class="stack" style="gap:4px"><p class="eyebrow" style="color:var(--bad)">Imposter</p><h1 class="question">Who's the imposter?</h1><p class="soft">${yours}</p></div>
+      <div class="stack" style="gap:8px">${tiles}</div><p class="mute center" style="margin-top:auto">Not yourself. Change your vote until time runs out.</p>`;
+  }
+
+  function impSteal(g, r) {
+    const q = r.question;
+    const me = state.you.id;
+    if (r.state === 'open') { // a caught imposter is guessing
+      if (q.imposter === me) {
+        return caseHead(r, 'caught') + `<div class="stack center" style="gap:10px">${av(state.you.character, 96, 'You')}<h1>You were caught!</h1>
+          <p class="soft">${q.votesFor} of ${q.voters} voted for you. Guess the word to steal the case: <b style="color:var(--ink)">+2</b> for you, nothing for them.</p></div>
+          <label class="stack" style="gap:6px"><span class="mute" style="font-weight:600">Category: ${esc(q.category)}. The word is…</span>
+          <input type="text" id="answer" class="blank typing-input" maxlength="40" value="${esc(draft)}" autocomplete="off"></label>${btn('Steal it', 'send')}
+          <p class="mute center" style="margin-top:auto">One guess. Spelling and capitals are forgiven.</p>`;
+      }
+      return caseHead(r, 'caught') + `<div class="stack center grow" style="justify-content:center;gap:12px">${av((person(q.imposter) || {}).character, 96)}
+        <h1>${esc(nameOf(q.imposter))} was caught!</h1><p class="soft">They get one guess at ${q.word ? `<b style="color:var(--ink)">${esc(q.word)}</b>` : 'the word'} to steal the case.</p></div>`;
+    }
+    if (r.state === 'locked') {
+      return caseHead(r) + `<div class="stack center grow" style="justify-content:center"><h1>${q.caught ? 'The guess is in' : 'Votes are in'}</h1></div>` +
+        (state.you.driving ? `<div class="drive"><p>You're driving</p>${btn('Reveal the imposter', 'reveal')}</div>` : `<p class="mute center">Waiting for ${esc(nameOf(g.driver))} to reveal it.</p>`);
+    }
+    const rv = r.reveal;
+    const pts = (r.points || {})[me] || 0;
+    const imp = rv.imposter === me ? 'You were' : `${esc(nameOf(rv.imposter))} was`;
+    const outcome = !rv.caught ? `${imp} the imposter, and got away with it.`
+      : rv.stolen ? `${imp} the imposter. Caught, but stole it by guessing <b style="color:var(--ink)">${esc(rv.guess)}</b>!`
+      : `${imp} the imposter. Caught${rv.guess ? `, and guessed <b style="color:var(--ink)">${esc(rv.guess)}</b>` : ''}.`;
+    return caseHead(r) + `<div class="stack center grow" style="justify-content:center;gap:12px">${av((person(rv.imposter) || {}).character, 96)}
+      <p class="eyebrow" style="color:var(--bad)">The word was ${esc(rv.word)}</p><p class="soft">${outcome}</p><h1 class="big-points${pts ? '' : ' none'}">+${pts}</h1></div>` + driverNext(g, 'case');
+  }
+
+  // ---- Heads Up (D31): the hot-seat player taps; everyone else sees the word ----
+  function headsUp(g, r) {
+    const q = r.question;
+    const me = state.you.id;
+    const head = `<div class="top"><span class="mute" style="font-weight:600">Round ${r.index + 1} of ${r.count} · ${esc(q.category)}</span>${r.state === 'open' && q.running ? timerChip(r) : ''}</div>`;
+    if (r.state !== 'open') {
+      const rows = (r.reveal ? r.reveal.turns : []).slice().sort((a, b) => b.got.length - a.got.length)
+        .map((t) => `<div class="row" style="justify-content:space-between"><span>${t.player === me ? 'You' : esc(nameOf(t.player))}</span><b>${t.got.length}</b></div>`).join('');
+      return head + `<div class="stack center" style="gap:6px"><p class="eyebrow" style="color:var(--mint)">Round over</p><h1>Words got</h1></div><section class="card stack">${rows}</section>` + driverNext(g);
+    }
+    const counts = `<div class="row" style="justify-content:center"><span class="count got">${q.got} got</span><span class="count">${q.passed} passed</span></div>`;
+    if (q.seat === me && !q.running) {
+      return head + `<div class="stack center grow" style="justify-content:center;gap:14px">${av(state.you.character, 120, 'You')}<h1>${esc(state.you.name)}, you're up!</h1>
+        <p class="soft">Category: <b style="color:var(--ink)">${esc(q.category)}</b>. Your friends will see the words; you won't. As many as you can before time runs out.</p></div>
+        ${btn('Start my turn', 'hu', '', 'start')}<p class="mute center">Tap Got it when you guess right, Pass to skip.</p>`;
+    }
+    if (q.seat === me) {
+      return head + `<div class="stack center grow" style="justify-content:center;gap:12px"><span class="soft">Word ${q.got + q.passed + 1} · ${esc(q.category)}</span><h1>Guess out loud!</h1>
+        <p class="soft">Everyone else can see it. Tap when you get it.</p>${counts}</div>
+        <div class="hu-buttons"><button type="button" class="hu-pass" data-act="hu" data-v="pass">Pass</button><button type="button" class="hu-got" data-act="hu" data-v="got">Got it!</button></div>`;
+    }
+    if (q.running) {
+      return head + `<div class="card row">${av((person(q.seat) || {}).character, 36)}<span><b>${esc(nameOf(q.seat))}</b> <span class="soft">is guessing. Help them get it!</span></span></div>
+        <div class="stack center grow" style="justify-content:center;gap:10px"><p class="eyebrow" style="color:var(--soft)">${esc(q.category)}</p><span class="hu-word">${esc(q.word || '')}</span>
+        <span class="mute">Don't say the word or show your screen</span></div>
+        <p class="mute center">${esc(nameOf(q.seat))} taps Got it or Pass, and the next word appears here.</p>`;
+    }
+    const last = q.lastTurn;
+    const recap = last ? `<section class="card stack"><p class="mute" style="font-weight:600;margin:0">${last.player === me ? 'You' : esc(nameOf(last.player))} got ${last.got.length}</p><p class="soft" style="margin:0">${last.got.map(esc).join(' · ') || 'None this time'}</p></section>` : '';
+    return head + `<div class="stack center grow" style="justify-content:center;gap:12px">${av((person(q.seat) || {}).character, 96)}<h1>${esc(nameOf(q.seat))} is up next</h1>
+      <p class="soft">Waiting for them to start their turn. Get ready to help.</p></div>${recap}` +
+      (state.you.driving ? btn(`Skip ${nameOf(q.seat)}`, 'hu', 'text', 'skip') : '');
+  }
+
   // ---- Fib Finder: find the real answer among everyone's fakes ----
   function fibVote(g, r) {
     const q = r.question;
@@ -462,10 +636,10 @@
     return crown + `<section class="card"><ol class="board verdicts">${rows}</ol></section>`;
   }
 
-  function driverNext(g) {
+  function driverNext(g, unit = 'round') {
     if (!state.you.driving) return `<p class="mute center">Waiting for ${esc(nameOf(g.driver))} to move on.</p>`;
     const last = g.round.index + 1 >= g.round.count;
-    return `<div class="drive"><p>You're driving</p>${btn(last ? 'See the results' : 'Next round', 'next')}${last ? '' : btn('End game now', 'end', 'text')}</div>`;
+    return `<div class="drive"><p>You're driving</p>${btn(last ? 'See the results' : `Next ${unit}`, 'next')}${last ? '' : btn('End game now', 'end', 'text')}</div>`;
   }
 
   function standings(g) {
@@ -671,6 +845,7 @@
         if (document.activeElement) document.activeElement.blur();
         return;
       }
+      case 'hu': return send({ t: 'answer', answer: { [b.dataset.v]: true } });
       case 'yn': {
         const votes = Object.assign({}, (state.game.round.yourAnswer && state.game.round.yourAnswer.votes) || {});
         votes[i] = b.dataset.v;
@@ -698,10 +873,24 @@
       if (preview) preview.textContent = e.target.value || '___';
       return;
     }
+    if (e.target.dataset && e.target.dataset.dial !== undefined) {
+      dial = { key: typingKey(state.game), value: Number(e.target.value) };
+      const pin = app.querySelector('.scale .pin.me');
+      if (pin) pin.style.left = `${dial.value}%`;
+      return;
+    }
     if (e.target.id !== 'answer') return;
     draft = e.target.value;
     const count = document.getElementById('count');
     if (count) count.textContent = `${draft.length} / ${e.target.maxLength}`;
+  });
+  // Wavelength: the dial is saved when you let go (and can be moved again until time runs out).
+  app.addEventListener('change', (e) => {
+    if (!e.target.dataset || e.target.dataset.dial === undefined) return;
+    send({ t: 'answer', answer: { dial: Number(e.target.value) } });
+    // The screen doesn't redraw while the dial has focus, so say so here.
+    const note = app.querySelector('.dial-note');
+    if (note) note.textContent = 'Saved. Move it until time runs out.';
   });
   app.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.id === 'name') app.querySelector('[data-act="join"]').click();

@@ -419,6 +419,21 @@ Design "Wave 2b", approved:
 - **Mad Libs leaves the catalog** (owner, 2026-12-11): 8 games. Its file moves to
   `tvapp/fixtures/games/`; the `fill` round type stays in the engine and its tests.
 
+### D33. Launcher previews and lobby tutorials (2026-12-11)
+- **Launcher:** a game left selected for 4 seconds plays its preview silently as the launcher's
+  background, looping while it stays selected. The game list, title and description stay in front,
+  with a slim "How to play" caption line above the title. Any button stops it. No voice here.
+- **Lobby:** a "How to play" button (focused by default on the TV) plays the same scenes full screen
+  with large captions and a voice reading them. Back skips; at the end it returns to the lobby.
+- **Drawn, not recorded:** scripted scenes acted out by dijo's own characters (a fixed cast of four),
+  played by a small scene player in the app. No video files. About 4 s a beat, 5 or 6 beats, so
+  20 to 25 s a game (owner asked for 15 to 30).
+- **Phones:** described in a caption line only (no drawn phone) for v1.
+- **Voice:** recorded once with a cloud text-to-speech voice and shipped as audio (a few cents in
+  total); generating it needs an API key the owner adds as a secret. The launcher music dips while
+  it speaks; the music toggle mutes both.
+- The scripts are in `docs/previews.md` (prototype: the "Launcher previews and lobby tutorial" artifact).
+
 ## Proposed (awaiting approval)
 
 _None right now._

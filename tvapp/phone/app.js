@@ -147,15 +147,10 @@
         <p class="mute center">Watchers follow along on their phone and can join the next game.</p></div>`;
   }
 
-  /** A picking game's categories (D32): the driver taps them on and off; everyone else sees the choice. */
+  /** A picking game's categories (D32), on the driver's phone only: they tap them on and off. */
   function categoriesCard(g) {
-    if (!g.categories) return '';
+    if (!g.categories || !state.you.driving) return '';
     const chosen = new Set(g.chosen || []);
-    if (!state.you.driving) {
-      const chips = (g.chosen || []).map((c) => `<span class="cat on">✓ ${esc(c)}</span>`).join('');
-      return `<section class="card stack" style="gap:10px"><p style="margin:0;font:800 18px/1 var(--display)">Tonight's categories</p><div class="cats">${chips}</div>
-        <p class="mute" style="margin:0">${esc(nameOf(g.driver))} picks them. ${g.rounds} questions.</p></section>`;
-    }
     const chips = g.categories.map((c) => {
       const on = chosen.has(c);
       const last = on && chosen.size === 1;

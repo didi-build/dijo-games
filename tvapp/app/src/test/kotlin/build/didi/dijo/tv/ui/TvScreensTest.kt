@@ -530,7 +530,7 @@ class TvScreensTest {
         compose.onNodeWithText("The room's favourite").assertExists()
     }
 
-    /** Trivia (D32): the driver's categories in the lobby, a question from them, and "N of 10 right". */
+    /** Trivia (D32): the categories are the driver's business (their phone only), then a question from them, and "N of 10 right". */
     @Test fun `trivia - categories in the lobby, 10 questions, the results`() {
         joinFour()
         night.pickGame(games.first { it.id == "trivia" })
@@ -539,8 +539,7 @@ class TvScreensTest {
         refresh()
         show()
         save("47-trivia-lobby")
-        compose.onNodeWithText("✓ Geography").assertExists()
-        compose.onNodeWithText("Sport").assertExists() // switched off, shown crossed out
+        compose.onNodeWithText("Geography", substring = true).assertDoesNotExist() // not on the TV
         night.start("ama")
         refresh()
         save("48-trivia-question")

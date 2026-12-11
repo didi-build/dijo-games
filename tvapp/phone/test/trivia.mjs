@@ -1,6 +1,5 @@
 // End-to-end: Trivia's category picker (D32) on two simulated phones against the real game
-// server. The driver switches categories off; the other phone sees the choice; the game asks
-// only from the chosen ones. Exits non-zero on failure.
+// server. The driver switches categories off (only their phone shows them); the game starts. Exits non-zero on failure.
 //
 //   BASE=http://127.0.0.1:8095 SHOTS=/tmp/shots node tvapp/phone/test/trivia.mjs
 import { mkdirSync } from 'node:fs';
@@ -35,7 +34,6 @@ try {
   await tv('/__dev/pick/trivia');
   for (const p of [ada, kofi]) { await see(p, "I'm in"); await tap(p, "I'm in"); }
   await see(ada, 'Categories');
-  const chosen = async (page) => (await page.locator('.cat.on').allInnerTexts()).map((t) => t.replace('✓', '').trim());
   // Ada drives: switches everything off but Music and Sport. The last one can't go.
   for (const c of ['General knowledge', 'Geography', 'Science & nature', 'History', 'Film & TV', 'Food & drink']) {
     await ada.locator('.cat', { hasText: c }).click();
@@ -43,18 +41,16 @@ try {
   }
   await see(ada, '2 of 8');
   await shot('Ada', 'driver-categories');
-  await see(kofi, "Tonight's categories");
-  await kofi.waitForFunction(() => document.querySelectorAll('.cat.on').length === 2);
-  const kofiSees = await chosen(kofi);
-  if (kofiSees.join('|') !== 'Music|Sport') throw new Error(`Kofi should see Music and Sport, got ${kofiSees}`);
-  if (await kofi.locator('button.cat').count()) throw new Error("Kofi isn't driving: no category buttons for him");
+  // The categories are the driver's business: Kofi's phone doesn't show them.
+  await see(kofi, 'Waiting for Ada to start');
+  if (await kofi.locator('.cat').count()) throw new Error("Kofi isn't driving: no categories on his phone");
   await shot('Kofi', 'player-categories');
   await ada.locator('.cat', { hasText: 'Sport' }).click();
   await ada.locator('.cat', { hasText: 'Music' }).click(); // the last one stays on
   await see(ada, 'At least one category stays on');
   await tap(ada, 'Start game');
   await see(kofi, 'Round 1 of 10');
-  console.log('PASS: Trivia categories picked by the driver, seen by everyone');
+  console.log("PASS: Trivia categories picked on the driver's phone only");
 } catch (e) {
   for (const [name, page] of Object.entries(phones)) if (SHOTS) await page.screenshot({ path: `${SHOTS}/fail-${name}.png` }).catch(() => {});
   console.error('FAIL:', e.message);

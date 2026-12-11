@@ -408,14 +408,16 @@ Design "Wave 2b", approved:
   knowledge, Geography, Science & nature, History, Film & TV, Music, Sport, Food & drink),
   written to stick to stable facts. Edit the bank in `tvapp/scripts/make-trivia.py` and rerun it;
   it shuffles answer positions with a fixed seed.
-- **The driver picks categories in the lobby** (all on to start, at least one stays on).
-  Phones and the TV lobby show the choice.
+- **The driver picks categories in the lobby** (all on to start, at least one stays on), on
+  their phone only: the TV and the other phones don't show them (owner, 2026-12-11).
 - **Each game plays 10 questions** picked at random from the chosen categories, taking turns
   between them. Our header field `rounds: N` means "play N rounds picked from the file"; a
   round's category is its `subject:`.
 - **No repeats across nights:** the TV keeps when each question was last asked (a file in the
   app's storage); unasked questions come first, then the ones asked longest ago.
 - 1–16 players; questions play as before (4 options, 20 s, 1 point for a right answer).
+- **Mad Libs leaves the catalog** (owner, 2026-12-11): 8 games. Its file moves to
+  `tvapp/fixtures/games/`; the `fill` round type stays in the engine and its tests.
 
 ## Proposed (awaiting approval)
 

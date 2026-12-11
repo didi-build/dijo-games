@@ -68,8 +68,6 @@ data class TvState(
                     .sortedWith(compareByDescending<Pair<Member, Int>> { it.second }.thenBy { it.first.name.lowercase() }),
                 mostLikely = if (s.phase == Phase.RESULTS) MostLikelySummary.of(s.revealed) else null,
                 rounds = s.rounds,
-                categories = s.game.categories.takeIf { s.game.pick != null }.orEmpty(),
-                chosen = s.categories,
             )
         }
     }
@@ -90,9 +88,6 @@ data class TvGame(
     val mostLikely: MostLikelySummary? = null,
     /** The rounds this game plays (picked at the start, for a game that picks; D32). */
     val rounds: List<RoundContent> = game.rounds,
-    /** A picking game's categories (empty for others), and the ones the driver has chosen. */
-    val categories: List<String> = emptyList(),
-    val chosen: Set<String> = emptySet(),
 )
 
 data class TvRound(

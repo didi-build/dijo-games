@@ -61,49 +61,22 @@ fun LobbyScreen(g: TvGame, joinUrl: String?, joinAddress: String?) {
             drawRect(Brush.radialGradient(listOf(look.color.copy(alpha = 0.20f), Color.Transparent), center = Offset(size.width * 0.7f, size.height * 0.5f), radius = size.width * 0.55f))
         }.padding(start = 48.dp, top = 30.dp, end = 36.dp, bottom = 30.dp),
     ) {
-        // With a categories card (D32) the column tightens up so the driver banner still fits.
-        val compact = g.categories.isNotEmpty()
-        Column(Modifier.width(315.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(if (compact) 7.dp else 11.dp)) {
+        Column(Modifier.width(315.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(11.dp)) {
             Wordmark()
             Eyebrow("Up next · ${g.game.players.first}–${g.game.players.last} players", look.color)
-            Display(g.game.title, if (compact) 36.sp else 44.sp, maxLines = 1)
-            Body(if (compact) "In or watching? Check your phone." else "Check your phone: are you in, or watching this one?", 15.sp)
+            Display(g.game.title, 44.sp)
+            Body("Check your phone: are you in, or watching this one?", 15.sp)
             Row(verticalAlignment = Alignment.Bottom) {
                 Text("${g.players.size}", color = Dijo.Ink, fontFamily = Dijo.Display, fontWeight = FontWeight.Black, fontSize = 20.sp)
                 Body(" in · ${g.undecided.size} deciding", 14.sp, maxLines = 1)
             }
             if (joinUrl != null) JoinCard(joinUrl, joinAddress)
-            if (g.categories.isNotEmpty()) CategoriesCard(g, look.color)
             Spacer(Modifier.weight(1f))
             DriverBanner(g, look.color)
             if (g.watchers.isNotEmpty()) WatchersPill(g.watchers)
         }
         Spacer(Modifier.width(18.dp))
         Crowd(g.players + g.undecided, undecided = g.undecided.map { it.id }.toSet(), driver = g.driver?.id, accent = look.color, modifier = Modifier.weight(1f).fillMaxHeight())
-    }
-}
-
-/** A picking game's categories (D32): the chosen ones lit, the others crossed out; the driver picks on their phone. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-@Composable
-private fun CategoriesCard(g: TvGame, accent: Color) = Column(
-    Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(Dijo.Surface).border(1.dp, Dijo.Line, RoundedCornerShape(17.dp)).padding(12.dp),
-    verticalArrangement = Arrangement.spacedBy(8.dp),
-) {
-    Body("Categories${g.driver?.let { " · ${it.name} picks on their phone" } ?: ""}", 11.sp, color = Dijo.Mute, maxLines = 1, bold = true)
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        g.categories.forEach { c ->
-            val on = c in g.chosen
-            Box(
-                Modifier.clip(RoundedCornerShape(50)).background(if (on) accent.copy(alpha = 0.14f) else Color.Transparent)
-                    .border(if (on) 1.5.dp else 1.dp, if (on) accent else Dijo.Line, RoundedCornerShape(50)).padding(horizontal = 9.dp, vertical = 4.dp),
-            ) {
-                Text(
-                    (if (on) "✓ " else "") + c, color = if (on) Dijo.Ink else Dijo.Mute, fontFamily = Dijo.Body, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, maxLines = 1,
-                    textDecoration = if (on) null else androidx.compose.ui.text.style.TextDecoration.LineThrough,
-                )
-            }
-        }
     }
 }
 

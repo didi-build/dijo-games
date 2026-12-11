@@ -554,4 +554,45 @@ class TvScreensTest {
         save("49-trivia-results")
         compose.onNodeWithText("10 of 10 right").assertExists()
     }
+
+    /** Screens the prototype walkthrough needs that the other tests don't stop on. */
+    @Test fun `prototype extras - writing steps, a trivia reveal, heads up before the first turn`() {
+        joinFour()
+        fun js(t: String) = Json.parseToJsonElement(t)
+        fun everyone() = listOf("ama", "kwesi", "leo", "maya").forEach { night.optIn(it, true) }
+
+        night.pickGame(games.first { it.id == "quip-clash" }); everyone(); night.start("ama")
+        listOf("ama", "kwesi").forEach { night.answer(it, js("""{"texts":["A terrible name for a boat"]}""")) }
+        refresh()
+        show()
+        save("50-quip-input")
+        night.reveal("ama") // close the writing: round 1 opens
+        night.answer("ama", js("""{"text":"Unsinkable II"}""")); night.answer("leo", js("""{"text":"The Leaky Lady"}"""))
+        refresh()
+        save("51-quip-write")
+
+        night.closeGame()
+        night.pickGame(games.first { it.id == "mad-libs" }); everyone(); night.start("ama")
+        refresh()
+        save("52-madlib-write")
+
+        night.closeGame()
+        night.pickGame(games.first { it.id == "trivia" }); everyone(); night.start("ama")
+        val q = night.session!!.play!!.content as build.didi.dijo.tv.core.game.block.GuessContent
+        night.answer("ama", js("""{"choice":${q.correct}}""")); night.answer("kwesi", js("""{"choice":${q.correct}}"""))
+        night.answer("leo", js("""{"choice":${(q.correct + 1) % q.options.size}}"""))
+        night.reveal("ama")
+        refresh()
+        save("48b-trivia-reveal")
+
+        night.closeGame()
+        night.pickGame(games.first { it.id == "heads-up" }); everyone(); night.start("ama")
+        refresh()
+        save("36a-hu-first")
+
+        night.closeGame()
+        night.pickGame(games.first { it.id == "imposter" }); everyone(); night.start("ama")
+        refresh()
+        save("30b-imp-start")
+    }
 }

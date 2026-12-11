@@ -20,9 +20,12 @@ import java.io.File
  */
 fun main(args: Array<String>) {
     val phone = File(args.getOrElse(0) { "phone" })
-    val games = File(args.getOrElse(1) { "../games" })
+    // One or more game folders, separated like a path (the catalog, plus test fixtures).
+    val games = args.getOrElse(1) { "../games" }.split(File.pathSeparator).map(::File)
     val port = args.getOrElse(2) { "8095" }.toInt()
-    val library = GameLibrary.fromDir(games)
+    val library = GameLibrary.fromFiles(
+        games.flatMap { dir -> dir.listFiles { f -> f.isFile && f.name.endsWith(".md") }.orEmpty().toList() }.associate { it.name to it.readText() },
+    )
     val hub = GameHub(Night(System::currentTimeMillis), System::currentTimeMillis)
     hub.startTicker(CoroutineScope(SupervisorJob() + Dispatchers.Default))
 

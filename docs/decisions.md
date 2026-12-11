@@ -328,6 +328,39 @@ Design "Wave 2b", approved:
   - **Wave 4, drawing:** Telestrations (Doot `doodle-chain`: drawings and guesses passed
     along), then Pictionary (ours: live drawing on the TV, guesses racing in).
 
+### D31. The locked catalog: 8 games, perfected rather than added to (2026-12-11)
+- **Shipped games:** Most Likely To, Quip Clash, Mad Libs; then Imposter, Heads Up,
+  Wavelength (Wave 3); Telestrations, then Pictionary (Wave 4). No more games after these;
+  the game builder (D26) comes last.
+- **Removed from what ships:** Trivia Night, Hivemind, Fib Finder, Split the Room. Their
+  round types stay in the engine, and their files move to `tvapp/fixtures/games/` so the
+  screen and phone tests keep playing them. Fixtures are never packaged.
+- **Input round (ours):** at the start everyone writes prompts, anonymously. Later rounds use
+  the players' prompts first, shuffled with the file's own, and fall back to the file's.
+  Most Likely To: 2 each, then 8 vote rounds, then verdicts. Quip Clash: 1 each, then 5
+  write-and-vote rounds, then scores. Mad Libs has none.
+- **Imposter (ours, `## imposter`: `category:`, `word:`, `hint:`, `turns:`):** 3 cases a game,
+  each with its own word and a random imposter. The category is on the TV and every phone;
+  others see the word, the imposter sees the hint (first turn only). Turns go round one
+  player at a time (the imposter never first), each clue appearing on the TV; the driver moves
+  on after the talk. 3 turns, a vote, the reveal. Caught: the imposter gets one forgiving
+  guess at the word; right steals the case (+2, catchers 0), wrong gives each catcher +1.
+  Escaped: imposter +1, plus 1 per player fooled.
+- **Heads Up (ours, `## headsup`: `category:`, `timer:` 60, `- word` lines):** 2 categories;
+  in each, everyone takes one 60-second hot-seat turn in opt-in order. The hot-seat player
+  taps "Start my turn" and then "Got it"/"Pass" on their own phone; the word is on everyone
+  else's phone, never the TV. 1 point per word got.
+- **Wavelength (`## wavelength`: `left:`, `right:`, `timer:` 45, `guesstimer:` 30):** 6 rounds;
+  the clue-giver rotates, sees the target, writes a clue; others drag a dial. Bullseye 3,
+  close 2, nearby 1; the clue-giver gets the average, rounded.
+- **Telestrations:** 4 to 10 players. Everyone writes their own starting word ("Give me one"
+  helps). Even groups draw their own word first; odd groups pass it on first. Draw 60s, guess
+  20s, alternating; each chain passes everyone and ends on a guess. The TV plays each chain;
+  a vote for the funniest moment, 1 point per vote.
+- **Pictionary (ours):** one round, everyone draws once for 60s, live on the TV. Others type
+  guesses; wrong ones pop up on the TV. First right guess ends the turn: guesser 2, drawer 1.
+  3 to 16 players.
+
 ## Proposed (awaiting approval)
 
 _None right now._

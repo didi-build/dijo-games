@@ -41,7 +41,7 @@ tasks.register<JavaExec>("runGame") {
     mainClass.set("build.didi.dijo.tv.core.game.server.DevGameMainKt")
     args(
         rootProject.file("phone").path,
-        rootProject.file("../games").path,
+        listOf(rootProject.file("../games"), rootProject.file("fixtures/games")).joinToString(File.pathSeparator) { it.path },
         (findProperty("port") as String?) ?: "8095",
     )
 }

@@ -70,19 +70,20 @@ phone/test/run.sh                # whole games on simulated phones (Node + Playw
 ## Writing a game
 
 ```md
-# Trivia night
-players: 2-12
+# Most Likely To
+players: 3-16
 
-## guess
-prompt: Which planet has the most known moons?
-- Jupiter
-- Saturn (correct)
+## mostlikely
+prompt: Most likely to cry at a TV advert
+
+## mostlikely
+prompt: Most likely to start a podcast
 ```
 
 Supported blocks today: `guess`, `poll`, `mostlikely` ("who's most likely to…", where the
 options are the players), `hivemind` (match the room), `quip` (write, then vote for the best;
 with `truth:` it's Fib Finder) and `fill` (Mad Libs; with `split: true` it's Split the Room). Anything else is reported as unsupported, never
-guessed at. See `games/trivia-night.md`.
+guessed at. The catalog is in `games/` (D31).
 
 ## Releases and updates
 

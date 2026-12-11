@@ -48,7 +48,9 @@ class TvScreensTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val out = File(System.getProperty("screensDir") ?: "build/screens").apply { mkdirs() }
+    // The catalog, then test-only games (D31) whose round types the screens still draw.
     private val games: List<LoadedGame> = GameLibrary.fromDir(File(System.getProperty("gamesDir") ?: "../../games")).playable +
+        GameLibrary.fromDir(File(System.getProperty("fixturesDir") ?: "../fixtures/games")).playable +
         GameLibrary.fromFiles(
             mapOf(
                 "hot-takes.md" to "# Hot Takes\ndescription: Say what you really think. No right answers, just the room.\nplayers: 2-12\n## poll\nprompt: Cats or dogs?\n- Cats\n- Dogs",

@@ -125,6 +125,7 @@ tasks.withType<Test>().configureEach {
     systemProperty("robolectric.offline", "true")
     systemProperty("robolectric.dependency.dir", robolectricJars.get().asFile.path)
     systemProperty("gamesDir", rootProject.file("../games").path)
+    systemProperty("fixturesDir", rootProject.file("fixtures/games").path)
     systemProperty("screensDir", layout.buildDirectory.dir("screens").get().asFile.path)
 }
 

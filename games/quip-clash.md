@@ -5,7 +5,7 @@ color: bubblegum
 tags: party, laughs
 
 ## input
-prompt: Write a prompt for everyone to answer, like "A terrible name for a pet goldfish". Nobody will know it's yours.
+prompt: Write a prompt for everyone to answer, like "A terrible name for a pet goldfish".
 count: 1
 placeholder: The worst thing to…
 maxlength: 80

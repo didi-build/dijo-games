@@ -120,7 +120,8 @@ fun RoundScreen(g: TvGame, r: TvRound, now: Long) {
             }
             // At a reveal with a list of answers, the prompt steps back to make room for them.
             val compact = r.state == RoundState.REVEAL && (r.content is QuipVoteContent || r.content is HivemindContent || r.content is FibVoteContent || r.content is SplitVoteContent)
-            Display(ml?.rest ?: r.content.prompt, if (compact) 30.sp else 44.sp, Modifier.widthIn(max = 790.dp), maxLines = if (compact) 2 else 3)
+            val text = ml?.rest ?: r.content.prompt
+            Display(text, promptSize(text, compact), Modifier.widthIn(max = 790.dp), maxLines = if (compact) 2 else 3)
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             val reveal = r.revealed as? ChoicePlay
@@ -359,4 +360,15 @@ fun ReactionsLayer(reactions: List<Reaction>, names: Map<String, Member>, now: L
             Text(re.emoji, fontSize = 22.sp)
         }
     }
+}
+
+/**
+ * The prompt's size: long prompts (an instruction, a long question, something a player wrote)
+ * step down so they fit in their lines rather than being cut off.
+ */
+private fun promptSize(text: String, compact: Boolean) = when {
+    compact -> if (text.length > 80) 26.sp else 30.sp
+    text.length > 110 -> 32.sp
+    text.length > 75 -> 38.sp
+    else -> 44.sp
 }

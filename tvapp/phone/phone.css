@@ -184,3 +184,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 .moment.mine { border: 2px solid var(--me); background: rgba(142,140,255,.14); }
 .moment.win { border: 2px solid var(--mint); background: rgba(94,234,212,.12); }
 .moment:disabled { opacity: 1; }
+
+/* Trivia (D32): the categories in the lobby */
+.cats { display: flex; flex-wrap: wrap; gap: 8px; }
+.cat { padding: 10px 14px; border-radius: 99px; border: 1px dashed rgba(255,255,255,.22); background: transparent; color: var(--mute); font: 600 15px/1.2 Inter, system-ui, sans-serif; text-decoration: line-through; }
+.cat.on { border: 2px solid var(--mint); background: rgba(94,234,212,.14); color: var(--ink); text-decoration: none; }

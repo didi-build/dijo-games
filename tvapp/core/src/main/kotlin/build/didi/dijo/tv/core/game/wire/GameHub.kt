@@ -67,6 +67,7 @@ class GameHub(val night: Night, private val clock: () -> Long) {
                 is PhoneMessage.OptIn -> night.optIn(me, message.playing)
                 is PhoneMessage.Answer -> night.answer(me, message.answer)
                 is PhoneMessage.React -> night.react(me, message.emoji)
+                is PhoneMessage.Categories -> night.chooseCategories(me, message.chosen)
                 PhoneMessage.Start -> night.start(me)
                 PhoneMessage.Reveal -> night.reveal(me)
                 PhoneMessage.Next -> night.next(me)

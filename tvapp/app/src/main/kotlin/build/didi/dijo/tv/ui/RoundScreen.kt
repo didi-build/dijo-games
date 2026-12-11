@@ -281,7 +281,7 @@ fun ResultsScreen(g: TvGame, onPlayAgain: () -> Unit, onBack: () -> Unit, playAg
     val best = g.standings.firstOrNull()?.second ?: 0
     val winners = g.standings.filter { it.second == best && best > 0 }
     val winner = winners.singleOrNull()
-    val rounds = g.game.rounds.count { it is GuessContent }
+    val rounds = g.rounds.count { it is GuessContent }
     Column(
         Modifier.fillMaxSize().background(Dijo.Bg).drawBehind {
             drawRect(Brush.radialGradient(listOf(Color(0xFFFFB86B).copy(alpha = 0.16f), Color.Transparent), center = Offset(size.width * 0.25f, size.height * 0.4f), radius = size.width * 0.5f))

@@ -3,6 +3,7 @@ package build.didi.dijo.tv.core.game
 import build.didi.dijo.tv.core.game.block.Block
 import build.didi.dijo.tv.core.game.block.FillBlock
 import build.didi.dijo.tv.core.game.block.GuessBlock
+import build.didi.dijo.tv.core.game.block.GuessContent
 import build.didi.dijo.tv.core.game.block.HivemindBlock
 import build.didi.dijo.tv.core.game.block.HeadsUpBlock
 import build.didi.dijo.tv.core.game.block.ImposterBlock
@@ -40,17 +41,37 @@ data class LoadedGame(
     val players: IntRange get() = spec.players ?: 1..MarkdownGame.OPEN_MAX
     val playable get() = unsupported.isEmpty() && rounds.isNotEmpty()
 
+    /** `rounds: 10` (ours, D32): play this many rounds picked at random, not every round in order. */
+    val pick: Int? get() = spec.header["rounds"]?.trim()?.toIntOrNull()?.takeIf { it > 0 }
+
+    /** The categories (`subject:`) its rounds come in, in file order; the driver picks from these (D32). */
+    val categories: List<String> get() = rounds.mapNotNull { (it as? GuessContent)?.subject?.trim()?.ifEmpty { null } }.distinct()
+
+    /** Rounds as players count them (see [roundCountOf]); for a game that picks, how many it plays. */
+    val roundCount: Int get() = roundCountOf(rounds).let { all -> pick?.coerceAtMost(all) ?: all }
+
     /**
-     * Rounds as players count them: a step that follows the round before shares its number,
-     * and the Input round's writing isn't counted.
+     * The rounds as groups, each round with the steps that follow it, and apart from them any
+     * steps before round 1 (an Input round's writing).
      */
-    val roundCount: Int get() = rounds.count(::startsRound)
-
-    /** The round number (from 1) that step [index] belongs to (1 for steps before round 1). */
-    fun roundNumber(index: Int): Int = rounds.take(index + 1).count(::startsRound).coerceAtLeast(1)
-
-    private fun startsRound(r: RoundContent) = !r.followsPrevious && r.countsAsRound
+    fun groups(): Pair<List<RoundContent>, List<List<RoundContent>>> {
+        val front = rounds.takeWhile { !startsRound(it) }
+        val groups = mutableListOf<MutableList<RoundContent>>()
+        rounds.drop(front.size).forEach { r -> if (startsRound(r) || groups.isEmpty()) groups += mutableListOf(r) else groups.last() += r }
+        return front to groups
+    }
 }
+
+/**
+ * Rounds as players count them: a step that follows the round before shares its number, and
+ * the Input round's writing isn't counted.
+ */
+fun roundCountOf(rounds: List<RoundContent>): Int = rounds.count(::startsRound)
+
+/** The round number (from 1) that step [index] of [rounds] belongs to (1 for steps before round 1). */
+fun roundNumberOf(rounds: List<RoundContent>, index: Int): Int = rounds.take(index + 1).count(::startsRound).coerceAtLeast(1)
+
+internal fun startsRound(r: RoundContent) = !r.followsPrevious && r.countsAsRound
 
 object GameLoader {
     fun load(id: String, markdown: String, blocks: List<Block> = SupportedBlocks): LoadedGame {

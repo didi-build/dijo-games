@@ -142,9 +142,27 @@
   }
 
   function optIn(g) {
-    return top(myPill()) + gameIntro(g) + whoIsIn(g) + `
+    return top(myPill()) + gameIntro(g) + categoriesCard(g) + whoIsIn(g) + `
       <div class="stack" style="margin-top:auto">${btn("I'm in", 'in')}${btn('Just watch', 'watch', 'ghost')}
         <p class="mute center">Watchers follow along on their phone and can join the next game.</p></div>`;
+  }
+
+  /** A picking game's categories (D32): the driver taps them on and off; everyone else sees the choice. */
+  function categoriesCard(g) {
+    if (!g.categories) return '';
+    const chosen = new Set(g.chosen || []);
+    if (!state.you.driving) {
+      const chips = (g.chosen || []).map((c) => `<span class="cat on">✓ ${esc(c)}</span>`).join('');
+      return `<section class="card stack" style="gap:10px"><p style="margin:0;font:800 18px/1 var(--display)">Tonight's categories</p><div class="cats">${chips}</div>
+        <p class="mute" style="margin:0">${esc(nameOf(g.driver))} picks them. ${g.rounds} questions.</p></section>`;
+    }
+    const chips = g.categories.map((c) => {
+      const on = chosen.has(c);
+      const last = on && chosen.size === 1;
+      return `<button type="button" class="cat${on ? ' on' : ''}" data-act="cat" data-c="${esc(c)}" aria-pressed="${on}"${last ? ' title="At least one category stays on"' : ''}>${on ? '✓ ' : ''}${esc(c)}</button>`;
+    }).join('');
+    return `<section class="card stack" style="gap:10px"><div class="row" style="justify-content:space-between;align-items:baseline"><p style="margin:0;font:800 18px/1 var(--display)">Categories</p><span class="mute">${chosen.size} of ${g.categories.length} · tap to switch</span></div>
+      <div class="cats">${chips}</div><p class="mute" style="margin:0">${g.rounds} questions. Ones you've already had come up last.</p></section>`;
   }
 
   function inLobby(g) {
@@ -153,7 +171,7 @@
     const driverBox = driving
       ? `<div class="drive"><p>You're driving</p>${btn(missing ? `Need ${missing} more` : 'Start game', 'start')}</div>`
       : `<p class="card mute center">Waiting for ${esc(nameOf(g.driver))} to start.</p>`;
-    return top(myPill()) + gameIntro(g) + whoIsIn(g) + `
+    return top(myPill()) + gameIntro(g) + categoriesCard(g) + whoIsIn(g) + `
       <div class="stack" style="margin-top:auto">${driverBox}${btn('Actually, just watch', 'watch', 'text')}</div>`
       .replace('data-act="start"', missing ? 'data-act="start" disabled' : 'data-act="start"');
   }
@@ -1053,6 +1071,15 @@
       }
       case 'hu': case 'flag': return send({ t: 'answer', answer: { [b.dataset.v]: true } });
       case 'pad-ink': case 'pad-thick': case 'pad-undo': case 'pad-clear': return padTool(act, i);
+      case 'cat': {
+        const chosen = new Set(state.game.chosen || []);
+        const c = b.dataset.c;
+        if (chosen.has(c)) {
+          if (chosen.size === 1) { toast('At least one category stays on.'); return; }
+          chosen.delete(c);
+        } else chosen.add(c);
+        return send({ t: 'categories', categories: state.game.categories.filter((x) => chosen.has(x)) });
+      }
       case 'pic-pick': return send({ t: 'answer', answer: { pick: i } });
       case 'tel-vote': return send({ t: 'answer', answer: { vote: i } });
       case 'tel-more': suggestAt += 3; render(); return;

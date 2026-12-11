@@ -2,7 +2,10 @@ package build.didi.dijo.tv
 
 import android.content.Context
 import build.didi.dijo.tv.core.game.GameLibrary
+import build.didi.dijo.tv.core.game.night.FileQuestionHistory
+import build.didi.dijo.tv.core.game.night.MemoryQuestionHistory
 import build.didi.dijo.tv.core.game.night.Night
+import build.didi.dijo.tv.core.game.night.QuestionHistory
 import build.didi.dijo.tv.core.game.server.GameServer
 import build.didi.dijo.tv.core.game.wire.GameHub
 import kotlinx.coroutines.CoroutineScope
@@ -20,7 +23,13 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 object DijoHost {
     private val clock: () -> Long = System::currentTimeMillis
-    val hub = GameHub(Night(clock = clock), clock)
+    /** Questions asked on earlier nights (D32): in memory until [start] can open the app's file. */
+    private val history = object : QuestionHistory {
+        @Volatile var backing: QuestionHistory = MemoryQuestionHistory()
+        override fun lastAsked(key: String) = backing.lastAsked(key)
+        override fun record(keys: Collection<String>, at: Long) = backing.record(keys, at)
+    }
+    val hub = GameHub(Night(history = history, clock = clock), clock)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val _library = MutableStateFlow(GameLibrary(emptyList()))
     val library: StateFlow<GameLibrary> = _library.asStateFlow()
@@ -32,6 +41,7 @@ object DijoHost {
         if (server != null) return
         val phone = AssetInstaller.install(context, "phone")
         val games = AssetInstaller.install(context, "games")
+        history.backing = FileQuestionHistory(java.io.File(context.filesDir, "question-history.json"))
         _library.value = GameLibrary.fromDir(games)
         server = GameServer(phone, BuildConfig.HTTP_PORT, hub, extraRoutes = tvRoutes()).also { it.start() }
         ticker = hub.startTicker(scope)

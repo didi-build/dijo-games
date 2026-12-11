@@ -47,8 +47,8 @@ data class TvState(
                 driver = s.driver?.let(night::member),
                 watchReasons = s.watchers.associateWith { s.watchReason(it) ?: WatchReason.CHOSE },
                 round = if (s.phase == Phase.ROUND && play != null) TvRound(
-                    index = s.game.roundNumber(s.roundIndex) - 1,
-                    count = s.game.roundCount,
+                    index = s.roundNumber(s.roundIndex) - 1,
+                    count = s.roundTotal,
                     state = s.roundState,
                     // A timer inside the round (a hot-seat turn, one clue) shows in place of the round's.
                     deadline = play.turnDeadline ?: s.deadline,
@@ -67,6 +67,9 @@ data class TvState(
                 standings = s.scores.mapNotNull { (id, pts) -> night.member(id)?.let { it to pts } }
                     .sortedWith(compareByDescending<Pair<Member, Int>> { it.second }.thenBy { it.first.name.lowercase() }),
                 mostLikely = if (s.phase == Phase.RESULTS) MostLikelySummary.of(s.revealed) else null,
+                rounds = s.rounds,
+                categories = s.game.categories.takeIf { s.game.pick != null }.orEmpty(),
+                chosen = s.categories,
             )
         }
     }
@@ -85,6 +88,11 @@ data class TvGame(
     val standings: List<Pair<Member, Int>>,
     /** At the results of a game with "most likely" rounds: its verdicts (ids resolve via players). */
     val mostLikely: MostLikelySummary? = null,
+    /** The rounds this game plays (picked at the start, for a game that picks; D32). */
+    val rounds: List<RoundContent> = game.rounds,
+    /** A picking game's categories (empty for others), and the ones the driver has chosen. */
+    val categories: List<String> = emptyList(),
+    val chosen: Set<String> = emptySet(),
 )
 
 data class TvRound(

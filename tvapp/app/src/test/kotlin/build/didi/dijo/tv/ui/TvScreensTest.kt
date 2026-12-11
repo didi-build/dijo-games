@@ -529,4 +529,29 @@ class TvScreensTest {
         save("46-tel-result")
         compose.onNodeWithText("The room's favourite").assertExists()
     }
+
+    /** Trivia (D32): the driver's categories in the lobby, a question from them, and "N of 10 right". */
+    @Test fun `trivia - categories in the lobby, 10 questions, the results`() {
+        joinFour()
+        night.pickGame(games.first { it.id == "trivia" })
+        listOf("ama", "kwesi", "leo").forEach { night.optIn(it, true) }
+        night.chooseCategories("ama", listOf("General knowledge", "Geography", "Science & nature", "Film & TV", "Music", "Food & drink"))
+        refresh()
+        show()
+        save("47-trivia-lobby")
+        compose.onNodeWithText("✓ Geography").assertExists()
+        compose.onNodeWithText("Sport").assertExists() // switched off, shown crossed out
+        night.start("ama")
+        refresh()
+        save("48-trivia-question")
+        compose.onNodeWithText("Round 1 of 10 · Trivia").assertExists()
+        repeat(10) {
+            val q = night.session!!.play!!.content as build.didi.dijo.tv.core.game.block.GuessContent
+            night.answer("ama", Json.parseToJsonElement("""{"choice":${q.correct}}"""))
+            night.reveal("ama"); night.next("ama")
+        }
+        refresh()
+        save("49-trivia-results")
+        compose.onNodeWithText("10 of 10 right").assertExists()
+    }
 }

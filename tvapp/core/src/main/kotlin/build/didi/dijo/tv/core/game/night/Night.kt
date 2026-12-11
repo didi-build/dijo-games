@@ -15,7 +15,12 @@ data class Reaction(val seq: Long, val member: String, val emoji: String, val at
  * call these methods, from one thread or under one lock, and read the state back.
  * Time comes from [clock] so the rules are testable without waiting.
  */
-class Night(private val random: kotlin.random.Random = kotlin.random.Random.Default, private val clock: () -> Long) {
+class Night(
+    private val random: kotlin.random.Random = kotlin.random.Random.Default,
+    /** Questions asked on earlier nights (D32); the TV keeps it in a file. */
+    private val history: QuestionHistory = MemoryQuestionHistory(),
+    private val clock: () -> Long,
+) {
     private val members = linkedMapOf<String, Member>()
     private val lastReactionAt = mutableMapOf<String, Long>()
     private var reactionSeq = 0L
@@ -66,7 +71,7 @@ class Night(private val random: kotlin.random.Random = kotlin.random.Random.Defa
         val current = session
         if (current != null && current.phase != Phase.RESULTS) return Outcome.Refused(Refusal.WRONG_PHASE)
         if (!game.playable) return Outcome.Refused(Refusal.INVALID)
-        session = Session(game, ::isConnected, clock, random).also { s -> members.values.filter { it.connected }.forEach { s.admit(it.id) } }
+        session = Session(game, ::isConnected, clock, random, history).also { s -> members.values.filter { it.connected }.forEach { s.admit(it.id) } }
         changed()
         return Outcome.Ok
     }
@@ -81,6 +86,7 @@ class Night(private val random: kotlin.random.Random = kotlin.random.Random.Defa
     fun optIn(id: String, playing: Boolean) = act { optIn(id, playing) }
     fun start(id: String) = act { start(id, clock()) }
     fun answer(id: String, json: JsonElement) = act { answer(id, json) }
+    fun chooseCategories(id: String, chosen: List<String>) = act { chooseCategories(id, chosen) }
     fun reveal(id: String) = act { reveal(id) }
     fun next(id: String) = act { next(id, clock()) }
     fun end(id: String) = act { end(id) }

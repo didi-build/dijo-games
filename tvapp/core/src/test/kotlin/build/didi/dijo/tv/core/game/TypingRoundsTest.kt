@@ -60,7 +60,7 @@ class TypingRoundsTest {
         assertEquals(3, game.rounds.size)
         assertTrue(game.rounds[1] is QuipWriteContent && game.rounds[2] is QuipVoteContent)
         assertEquals(2, game.roundCount)
-        assertEquals(listOf(1, 2, 2), game.rounds.indices.map(game::roundNumber))
+        assertEquals(listOf(1, 2, 2), game.rounds.indices.map { roundNumberOf(game.rounds, it) })
         assertEquals(20, game.rounds[2].timerSeconds)
     }
 

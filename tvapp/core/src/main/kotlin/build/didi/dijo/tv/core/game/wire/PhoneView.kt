@@ -69,6 +69,12 @@ object PhoneView {
         put("undecided", ids(s.undecided))
         put("driver", s.driver)
         put("round", if (s.phase == Phase.ROUND) round(s, me) else JsonNull)
+        put("rounds", s.roundTotal)
+        // A game that picks its questions (D32): its categories, and the ones chosen.
+        if (s.game.pick != null && s.game.categories.isNotEmpty()) {
+            put("categories", ids(s.game.categories))
+            put("chosen", ids(s.game.categories.filter { it in s.categories }))
+        }
         putJsonObject("scores") { s.scores.forEach { (id, pts) -> put(id, pts) } }
         // "Most likely" verdicts, only at the end (each was already public at its reveal).
         val summary = if (s.phase == Phase.RESULTS) MostLikelySummary.of(s.revealed) else null
@@ -84,8 +90,8 @@ object PhoneView {
         val play = s.play!!
         return buildJsonObject {
             // Rounds as players count them (a vote shares its writing round's number).
-            put("index", s.game.roundNumber(s.roundIndex) - 1)
-            put("count", s.game.roundCount)
+            put("index", s.roundNumber(s.roundIndex) - 1)
+            put("count", s.roundTotal)
             put("state", s.roundState.name.lowercase())
             // A timer inside the round (a hot-seat turn, a clue) shows in place of the round's.
             put("deadline", play.turnDeadline ?: s.deadline)

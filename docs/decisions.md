@@ -402,6 +402,21 @@ Design "Wave 2b", approved:
   guesses; wrong ones pop up on the TV. First right guess ends the turn: guesser 2, drawer 1.
   3 to 16 players.
 
+### D32. Trivia returns, with categories and a question bank (2026-12-11)
+- Changes D31's catalog: Trivia comes back (Kojo enjoyed it; replays repeated questions). 9 games.
+- **Question bank:** `games/trivia.md`, 8 categories × 40 multiple-choice questions (General
+  knowledge, Geography, Science & nature, History, Film & TV, Music, Sport, Food & drink),
+  written to stick to stable facts. Edit the bank in `tvapp/scripts/make-trivia.py` and rerun it;
+  it shuffles answer positions with a fixed seed.
+- **The driver picks categories in the lobby** (all on to start, at least one stays on).
+  Phones and the TV lobby show the choice.
+- **Each game plays 10 questions** picked at random from the chosen categories, taking turns
+  between them. Our header field `rounds: N` means "play N rounds picked from the file"; a
+  round's category is its `subject:`.
+- **No repeats across nights:** the TV keeps when each question was last asked (a file in the
+  app's storage); unasked questions come first, then the ones asked longest ago.
+- 1–16 players; questions play as before (4 options, 20 s, 1 point for a right answer).
+
 ## Proposed (awaiting approval)
 
 _None right now._

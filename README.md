@@ -85,7 +85,8 @@ options are the players), `hivemind` (match the room), `quip` (write, then vote 
 with `truth:` it's Fib Finder) `fill` (Mad Libs; with `split: true` it's Split the Room) `input` (ours: everyone writes
 prompts first, which the rounds after it play), our turn-taking rounds `wavelength`,
 `imposter` and `headsup`, and the drawing rounds `pictionary` and `telestrations` (D31). Anything else is reported as unsupported, never
-guessed at. The catalog is in `games/` (D31).
+guessed at. The catalog is in `games/` (D31, D32). A game with `rounds: N` in its header plays N rounds picked
+at random (Trivia's question bank; edit it in `tvapp/scripts/make-trivia.py`).
 
 ## Releases and updates
 

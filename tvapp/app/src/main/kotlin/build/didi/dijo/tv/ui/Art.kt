@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
@@ -26,7 +27,9 @@ import com.google.zxing.qrcode.QRCodeWriter
 import kotlin.math.absoluteValue
 
 private val pathCache = HashMap<String, Path>()
-private fun path(d: String): Path = synchronized(pathCache) { pathCache.getOrPut(d) { PathParser().parsePathString(d).toPath() } }
+/** An SVG path string as a Compose path, parsed once. */
+internal fun svgPath(d: String): Path = synchronized(pathCache) { pathCache.getOrPut(d) { PathParser().parsePathString(d).toPath() } }
+private fun path(d: String) = svgPath(d)
 
 enum class AvatarPart { ALL, SHAPE, FACE }
 
@@ -40,17 +43,27 @@ fun Avatar(
     ink: Color = Dijo.IrisInk,
     label: String? = null,
 ) {
-    val face = CharacterArt.face(character.face)
     val semantics = if (label != null) Modifier.semantics { contentDescription = label } else Modifier
-    Canvas(modifier.size(size).then(semantics)) {
-        scale(this.size.width / 100f, pivot = Offset.Zero) {
-            if (part != AvatarPart.FACE) drawPath(path(CharacterArt.body(character.shape)), Color(CharacterArt.color(character.color)))
-            if (part == AvatarPart.SHAPE) return@scale
-            if (face.fill.isNotEmpty()) drawPath(path(face.fill), ink)
-            if (face.tongue.isNotEmpty()) drawPath(path(face.tongue), Color(0xFFFF5D8F))
-            if (face.shine.isNotEmpty()) drawPath(path(face.shine), Color.White)
-            if (face.stroke.isNotEmpty()) drawPath(path(face.stroke), ink, style = Stroke(width = 5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
+    Canvas(modifier.size(size).then(semantics)) { drawCharacter(character, this.size.width, part = part, ink = ink) }
+}
+
+/** Draws [character] at the origin, [size] px across ([face] overrides its face). */
+internal fun DrawScope.drawCharacter(
+    character: Character,
+    size: Float,
+    part: AvatarPart = AvatarPart.ALL,
+    ink: Color = Dijo.IrisInk,
+    face: String = character.face,
+    alpha: Float = 1f,
+) {
+    val f = CharacterArt.face(face)
+    scale(size / 100f, pivot = Offset.Zero) {
+        if (part != AvatarPart.FACE) drawPath(path(CharacterArt.body(character.shape)), Color(CharacterArt.color(character.color)), alpha)
+        if (part == AvatarPart.SHAPE) return@scale
+        if (f.fill.isNotEmpty()) drawPath(path(f.fill), ink, alpha)
+        if (f.tongue.isNotEmpty()) drawPath(path(f.tongue), Color(0xFFFF5D8F), alpha)
+        if (f.shine.isNotEmpty()) drawPath(path(f.shine), Color.White, alpha)
+        if (f.stroke.isNotEmpty()) drawPath(path(f.stroke), ink, alpha, style = Stroke(width = 5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
@@ -99,6 +112,7 @@ object Icons {
     const val PHONE = "M9 2h6a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3zM11 18h2"
     const val CHECK_CIRCLE = "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20M7.5 12.5l3 3 6-6.5"
     const val CROWN = "M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"
+    const val PLAY = "M8 5.5v13l10.5-6.5z"
     const val TROPHY = "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"
 }
 

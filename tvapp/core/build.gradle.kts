@@ -31,6 +31,7 @@ tasks.test {
     useJUnitPlatform()
     systemProperty("phoneDir", rootProject.file("phone").absolutePath)
     systemProperty("gamesDir", rootProject.file("../games").absolutePath)
+    systemProperty("docsDir", rootProject.file("../docs").absolutePath)
     // Optional: a built release's update.json + APK for ReleaseArtifactsTest.
     for (v in listOf("RELEASE_MANIFEST", "RELEASE_APK")) System.getenv(v)?.let { environment(v, it) }
     testLogging { events("passed", "failed", "skipped"); showStandardStreams = true }

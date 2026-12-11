@@ -1,0 +1,270 @@
+package build.didi.dijo.tv.core.tutorial
+
+import build.didi.dijo.tv.core.tutorial.Cast.AMA
+import build.didi.dijo.tv.core.tutorial.Cast.KWESI
+import build.didi.dijo.tv.core.tutorial.Cast.LEO
+import build.didi.dijo.tv.core.tutorial.Cast.MAYA
+
+/**
+ * Every catalog game's tutorial, by game id (the file name). The captions and phone lines are
+ * the ones in `docs/previews.md` (a test keeps them in step); the scenes follow its scene column.
+ */
+object Tutorials {
+    fun of(gameId: String): Tutorial? = ALL[gameId]
+
+    val ids: Set<String> get() = ALL.keys
+
+    private val everyone = Cast.entries
+    private fun slips(vararg who: Cast) = who.map(::Slip)
+    private fun bars(ama: Int, kwesi: Int, leo: Int, maya: Int) =
+        listOf(Bar(AMA, ama), Bar(KWESI, kwesi), Bar(LEO, leo), Bar(MAYA, maya))
+    private const val PLAY = "Press OK to play."
+
+    private val trivia = Tutorial(
+        "trivia",
+        run {
+            val q = "Which planet is known as the Red Planet?"
+            val answers = listOf("Venus", "Mars", "Jupiter", "Saturn")
+            listOf(
+                Beat(
+                    "Ten questions, from the categories you pick.", "The driver picks the categories.",
+                    Scene(listOf(Chips(listOf("Geography", "Music", "Sport", "Film & TV", "Science"), off = setOf(2)), Peek(AMA, "Pick topics"))),
+                ),
+                Beat(
+                    "Read the question on the TV, and answer on your phone.", "Tap one of four answers.",
+                    Scene(listOf(Question(q, answers)), Pose(faces = everyone.associateWith { "wow" })),
+                ),
+                Beat(
+                    "Be quick: the clock is ticking.", "Locked in? Tap another to change it.",
+                    Scene(listOf(Question(q, answers), Timer(20), Tick(AMA), Tick(KWESI), Tick(MAYA), Tick(LEO)), carried = 1),
+                ),
+                Beat(
+                    "The right answer lights up. One point if you got it.", "Right or wrong, on your phone.",
+                    Scene(listOf(Question(q, answers, right = 1), Badge(AMA, "+1"), Badge(KWESI, "+1"), Badge(MAYA, "+1")), Pose(faces = mapOf(LEO to "woozy")), carried = 1),
+                ),
+                Beat(
+                    "Most right answers wins. New questions every game.", PLAY,
+                    Scene(bars(8, 6, 4, 5) + Crown(AMA), stepMillis = 250),
+                ),
+            )
+        },
+    )
+
+    private val mostLikely = Tutorial(
+        "most-likely-to",
+        run {
+            val prompt = Prompt("Who's most likely to cry at a TV advert?")
+            listOf(
+                Beat(
+                    "First, everyone secretly writes two \"most likely to…\" about the group.", "Type two. Nobody will know they're yours.",
+                    Scene(listOf(Bowl()) + slips(AMA, KWESI, LEO, MAYA, AMA, LEO, KWESI, MAYA), stepMillis = 320),
+                ),
+                Beat(
+                    "Up comes one: who's most likely to cry at a TV advert?", "Everyone's faces appear on your phone.",
+                    Scene(listOf(Bowl(), prompt), Pose(faces = everyone.associateWith { "wow" }), carried = 1),
+                ),
+                Beat(
+                    "Vote for whoever fits best. Picking yourself is allowed.", "Tap who fits best.",
+                    Scene(listOf(Bowl(ballot = true)) + slips(AMA, KWESI, LEO, MAYA), stepMillis = 500),
+                ),
+                Beat(
+                    "The room's pick wins the crown, and you see who voted for whom.", "\"It's you!\" if the room picked you.",
+                    Scene(listOf(Arrows(KWESI, listOf(AMA, LEO, MAYA)), Crown(KWESI)), Pose(faces = mapOf(KWESI to "wow")), stepMillis = 1_400),
+                ),
+                Beat(
+                    "At the end: tonight's verdicts, and who got called out most.", PLAY,
+                    Scene(listOf(Answers(listOf("Cry at a TV advert", "Forget a birthday", "Sing in the shower")), Trophy(KWESI, "Most called out")), stepMillis = 900),
+                ),
+            )
+        },
+    )
+
+    private val quipClash = Tutorial(
+        "quip-clash",
+        run {
+            val prompt = Prompt("A terrible name for a goldfish")
+            val quips = listOf("Mr. Wet", "Sushi", "Steve", "Dinner")
+            val authors = listOf(MAYA, KWESI, LEO, AMA)
+            listOf(
+                Beat(
+                    "First, everyone secretly writes a prompt.", "Type one, like \"A terrible name for a goldfish\".",
+                    Scene(listOf(Bowl()) + slips(AMA, KWESI, LEO, MAYA), stepMillis = 500),
+                ),
+                Beat(
+                    "Each round, everyone answers the same prompt. Funny beats right.", "Write your funniest answer.",
+                    Scene(listOf(prompt, Typing(AMA), Typing(KWESI), Typing(LEO), Typing(MAYA)), stepMillis = 300),
+                ),
+                Beat(
+                    "Then vote for the best answer. No names, and not your own.", "Tap your favourite.",
+                    Scene(listOf(Answers(quips), Vote(AMA, 0), Vote(KWESI, 0), Vote(LEO, 0), Vote(MAYA, 2)), stepMillis = 550),
+                ),
+                Beat(
+                    "One point for every vote you get.", "See who wrote what.",
+                    Scene(listOf(Answers(quips, authors), Vote(AMA, 0), Vote(KWESI, 0), Vote(LEO, 0), Vote(MAYA, 2), Badge(MAYA, "+3"), Badge(LEO, "+1")), carried = 5),
+                ),
+                Beat("Five rounds. Most votes wins.", PLAY, Scene(bars(4, 3, 5, 8) + Crown(MAYA), stepMillis = 250)),
+            )
+        },
+    )
+
+    private val wavelength = Tutorial(
+        "wavelength",
+        run {
+            val scale = Scale("Cold", "Hot")
+            val pins = listOf(Pin(KWESI, 0.68f), Pin(LEO, 0.80f), Pin(MAYA, 0.52f))
+            listOf(
+                Beat(
+                    "Each round, one player sees a secret spot on the scale.", "The clue-giver sees the target.",
+                    Scene(listOf(scale, Target(0.7f, seenBy = AMA)), Pose(dim = setOf(KWESI, LEO, MAYA)), stepMillis = 700),
+                ),
+                Beat(
+                    "They give a clue, like \"a cup of tea\".", "Type a clue that lands on the target.",
+                    Scene(listOf(scale, Bubble(AMA, "A cup of tea")), carried = 1),
+                ),
+                Beat(
+                    "Everyone else turns their dial to where they think it lands.", "Drag your dial.",
+                    Scene(listOf(scale, Bubble(AMA, "A cup of tea")) + pins, carried = 2, stepMillis = 600),
+                ),
+                Beat(
+                    "Reveal the target. The closer you are, the more you score.", "Bullseye 3, close 2, nearby 1.",
+                    Scene(listOf(scale) + pins + listOf(Target(0.7f), Badge(KWESI, "+3"), Badge(LEO, "+2"), Badge(MAYA, "+1")), carried = 4, stepMillis = 550),
+                ),
+                Beat(
+                    "The clue-giver scores too. Take turns; most points wins.", PLAY,
+                    Scene(listOf(scale, Badge(AMA, "+2"), Peek(KWESI, "Your clue next")), carried = 1, stepMillis = 900),
+                ),
+            )
+        },
+    )
+
+    private val imposter = Tutorial(
+        "imposter",
+        listOf(
+            Beat(
+                "One of you is the imposter. Everyone else knows the secret word.", "The word is on your phone. The imposter only gets a hint.",
+                Scene(listOf(Title("Category: Food"), Card(AMA, "Turkey"), Card(KWESI, "Turkey"), Card(LEO, "?", note = "hint: delicious", tone = Tone.BAD), Card(MAYA, "Turkey"))),
+            ),
+            Beat(
+                "Take turns giving a one-word clue. Don't make it too easy.", "When it's your go, type your clue.",
+                Scene(listOf(Bubble(AMA, "gravy"), Bubble(KWESI, "roast"), Bubble(LEO, "tasty", wobbly = true), Bubble(MAYA, "gobble")), stepMillis = 750),
+            ),
+            Beat(
+                "Talk it over. Who doesn't really know the word?", "Three turns of clues, then…",
+                Scene(listOf(Badge(AMA, "?", Tone.PLAIN), Badge(KWESI, "?", Tone.PLAIN), Badge(LEO, "!", Tone.BAD), Badge(MAYA, "?", Tone.PLAIN)), Pose(bob = true), stepMillis = 350),
+            ),
+            Beat(
+                "Everyone votes for the imposter.", "Tap who you suspect.",
+                Scene(listOf(Arrows(LEO, listOf(AMA, KWESI, MAYA)), Badge(LEO, "3", Tone.BAD)), stepMillis = 1_500),
+            ),
+            Beat(
+                "Caught? The imposter can still steal the win by guessing the word.", "The imposter gets one guess.",
+                Scene(listOf(Bubble(LEO, "Turkey?"), Stamp("Stolen! +2", over = LEO)), Pose(spotlight = LEO, wobble = LEO, faces = mapOf(LEO to "wow")).dimAllBut(LEO), stepMillis = 1_500),
+            ),
+            Beat(
+                "Three cases. Most points wins.", PLAY,
+                Scene(bars(3, 2, 5, 1) + Crown(LEO), Pose(faces = mapOf(LEO to "wink")), stepMillis = 250),
+            ),
+        ),
+    )
+
+    private val headsUp = Tutorial(
+        "heads-up",
+        listOf(
+            Beat(
+                "Take turns in the hot seat.", "Tap Start my turn when you're ready.",
+                Scene(listOf(Title("Hot seat: Leo")), Pose(spotlight = LEO, forward = LEO)),
+            ),
+            Beat(
+                "Everyone else sees the word on their phone. Not you, and not the TV.", "Helpers see the word.",
+                Scene(listOf(Peek(AMA, "Giraffe"), Peek(KWESI, "Giraffe"), Peek(MAYA, "Giraffe"), Badge(LEO, "?", Tone.PLAIN)), Pose(forward = LEO), stepMillis = 600),
+            ),
+            Beat(
+                "Describe it, act it out, hum it. Just don't say it.", "Shout out hints.",
+                Scene(listOf(Bubble(AMA, "Tall!"), Bubble(KWESI, "Long neck!"), HeldSketch(MAYA, Doodle.GIRAFFE)), Pose(forward = LEO, stretch = MAYA), stepMillis = 800),
+            ),
+            Beat(
+                "Got it? Tap Got it. Stuck? Pass.", "Got it or Pass, on the hot seat's phone.",
+                Scene(listOf(Timer(60), Counter("Got it", 3), Peek(LEO, "Got it")), Pose(forward = LEO)),
+            ),
+            Beat(
+                "One point per word in 60 seconds. Most words wins.", PLAY,
+                Scene(bars(5, 4, 7, 3) + Crown(LEO), stepMillis = 250),
+            ),
+        ),
+    )
+
+    private val pictionary = Tutorial(
+        "pictionary",
+        run {
+            val sketch = Sketch(Doodle.LIGHTHOUSE)
+            listOf(
+                Beat(
+                    "First, everyone secretly writes two things to draw.", "Type two words.",
+                    Scene(listOf(Bowl()) + slips(AMA, KWESI, LEO, MAYA, KWESI, AMA, MAYA, LEO), stepMillis = 320),
+                ),
+                Beat(
+                    "On your turn, pick one of three words and draw it.", "Pick a word, then draw with your finger.",
+                    Scene(listOf(Picks(MAYA, listOf("Lighthouse", "Pizza", "Volcano"), chosen = 0)), Pose(forward = MAYA)),
+                ),
+                Beat(
+                    "Your drawing appears live on the TV.", "Draw on your phone.",
+                    Scene(listOf(sketch), Pose(forward = MAYA)),
+                ),
+                Beat(
+                    "Everyone else races to guess on their phone.", "Guess as often as you like.",
+                    Scene(listOf(sketch, Bubble(LEO, "tower?", struck = true), Bubble(AMA, "rocket?", struck = true), Tick(KWESI), Tick(AMA)), Pose(forward = MAYA), carried = 1, stepMillis = 650),
+                ),
+                Beat(
+                    "The quicker you get it, the more you score. The drawer scores for everyone who gets it.", "Got it? Keep it to yourself.",
+                    Scene(listOf(sketch, Badge(KWESI, "+3"), Badge(AMA, "+2"), Badge(LEO, "+1"), Badge(MAYA, "+3")), carried = 1, stepMillis = 600),
+                ),
+                Beat("Everyone draws once. Most points wins.", PLAY, Scene(bars(6, 8, 4, 7) + Crown(KWESI), stepMillis = 250)),
+            )
+        },
+    )
+
+    private val telestrations = Tutorial(
+        "telestrations",
+        run {
+            val start = Card(AMA, "A cat on a skateboard")
+            val chain = Chain(
+                listOf(
+                    Link(AMA, text = "A cat on a skateboard"),
+                    Link(KWESI, doodle = Doodle.CAT_SKATEBOARD),
+                    Link(LEO, text = "A cat surfing"),
+                    Link(MAYA, doodle = Doodle.CAT_SURFING),
+                    Link(AMA, text = "A dog on a hoverboard"),
+                ),
+            )
+            listOf(
+                Beat(
+                    "Everyone writes something to draw. It starts your chain.", "Type a word or phrase, or tap a suggestion.",
+                    Scene(listOf(start, Card(KWESI, "•••"), Card(LEO, "•••"), Card(MAYA, "•••")), stepMillis = 400),
+                ),
+                Beat(
+                    "Then phones pass it on: the next person draws it…", "Draw what you're given.",
+                    Scene(listOf(start, Arrows(KWESI, listOf(AMA)), HeldSketch(KWESI, Doodle.CAT_SKATEBOARD)), carried = 1, stepMillis = 800),
+                ),
+                Beat(
+                    "…and the next guesses what the drawing is. And so on.", "Guess the drawing you're given.",
+                    Scene(
+                        listOf(HeldSketch(KWESI, Doodle.CAT_SKATEBOARD), Arrows(LEO, listOf(KWESI)), Bubble(LEO, "A cat surfing"), Arrows(MAYA, listOf(LEO)), HeldSketch(MAYA, Doodle.CAT_SURFING)),
+                        carried = 1, stepMillis = 700,
+                    ),
+                ),
+                Beat(
+                    "Every chain goes all the way round, and comes back as something else.", "Watch the TV.",
+                    Scene(listOf(chain), stepMillis = 600),
+                ),
+                Beat(
+                    "Vote for the funniest moment in each chain. One point per vote.", "Tap the funniest. Not your own.",
+                    Scene(listOf(chain, Vote(AMA, 2), Vote(KWESI, 2), Vote(MAYA, 2)), carried = 1, stepMillis = 600),
+                ),
+                Beat("Most votes wins.", PLAY, Scene(bars(4, 3, 7, 5) + Crown(LEO), stepMillis = 250)),
+            )
+        },
+    )
+
+    private val ALL: Map<String, Tutorial> =
+        listOf(trivia, mostLikely, quipClash, wavelength, imposter, headsUp, pictionary, telestrations).associateBy { it.gameId }
+}

@@ -31,7 +31,12 @@ class LauncherMusic(
     private var fade: Job? = null
     private var shown = false
     private var inGame = false
-    private val target get() = if (inGame) gameVolume else volume
+    private var underVoice = false
+    private val target get() = when {
+        underVoice -> VOICE_VOLUME
+        inGame -> gameVolume
+        else -> volume
+    }
 
     fun onShown() {
         shown = true
@@ -45,9 +50,20 @@ class LauncherMusic(
     fun setInGame(value: Boolean) {
         if (inGame == value) return
         inGame = value
+        glide(LEVEL_CHANGE_MS)
+    }
+
+    /** A tutorial is reading aloud (D33): dip well under the voice, and come back after. */
+    fun setUnderVoice(value: Boolean) {
+        if (underVoice == value) return
+        underVoice = value
+        glide(VOICE_DIP_MS)
+    }
+
+    private fun glide(durationMs: Long) {
         if (!shown) return
         fade?.cancel()
-        fade = scope.launch { rampTo(target, LEVEL_CHANGE_MS) }
+        fade = scope.launch { rampTo(target, durationMs) }
     }
 
     fun onHidden() {
@@ -80,7 +96,10 @@ class LauncherMusic(
         const val VOLUME = 0.15f
         /** During games: about -20 dB, under the talking. */
         const val GAME_VOLUME = 0.10f
+        /** Under a tutorial's voice: about -30 dB, there but out of the way. */
+        const val VOICE_VOLUME = 0.03f
         const val LEVEL_CHANGE_MS = 1_000L
+        const val VOICE_DIP_MS = 400L
         const val STEP_MS = 50L
     }
 }

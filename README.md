@@ -33,6 +33,9 @@ game format, played by our own native engine. Write a file, push, and it is on t
   player to opt in drives the game from their phone. Rules: `docs/decisions.md` D22.
 - **Answers are withheld.** Each phone gets its own view of the game, built from state, so a
   phone never sees an answer before the reveal.
+- **Games explain themselves.** Leave a game selected on the launcher and a short animated
+  how-to-play plays behind it; the lobby's "How to play" plays it full screen, read aloud. The
+  scenes are drawn by the app, not recorded (scripts: `docs/previews.md`, D33).
 - **Self-update** from this repo's releases: the app reads `update.json`, downloads the APK,
   verifies its SHA-256 and signer, and offers Install on the launcher.
 

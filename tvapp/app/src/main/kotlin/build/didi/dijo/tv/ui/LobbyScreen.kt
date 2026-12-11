@@ -10,6 +10,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -21,9 +22,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +40,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -43,6 +50,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Border
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.ExperimentalTvMaterial3Api
+import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import build.didi.dijo.tv.core.game.night.Member
 import build.didi.dijo.tv.core.game.tv.TvGame
@@ -54,7 +65,7 @@ import kotlin.math.ceil
  * the join code, and who will start it.
  */
 @Composable
-fun LobbyScreen(g: TvGame, joinUrl: String?, joinAddress: String?) {
+fun LobbyScreen(g: TvGame, joinUrl: String?, joinAddress: String?, howToPlay: HowToPlay? = null) {
     val look = lookOf(g.game)
     Row(
         Modifier.fillMaxSize().background(Dijo.Bg).drawBehind {
@@ -70,6 +81,7 @@ fun LobbyScreen(g: TvGame, joinUrl: String?, joinAddress: String?) {
                 Text("${g.players.size}", color = Dijo.Ink, fontFamily = Dijo.Display, fontWeight = FontWeight.Black, fontSize = 20.sp)
                 Body(" in · ${g.undecided.size} deciding", 14.sp, maxLines = 1)
             }
+            if (howToPlay != null) HowToPlayButton(howToPlay, look.color)
             if (joinUrl != null) JoinCard(joinUrl, joinAddress)
             Spacer(Modifier.weight(1f))
             DriverBanner(g, look.color)
@@ -77,6 +89,47 @@ fun LobbyScreen(g: TvGame, joinUrl: String?, joinAddress: String?) {
         }
         Spacer(Modifier.width(18.dp))
         Crowd(g.players + g.undecided, undecided = g.undecided.map { it.id }.toSet(), driver = g.driver?.id, accent = look.color, modifier = Modifier.weight(1f).fillMaxHeight())
+    }
+}
+
+/** The lobby's tutorial button: how long it runs, whether it's read aloud, and what OK does. */
+class HowToPlay(val seconds: Int, val voiced: Boolean, val onPlay: () -> Unit)
+
+/** "How to play" (D33), focused when the lobby opens so OK plays it straight away. */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun HowToPlayButton(h: HowToPlay, accent: Color) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        repeat(20) {
+            androidx.compose.runtime.withFrameMillis { }
+            if (runCatching { focus.requestFocus() }.isSuccess) return@LaunchedEffect
+        }
+    }
+    Surface(
+        onClick = h.onPlay,
+        modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("how-to-play"),
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(16.dp)),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = accent.copy(alpha = 0.14f), contentColor = Dijo.Ink,
+            focusedContainerColor = accent.copy(alpha = 0.26f), focusedContentColor = Dijo.Ink,
+        ),
+        border = ClickableSurfaceDefaults.border(
+            border = Border(BorderStroke(1.dp, accent.copy(alpha = 0.45f))),
+            focusedBorder = Border(BorderStroke(3.dp, Dijo.Ink)),
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
+    ) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(30.dp).clip(CircleShape).background(accent.copy(alpha = 0.25f)), contentAlignment = Alignment.Center) {
+                StrokeIcon(Icons.PLAY, 16.dp, accent, width = 2.4f)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Display("How to play", 18.sp, maxLines = 1, weight = FontWeight.ExtraBold)
+                Body("${h.seconds} seconds${if (h.voiced) ", read aloud" else ""} · OK to watch", 11.sp, maxLines = 1)
+            }
+        }
     }
 }
 

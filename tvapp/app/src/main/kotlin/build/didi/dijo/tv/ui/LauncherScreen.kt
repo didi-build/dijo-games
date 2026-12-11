@@ -1,6 +1,12 @@
 package build.didi.dijo.tv.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -26,6 +32,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -57,6 +65,14 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import build.didi.dijo.tv.core.game.LoadedGame
 import build.didi.dijo.tv.core.game.night.Member
+import build.didi.dijo.tv.core.tutorial.Tutorial
+import build.didi.dijo.tv.core.tutorial.Tutorials
+import build.didi.dijo.tv.ui.preview.BeatBars
+import build.didi.dijo.tv.ui.preview.BeatClock
+import build.didi.dijo.tv.ui.preview.ScenePicture
+import build.didi.dijo.tv.ui.preview.StageFrame
+import build.didi.dijo.tv.ui.preview.rememberBeatClock
+import kotlinx.coroutines.delay
 
 /** The update corner of the launcher: a check button, or the "Update ready" pill. */
 data class UpdateUi(val checkLabel: String?, val readyVersion: String?)
@@ -97,16 +113,41 @@ fun LauncherScreen(
     val look = focused?.let(::lookOf)
     val glow by animateColorAsState(look?.color ?: Dijo.Iris, tween(400), label = "glow")
 
+    // The preview (D33): a game left selected for 4 s plays its scenes silently behind the hero,
+    // looping. Any button stops it and starts the 4 s again.
+    var presses by remember { mutableIntStateOf(0) }
+    var previewing by remember { mutableStateOf(false) }
+    var preview by remember { mutableStateOf<Tutorial?>(null) }
+    var run by remember { mutableIntStateOf(0) }
+    LaunchedEffect(focused?.id, presses) {
+        previewing = false
+        delay(PREVIEW_DELAY_MS)
+        preview = focused?.let { Tutorials.of(it.id) } ?: return@LaunchedEffect
+        run++
+        previewing = true
+    }
+    val shown by animateFloatAsState(
+        if (previewing) 1f else 0f, tween(if (previewing) 900 else 350), label = "preview",
+        finishedListener = { if (it == 0f) preview = null },
+    )
+    val clock = preview?.let { t -> key(run) { rememberBeatClock(t, loop = true) } }
+
     Box(
         Modifier
             .fillMaxSize()
+            .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown) presses++; false }
             .background(Dijo.Bg)
             .drawBehind {
                 drawRect(Brush.radialGradient(listOf(glow.copy(alpha = 0.30f), Color.Transparent), center = Offset(size.width * 0.2f, size.height * 0.6f), radius = size.width * 0.55f))
             },
     ) {
         if (look != null) {
-            StrokeIcon(look.icon, 390.dp, look.color, Modifier.offset(250.dp, 125.dp).alpha(0.14f), width = 0.7f)
+            StrokeIcon(look.icon, 390.dp, look.color, Modifier.offset(250.dp, 125.dp).alpha(0.14f * (1f - shown)), width = 0.7f)
+        }
+        if (clock != null && shown > 0f) {
+            ScenePicture(clock, StageFrame.Launcher, Modifier.fillMaxSize().alpha(shown).testTag("launcher-preview"))
+            // Darken under the title so it stays readable over the scene.
+            Box(Modifier.fillMaxSize().alpha(shown).background(Brush.verticalGradient(0.45f to Color.Transparent, 0.82f to Dijo.Bg.copy(alpha = 0.9f))))
         }
         Row(Modifier.fillMaxSize()) {
             Column(Modifier.weight(1f).fillMaxHeight().padding(start = 48.dp, top = 30.dp, end = 30.dp, bottom = 33.dp)) {
@@ -117,7 +158,8 @@ fun LauncherScreen(
                 }
                 Spacer(Modifier.weight(1f))
                 if (focused != null && look != null) {
-                    GamePreview(focused, look)
+                    if (clock != null && shown > 0f) HowToLine(clock, look.color, Modifier.alpha(shown).padding(bottom = 14.dp))
+                    GamePreview(focused, look, details = !previewing)
                 } else {
                     Display("No games yet", 56.sp)
                     Body("Games are Markdown files in the app's games folder.", 18.sp)
@@ -140,21 +182,43 @@ fun LauncherScreen(
     }
 }
 
+/** The focused game's title and details; [details] (description, OK row) step aside while its preview plays. */
 @Composable
-private fun GamePreview(game: LoadedGame, look: GameLook) = Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+private fun GamePreview(game: LoadedGame, look: GameLook, details: Boolean) = Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
     val range = game.players.let { if (it.first == it.last) "${it.first}" else "${it.first}–${it.last}" }
     val rounds = game.roundCount.let { if (it == 1) "1 round" else "$it rounds" }
     Eyebrow("${look.kindLabel} · $range players · $rounds", look.color)
     Display(game.title, 72.sp, maxLines = 2)
-    game.spec.description?.let { Body(it, 18.sp, Modifier.widthIn(max = 450.dp), color = Color(0xFFD5DCE5)) }
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
-        Box(Modifier.clip(RoundedCornerShape(50)).background(look.color).padding(horizontal = 22.dp, vertical = 12.dp)) {
-            Text("OK to play", color = Dijo.IrisInk, fontFamily = Dijo.Display, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+    AnimatedVisibility(details, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            game.spec.description?.let { Body(it, 18.sp, Modifier.widthIn(max = 450.dp), color = Color(0xFFD5DCE5)) }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+                Box(Modifier.clip(RoundedCornerShape(50)).background(look.color).padding(horizontal = 22.dp, vertical = 12.dp)) {
+                    Text("OK to play", color = Dijo.IrisInk, fontFamily = Dijo.Display, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                }
+                Spacer(Modifier.width(14.dp))
+                Body("Everyone here gets asked: in, or watch?", 13.sp, maxLines = 1)
+            }
         }
-        Spacer(Modifier.width(14.dp))
-        Body("Everyone here gets asked: in, or watch?", 13.sp, maxLines = 1)
     }
 }
+
+/** "How to play" and the current beat's caption, over the title while the preview plays. */
+@Composable
+private fun HowToLine(clock: BeatClock, color: Color, modifier: Modifier) = Column(
+    modifier.widthIn(max = 470.dp).testTag("launcher-howto"),
+    verticalArrangement = Arrangement.spacedBy(7.dp),
+) {
+    BeatBars(clock, color, Modifier.fillMaxWidth())
+    Row {
+        Text("How to play", color = color, fontFamily = Dijo.Body, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
+        Spacer(Modifier.width(10.dp))
+        Body(clock.beat.caption, 14.sp, color = Dijo.Ink, maxLines = 2)
+    }
+}
+
+/** How long a game stays selected before its preview plays (D33). */
+const val PREVIEW_DELAY_MS = 4_000L
 
 /** Characters shown in "here tonight" before the rest become "+N". */
 private const val SHOWN_HERE = 8

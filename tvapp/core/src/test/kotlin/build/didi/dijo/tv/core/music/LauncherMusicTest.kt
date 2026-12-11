@@ -91,6 +91,19 @@ class LauncherMusicTest {
         assertTrue(player.volumes.all { it <= LauncherMusic.GAME_VOLUME + 1e-6f })
     }
 
+    @Test fun `a tutorial's voice dips the music, then it comes back to the game level`() = runTest {
+        val player = FakePlayer()
+        val music = LauncherMusic(player, backgroundScope)
+        music.setInGame(true)
+        music.onShown(); settle()
+        music.setUnderVoice(true)
+        advanceTimeBy(LauncherMusic.VOICE_DIP_MS + 100)
+        assertEquals(LauncherMusic.VOICE_VOLUME, player.volume, 0.0001f)
+        assertTrue(player.playing)
+        music.setUnderVoice(false); settle()
+        assertEquals(LauncherMusic.GAME_VOLUME, player.volume)
+    }
+
     @Test fun `release stops any fade and frees the player`() = runTest {
         val player = FakePlayer()
         val music = LauncherMusic(player, backgroundScope)

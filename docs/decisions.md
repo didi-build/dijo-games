@@ -433,6 +433,19 @@ Design "Wave 2b", approved:
   total); generating it needs an API key the owner adds as a secret. The launcher music dips while
   it speaks; the music toggle mutes both.
 - The scripts are in `docs/previews.md` (prototype: the "Launcher previews and lobby tutorial" artifact).
+- **As built (2026-12-11):**
+  - The scripts are data in the core (`core/tutorial/Tutorials.kt`): beats of caption, phone line and a
+    scene made of a small set of parts (cards, bubbles, badges, a scale, a bowl, sketches…). A test
+    keeps every caption and phone line identical to `docs/previews.md`, and checks every catalog game
+    has one (test-only games don't) and runs 15 to 30 s.
+  - The app draws a scene on a 1600 x 900 stage in one Canvas, as a pure function of the beat and the
+    time, so a beat always looks the same (`ui/preview/`). A beat lasts 4 s, longer for a long caption.
+  - **Launcher:** while the preview plays, the description and the "OK to play" row step aside so the
+    scene has room above the title (the caption line explains the game meanwhile); they come back with
+    any button.
+  - **Voice:** until recorded clips are added (`assets/voice/<game>-<beat>.mp3`, beats from 1), the TV's
+    own text-to-speech reads the captions. Each beat waits for its line to finish. The music dips to
+    about -30 dB while a tutorial is open; with the music toggled off the tutorial is silent.
 
 ## Proposed (awaiting approval)
 

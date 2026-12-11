@@ -54,7 +54,7 @@ always the same four: **Ama** (iris cat), **Kwesi** (sky square), **Leo** (mint 
 | 2 | They give a clue, like "a cup of tea". | Type a clue that lands on the target. | A speech bubble over Ama: "A cup of tea". |
 | 3 | Everyone else turns their dial to where they think it lands. | Drag your dial. | Pins in each character's colour slide along the scale and settle. |
 | 4 | Reveal the target. The closer you are, the more you score. | Bullseye 3, close 2, nearby 1. | The target band appears; "+3", "+2", "+1" pop over the pins. |
-| 5 | The clue-giver scores too. Take turns; most points wins. | Press OK to play. | Ama gets the average; the clue-giver star passes to Kwesi; score bars rise. |
+| 5 | The clue-giver scores too. Take turns; most points wins. | Press OK to play. | "+2" pops over Ama (the clue-giver gets the average); Kwesi's phone says he gives the next clue. |
 
 ## Imposter
 

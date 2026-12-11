@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -28,6 +29,8 @@ import build.didi.dijo.tv.music.MediaPlayerMusic
 import build.didi.dijo.tv.ui.TvActions
 import build.didi.dijo.tv.ui.TvApp
 import build.didi.dijo.tv.ui.UpdateUi
+import build.didi.dijo.tv.ui.preview.LocalNarrator
+import build.didi.dijo.tv.voice.SpeechNarrator
 import build.didi.dijo.tv.update.AppUpdates
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -39,6 +42,7 @@ import kotlinx.coroutines.launch
  */
 class NativeLauncherActivity : ComponentActivity() {
     private var music: LauncherMusic? = null
+    private var narrator: SpeechNarrator? = null
     private var resumed = false
     private var musicOn = true
 
@@ -47,6 +51,7 @@ class NativeLauncherActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         HostService.start(this)
         music = MediaPlayerMusic.create(this)?.let { LauncherMusic(it, lifecycleScope) }
+        narrator = runCatching { SpeechNarrator(this) }.getOrNull()
         val firstStart = savedInstanceState == null
         setContent {
             val hub = DijoHost.hub
@@ -68,7 +73,8 @@ class NativeLauncherActivity : ComponentActivity() {
 
             LaunchedEffect(tv.game != null) { music?.setInGame(tv.game != null) }
 
-            TvApp(
+            // The music toggle mutes the tutorial voice too (D33).
+            CompositionLocalProvider(LocalNarrator provides narrator?.takeIf { musicState }) { TvApp(
                 tv = tv,
                 games = library.playable,
                 joinUrl = address?.let { "http://$it/" },
@@ -91,8 +97,9 @@ class NativeLauncherActivity : ComponentActivity() {
                         }
                     },
                     onInstallUpdate = AppUpdates::install,
+                    onVoice = { music?.setUnderVoice(it) },
                 ),
-            )
+            ) }
         }
     }
 
@@ -120,6 +127,8 @@ class NativeLauncherActivity : ComponentActivity() {
     override fun onDestroy() {
         music?.release()
         music = null
+        narrator?.release()
+        narrator = null
         if (isFinishing) HostService.stop(this)
         super.onDestroy()
     }

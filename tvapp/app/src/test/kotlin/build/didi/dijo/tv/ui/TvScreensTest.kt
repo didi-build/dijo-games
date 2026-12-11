@@ -3,6 +3,7 @@ package build.didi.dijo.tv.ui
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -10,6 +11,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -26,6 +28,9 @@ import build.didi.dijo.tv.core.game.night.Character
 import build.didi.dijo.tv.core.game.night.Night
 import build.didi.dijo.tv.core.game.night.Phase
 import build.didi.dijo.tv.core.game.tv.TvState
+import build.didi.dijo.tv.core.tutorial.Tutorials
+import build.didi.dijo.tv.ui.preview.LocalNarrator
+import build.didi.dijo.tv.ui.preview.Narrator
 import kotlinx.serialization.json.Json
 import org.junit.Rule
 import org.junit.Test
@@ -65,6 +70,7 @@ class TvScreensTest {
     private val picked = mutableListOf<String>()
     private var closed = 0
     private var musicToggles = 0
+    private val voice = mutableListOf<Boolean>()
 
     /** Hands the night's new state to the screens, on the UI thread, as the app does. */
     private fun refresh() {
@@ -85,8 +91,8 @@ class TvScreensTest {
     private fun pick(i: Int) = Json.parseToJsonElement("""{"choice":$i}""")
     private val trivia get() = games.first { it.id == "trivia-night" }
 
-    private fun show() = compose.also { it.mainClock.autoAdvance = false }.setContent {
-        TvApp(
+    private fun show(narrator: Narrator? = null) = compose.also { it.mainClock.autoAdvance = false }.setContent {
+        CompositionLocalProvider(LocalNarrator provides narrator) { TvApp(
             tv = tv, games = games, joinUrl = "http://192.168.1.24:8090/", joinAddress = "192.168.1.24:8090",
             now = now, musicOn = true, update = UpdateUi("Check for updates", null),
             actions = TvActions(
@@ -94,8 +100,9 @@ class TvScreensTest {
                 onClose = { closed++; night.closeGame(); refresh() },
                 onPlayAgain = { night.closeGame(); night.pickGame(it); refresh() },
                 onToggleMusic = { musicToggles++ }, onCheckUpdates = {}, onInstallUpdate = {},
+                onVoice = { voice += it },
             ),
-        )
+        ) }
     }
 
     private fun save(name: String) {
@@ -593,5 +600,108 @@ class TvScreensTest {
         night.pickGame(games.first { it.id == "imposter" }); everyone(); night.start("ama")
         refresh()
         save("30b-imp-start")
+    }
+
+    /** Imposter's preview (D33): 4 s on the launcher starts it, a key stops it; the lobby plays it full screen. */
+    @Test fun `previews - launcher background after 4 s, lobby tutorial`() {
+        joinFour()
+        refresh()
+        show()
+        val imposter = Tutorials.of("imposter")!!
+        settle() // the list focuses its first game once laid out
+        compose.onNode(hasText("Imposter") and hasClickAction()).requestFocus()
+        settle(3_500)
+        compose.onNodeWithTag("launcher-howto").assertDoesNotExist()
+        settle(1_000)
+        compose.onNodeWithTag("launcher-howto").assertExists()
+        compose.onNodeWithText(imposter.beats[0].caption).assertExists()
+        save("60-launcher-preview") // (save waits 1.5 s: beat 1, cards up)
+        settle(imposter.beats[0].millis + 2_000 - 1_500 - 1_500)
+        save("60b-launcher-preview-beat-2")
+        compose.onNodeWithText(imposter.beats[1].caption).assertExists()
+
+        // Any key stops it, and the 4 s start again.
+        compose.onRoot().performKeyInput { pressKey(Key.DirectionUp) }
+        settle(600)
+        compose.onNodeWithTag("launcher-howto").assertDoesNotExist()
+        settle(4_000)
+        compose.onNodeWithTag("launcher-howto").assertExists()
+
+        // OK picks the game; its lobby offers How to play, focused.
+        compose.onNode(hasText("Imposter") and hasClickAction()).requestFocus()
+        compose.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
+        settle()
+        check(picked.last() == "imposter")
+        compose.onNodeWithTag("how-to-play").assertIsFocused()
+        compose.onNodeWithText("25 seconds · OK to watch").assertExists()
+        save("61-lobby-how-to-play")
+
+        compose.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
+        settle()
+        compose.onNodeWithTag("tutorial").assertExists()
+        compose.onNodeWithText(imposter.beats[0].phone).assertExists()
+        save("62-tutorial-beat-1")
+        // Back skips to the lobby (and doesn't close the game).
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        settle()
+        compose.onNodeWithTag("tutorial").assertDoesNotExist()
+        compose.onNodeWithTag("how-to-play").assertIsFocused()
+        check(closed == 0)
+
+        // Left to run, it ends by itself and the lobby comes back.
+        compose.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
+        settle(imposter.silentMillis + 500)
+        compose.onNodeWithTag("tutorial").assertDoesNotExist()
+        compose.onNodeWithTag("how-to-play").assertExists()
+    }
+
+    /** With a voice, each beat waits for its line to be read, and the music dips meanwhile. */
+    @Test fun `previews - the tutorial voice sets the pace`() {
+        val spoken = mutableListOf<String>()
+        val narrator = object : Narrator {
+            override suspend fun speak(gameId: String, beat: Int, text: String) { spoken += "$gameId-${beat + 1}"; kotlinx.coroutines.delay(6_000) }
+            override fun stop() {}
+        }
+        joinFour()
+        night.pickGame(games.first { it.id == "imposter" })
+        refresh()
+        show(narrator)
+        compose.onNodeWithText("25 seconds, read aloud · OK to watch").assertExists()
+        compose.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
+        settle()
+        check(voice == listOf(true)) { "the music should dip: $voice" }
+        val beats = Tutorials.of("imposter")!!.beats
+        settle(5_500) // past the beat's own 4+ s, but the voice is still reading
+        compose.onNodeWithText(beats[0].caption).assertExists()
+        settle(1_000)
+        compose.onNodeWithText(beats[1].caption).assertExists()
+        check(spoken == listOf("imposter-1", "imposter-2")) { "spoken: $spoken" }
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        settle()
+        check(voice == listOf(true, false)) { "the music should come back: $voice" }
+    }
+
+    /** Every catalog game's tutorial, beat by beat, saved to look at (screens 70+). */
+    @Test fun `previews - every game's scenes`() {
+        joinFour()
+        refresh()
+        show()
+        for ((g, id) in Tutorials.ids.sorted().withIndex()) {
+            night.closeGame()
+            night.pickGame(games.first { it.id == id })
+            refresh()
+            compose.onNodeWithTag("how-to-play").assertIsFocused()
+            compose.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
+            settle(50)
+            for ((b, beat) in Tutorials.of(id)!!.beats.withIndex()) {
+                // Late in each beat, when everything in it is on stage (save waits 1.5 s).
+                settle(beat.millis - 600 - 1_500)
+                compose.onNodeWithText(beat.caption).assertExists()
+                save("7$g-$id-${b + 1}")
+                settle(600)
+            }
+            settle(500)
+            compose.onNodeWithTag("tutorial").assertDoesNotExist()
+        }
     }
 }

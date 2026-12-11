@@ -1,6 +1,6 @@
 # Heads Up
 description: Take turns in the hot seat. Everyone else sees the word on their phone and helps you guess it before the time runs out.
-players: 3-16
+players: 2-16
 color: mint
 tags: party, guessing
 

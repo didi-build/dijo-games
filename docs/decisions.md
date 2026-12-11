@@ -391,6 +391,9 @@ Design "Wave 2b", approved:
     aren't re-sent an unchanged view, so strokes don't redraw every phone.
   - Turn-taking plays replace whole values instead of changing them in place, because the TV
     reads the live play on its own thread.
+- **Two players (2026-12-11):** Wavelength, Heads Up and Pictionary are 2–16. With two, you
+  take turns: one gives the clue, describes or draws; the other guesses. The other five stay at
+  3+ (a 2-player vote is always "the other one", and Imposter needs someone to hide among).
 - **Telestrations:** 4 to 10 players. Everyone writes their own starting word ("Give me one"
   helps). Even groups draw their own word first; odd groups pass it on first. Draw 60s, guess
   20s, alternating; each chain passes everyone and ends on a guess. The TV plays each chain;

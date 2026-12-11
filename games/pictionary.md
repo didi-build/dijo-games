@@ -1,6 +1,6 @@
 # Pictionary
 description: Everyone draws once, live on the TV, while the rest race to guess on their phones. The quicker you get it, the more you score, and the drawer scores for everyone who does.
-players: 3-16
+players: 2-16
 color: lime
 tags: party, drawing
 

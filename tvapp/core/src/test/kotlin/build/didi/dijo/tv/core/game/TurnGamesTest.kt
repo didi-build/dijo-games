@@ -241,4 +241,45 @@ class TurnGamesTest {
         night.next("ama")
         assertEquals("At a party", (s.play as HeadsUpPlay).content.category)
     }
+
+    // ---- Two players (Wavelength, Heads Up and Pictionary are 2–16) ----
+
+    private fun playTwo(game: LoadedGame) {
+        assertTrue(game.playable && 2 in game.players, "${game.id}: ${game.players}")
+        listOf("Ama", "Kwesi").forEach { night.join(it, null).getOrThrow() }
+        night.pickGame(game)
+        listOf("ama", "kwesi").forEach { night.optIn(it, true) }
+        assertEquals(Outcome.Ok, night.start("ama"))
+    }
+
+    @Test fun `two players - wavelength, you take turns giving the clue and guessing`() {
+        playTwo(shipped("wavelength"))
+        repeat(2) { round ->
+            val giver = (s.play as WavelengthCluePlay).giver!!
+            assertEquals(listOf("ama", "kwesi")[round], giver)
+            val guesser = if (giver == "ama") "kwesi" else "ama"
+            night.answer(giver, text("lukewarm"))
+            val target = (s.play as WavelengthGuessPlay).target
+            night.answer(guesser, json("""{"dial":$target}"""))
+            assertEquals(RoundState.LOCKED, s.roundState) // the only guess closes the dials
+            night.reveal("ama")
+            assertEquals(mapOf(guesser to 3, giver to 3), s.play!!.points())
+            night.next("ama")
+        }
+    }
+
+    @Test fun `two players - heads up, one guesses while the other describes, then swap`() {
+        playTwo(shipped("heads-up"))
+        val p = s.play as HeadsUpPlay
+        night.answer("ama", json("""{"start":true}"""))
+        assertNull(question("ama")["word"])
+        assertEquals(p.word, question("kwesi")["word"]!!.jsonPrimitive.content)
+        night.answer("ama", json("""{"got":true}"""))
+        now += 60_000; night.tick()
+        night.answer("kwesi", json("""{"start":true}"""))
+        night.answer("kwesi", json("""{"got":true}""")); night.answer("kwesi", json("""{"got":true}"""))
+        now += 60_000; night.tick()
+        assertEquals(RoundState.REVEAL, s.roundState)
+        assertEquals(mapOf("ama" to 1, "kwesi" to 2), p.points())
+    }
 }

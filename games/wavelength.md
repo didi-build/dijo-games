@@ -1,6 +1,6 @@
 # Wavelength
 description: One player sees a secret spot on a scale and gives a clue. Everyone else turns their dial to where they think it lands. The closer, the more points.
-players: 3-16
+players: 2-16
 color: iris
 tags: party, read-the-room
 

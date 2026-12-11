@@ -226,4 +226,20 @@ class DrawingGamesTest {
         assertEquals(RoundState.REVEAL, s.roundState)
         assertEquals(mapOf("leo" to 3, "ama" to 1), s.play!!.points())
     }
+
+    // ---- Two players (Wavelength, Heads Up and Pictionary are 2–16) ----
+
+    @Test fun `two players - pictionary, each draws once and the turn ends when the other gets it`() {
+        play(shipped("pictionary"), listOf("Ama", "Kwesi"))
+        night.answer("ama", json("""{"texts":["Teapot","Kite"]}""")); night.answer("kwesi", json("""{"texts":["Moon","Bicycle"]}"""))
+        assertTrue(pic.options.none { it.word in listOf("Teapot", "Kite") })
+        assertTrue(pic.options.any { it.byPlayer }) // Kwesi's words are offered to Ama
+        night.answer("ama", json("""{"pick":0}"""))
+        night.answer("kwesi", text(pic.word!!))
+        assertEquals("kwesi", pic.drawer) // the only guesser got it: straight on
+        night.answer("kwesi", json("""{"pick":0}"""))
+        night.answer("ama", text(pic.word!!))
+        assertEquals(RoundState.REVEAL, s.roundState)
+        assertEquals(mapOf("kwesi" to 4, "ama" to 4), s.play!!.points()) // 3 for guessing, 1 for drawing, each
+    }
 }

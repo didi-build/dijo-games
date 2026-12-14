@@ -3,8 +3,9 @@
 How each game explains itself (D33). One script per game, used in two places:
 
 - **Launcher preview:** leave a game selected for 4 seconds and its scenes play silently as the
-  launcher's background, looping, with the game list, title and description in front and a slim
-  "How to play" line showing the caption. Any button stops it.
+  launcher's background, with the game list and title in front and a slim "How to play" line
+  showing the caption. When it ends, the selection moves on to the next game and plays its preview,
+  so the launcher tours every game. Any button stops it.
 - **Lobby tutorial:** the lobby's "How to play" button (focused by default) plays the same scenes
   full screen with the caption large and a voice reading it. Back skips; at the end it returns to
   the lobby.

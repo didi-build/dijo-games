@@ -702,4 +702,47 @@ class TvScreensTest {
             compose.onNodeWithTag("tutorial").assertDoesNotExist()
         }
     }
+
+    /** Left alone, the launcher tours the games: each preview ends by moving on to the next game. */
+    @Test fun `previews - the launcher tours every game`() {
+        joinFour()
+        refresh()
+        show()
+        settle()
+        val toured = games.filter { Tutorials.of(it.id) != null }
+        val (a, b) = toured[0] to toured[1]
+        compose.onNode(hasText(a.spec.title) and hasClickAction()).requestFocus()
+        settle(4_500)
+        compose.onNodeWithText(Tutorials.of(a.id)!!.beats[0].caption).assertExists()
+        // The whole preview, then the selection moves on and the next game's preview starts.
+        settle(Tutorials.of(a.id)!!.silentMillis + TOUR_DELAY_MS + 1_000)
+        compose.onNode(hasText(b.spec.title) and hasClickAction()).assertIsFocused()
+        compose.onNodeWithText(Tutorials.of(b.id)!!.beats[0].caption).assertExists()
+        save("63-launcher-tour-next-game")
+
+        // A button press ends the tour: back to waiting 4 s on whatever is selected.
+        compose.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+        settle(2_000)
+        compose.onNodeWithTag("launcher-howto").assertDoesNotExist()
+    }
+
+    /** Back from the lobby tutorial returns to the lobby as it was: nothing rebuilt, How to play still focused. */
+    @Test fun `previews - back from the tutorial keeps the lobby as it was`() {
+        joinFour()
+        night.pickGame(games.first { it.id == "imposter" })
+        night.optIn("ama", true)
+        refresh()
+        show()
+        settle(2_000)
+        compose.onNodeWithTag("how-to-play").assertIsFocused()
+        compose.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
+        settle(3_000)
+        compose.onNodeWithTag("tutorial").assertExists()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        settle(50)
+        compose.onNodeWithTag("tutorial").assertDoesNotExist()
+        compose.onNodeWithTag("how-to-play").assertIsFocused()
+        compose.onNodeWithText("Ama").assertExists() // the lobby's crowd, still there
+        check(closed == 0) { "Back from the tutorial must not leave the game" }
+    }
 }

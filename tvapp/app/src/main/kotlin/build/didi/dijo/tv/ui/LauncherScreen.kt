@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -113,29 +114,41 @@ fun LauncherScreen(
     val look = focused?.let(::lookOf)
     val glow by animateColorAsState(look?.color ?: Dijo.Iris, tween(400), label = "glow")
 
-    // The preview (D33): a game left selected for 4 s plays its scenes silently behind the hero,
-    // looping. Any button stops it and starts the 4 s again.
+    // The preview (D33): a game left selected for 4 s plays its scenes silently behind the hero.
+    // When it's done the selection moves on to the next game and plays that one, so a room
+    // left on the launcher tours every game. Any button stops it and starts the 4 s again.
     var presses by remember { mutableIntStateOf(0) }
     var previewing by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf<Tutorial?>(null) }
     var run by remember { mutableIntStateOf(0) }
-    LaunchedEffect(focused?.id, presses) {
+    /** Touring: the selection was moved on by a preview ending, not by a person. */
+    var touring by remember { mutableStateOf(false) }
+    var moveTo by remember { mutableStateOf<FocusMove?>(null) }
+    var replays by remember { mutableIntStateOf(0) }
+    LaunchedEffect(focused?.id, presses, replays) {
         previewing = false
-        delay(PREVIEW_DELAY_MS)
+        delay(if (touring) TOUR_DELAY_MS else PREVIEW_DELAY_MS)
         preview = focused?.let { Tutorials.of(it.id) } ?: return@LaunchedEffect
         run++
         previewing = true
+    }
+    fun nextInTour() {
+        val here = games.indexOfFirst { it.id == focused?.id }
+        val next = (1..games.size).map { games[(here + it) % games.size] }
+            .firstOrNull { g -> (filter == null || filter in g.players) && Tutorials.of(g.id) != null }
+        touring = true
+        if (next == null || next.id == focused?.id) replays++ else moveTo = FocusMove(next.id, (moveTo?.n ?: 0) + 1)
     }
     val shown by animateFloatAsState(
         if (previewing) 1f else 0f, tween(if (previewing) 900 else 350), label = "preview",
         finishedListener = { if (it == 0f) preview = null },
     )
-    val clock = preview?.let { t -> key(run) { rememberBeatClock(t, loop = true) } }
+    val clock = preview?.let { t -> key(run) { rememberBeatClock(t, loop = false, onEnd = ::nextInTour) } }
 
     Box(
         Modifier
             .fillMaxSize()
-            .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown) presses++; false }
+            .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown) { presses++; touring = false }; false }
             .background(Dijo.Bg)
             .drawBehind {
                 drawRect(Brush.radialGradient(listOf(glow.copy(alpha = 0.30f), Color.Transparent), center = Offset(size.width * 0.2f, size.height * 0.6f), radius = size.width * 0.55f))
@@ -159,7 +172,8 @@ fun LauncherScreen(
                 Spacer(Modifier.weight(1f))
                 if (focused != null && look != null) {
                     if (clock != null && shown > 0f) HowToLine(clock, look.color, Modifier.alpha(shown).padding(bottom = 14.dp))
-                    GamePreview(focused, look, details = !previewing)
+                    // While touring the details stay aside between games, so the tour flows on.
+                    GamePreview(focused, look, details = !previewing && !touring)
                 } else {
                     Display("No games yet", 56.sp)
                     Body("Games are Markdown files in the app's games folder.", 18.sp)
@@ -172,6 +186,7 @@ fun LauncherScreen(
                 musicOn = musicOn,
                 update = update,
                 focusedId = focused?.id,
+                moveTo = moveTo,
                 onFocus = { focusedId = it.id },
                 onPlay = onPlay,
                 onToggleMusic = onToggleMusic,
@@ -220,6 +235,12 @@ private fun HowToLine(clock: BeatClock, color: Color, modifier: Modifier) = Colu
 /** How long a game stays selected before its preview plays (D33). */
 const val PREVIEW_DELAY_MS = 4_000L
 
+/** On a tour, the pause between one game's preview and the next. */
+const val TOUR_DELAY_MS = 1_200L
+
+/** A request to move the selection to a game ([n] makes each request new, even to the same game). */
+private data class FocusMove(val id: String, val n: Int)
+
 /** Characters shown in "here tonight" before the rest become "+N". */
 private const val SHOWN_HERE = 8
 
@@ -260,6 +281,7 @@ private fun Dock(
     musicOn: Boolean,
     update: UpdateUi,
     focusedId: String?,
+    moveTo: FocusMove?,
     onFocus: (LoadedGame) -> Unit,
     onPlay: (LoadedGame) -> Unit,
     onToggleMusic: () -> Unit,
@@ -278,21 +300,29 @@ private fun Dock(
 ) {
     // The filter has its row to itself: it takes Left/Right, so nothing beside it could get focus.
     FilterControl(filter, onFilterStep, Modifier.fillMaxWidth())
-    val first = remember { FocusRequester() }
-    // Focus the first game once the list is laid out (a request before that is dropped).
-    LaunchedEffect(games.isNotEmpty()) {
-        if (games.isEmpty()) return@LaunchedEffect
+    val rows = remember(games) { games.associate { it.id to FocusRequester() } }
+    val list = rememberLazyListState()
+    /** Focuses a game's row once it's laid out (a request before that is dropped). */
+    suspend fun focusRow(id: String) {
         repeat(20) {
             androidx.compose.runtime.withFrameMillis { }
-            if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect
+            if (runCatching { rows.getValue(id).requestFocus() }.isSuccess) return
         }
     }
-    LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        itemsIndexed(games, key = { _, g -> g.id }) { i, game ->
+    LaunchedEffect(games.isNotEmpty()) { games.firstOrNull()?.let { focusRow(it.id) } }
+    // The tour moving on: scroll the next game into view, then select it.
+    LaunchedEffect(moveTo) {
+        val move = moveTo ?: return@LaunchedEffect
+        val i = games.indexOfFirst { it.id == move.id }.takeIf { it >= 0 } ?: return@LaunchedEffect
+        if (list.layoutInfo.visibleItemsInfo.none { it.index == i }) list.animateScrollToItem(i)
+        focusRow(move.id)
+    }
+    LazyColumn(Modifier.weight(1f), state = list, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        itemsIndexed(games, key = { _, g -> g.id }) { _, game ->
             val fits = filter == null || filter in game.players
             GameRow(
                 game, fits, focused = game.id == focusedId,
-                modifier = if (i == 0) Modifier.focusRequester(first) else Modifier,
+                modifier = Modifier.focusRequester(rows.getValue(game.id)),
                 onFocus = { onFocus(game) }, onClick = { onPlay(game) },
             )
         }

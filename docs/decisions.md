@@ -452,6 +452,11 @@ Design "Wave 2b", approved:
   - **Recorded voice:** ElevenLabs, voice "Jessica" (owner's pick), recorded with
     `tvapp/scripts/make-voice.py`; the key is a network secret of the cloud environment, never in
     the repo. A test fails if a clip no longer says what the script says.
+  - **Launcher tour (2026-12-14, owner's request):** a preview plays once, then the selection moves
+    on to the next game that fits the player filter and plays its preview after a short pause,
+    wrapping round, so a room left on the launcher sees every game. Any button ends the tour.
+  - **Lobby:** the tutorial lies over the lobby instead of replacing it, so Back returns to the lobby
+    exactly as it was (it looked like the game reloading when the lobby was rebuilt).
   - **Tooling (2026-12-14):** changing or adding a tutorial follows `docs/tutorials.md`: words in
     `docs/previews.md` first, scenes in `Tutorials.kt`, `make-voice.py --plan` then record (only
     changed lines), `tutorial-video.sh <game>` to watch the real screens with voice and music

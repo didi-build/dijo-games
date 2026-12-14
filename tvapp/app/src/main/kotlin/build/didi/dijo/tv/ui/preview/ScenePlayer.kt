@@ -84,11 +84,15 @@ fun rememberBeatClock(tutorial: Tutorial, loop: Boolean, narrator: Narrator? = n
         while (true) {
             val beat = tutorial.beats[i]
             val cues = narrator?.let { it.cues(tutorial.gameId, i, beat.narration) ?: CueTimes.estimate(beat.narration) }
-            if (clock.index != i || clock.elapsed > 0) clock.previous = BeatClock.Ended(clock.beat, clock.elapsed, clock.cues)
-            clock.index = i
-            clock.cues = cues
-            beatStart = withFrameMillis { it }
-            clock.elapsed = 0
+            // Switch beats in one go, inside a frame: the new scene must never be drawn at the old
+            // scene's time (that showed its last frame for a moment before it played).
+            withFrameMillis { frame ->
+                if (clock.index != i || clock.elapsed > 0) clock.previous = BeatClock.Ended(clock.beat, clock.elapsed, clock.cues)
+                beatStart = frame
+                clock.index = i
+                clock.cues = cues
+                clock.elapsed = 0
+            }
             // Long enough for the last cued moment to land and be seen.
             val lastCue = cues?.let { c -> (beat.scene.cues.values + listOfNotNull(beat.scene.poseCue)).mapNotNull(c::at).maxOrNull() } ?: 0
             coroutineScope {
@@ -123,7 +127,7 @@ const val CROSSFADE_MS = 260L
 data class StageFrame(val centreX: Float, val top: Float, val height: Float) {
     companion object {
         /** Behind the launcher: left of the game list, above the title (the description steps aside while it plays). */
-        val Launcher = StageFrame(centreX = 0.351f, top = 0.15f, height = 0.68f)
+        val Launcher = StageFrame(centreX = 0.351f, top = 0.115f, height = 0.68f)
         /** The lobby tutorial: centred, above the caption. */
         val Tutorial = StageFrame(centreX = 0.5f, top = 0.03f, height = 0.86f)
     }

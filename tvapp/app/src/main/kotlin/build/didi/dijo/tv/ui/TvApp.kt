@@ -90,10 +90,11 @@ fun TvApp(
             g.phase == Phase.LOBBY -> {
                 val tutorial = Tutorials.of(g.game.id)
                 var watching by remember(g.game.id) { mutableStateOf(false) }
+                // The tutorial lies over the lobby rather than replacing it, so Back (or its end)
+                // returns to the lobby just as it was: no one pops in again, focus is still on How to play.
+                LobbyScreen(g, joinUrl, joinAddress, onHowToPlay = tutorial?.let { { watching = true } })
                 if (watching && tutorial != null) {
                     TutorialScreen(g.game, tutorial, onDone = { watching = false }, onVoice = actions.onVoice)
-                } else {
-                    LobbyScreen(g, joinUrl, joinAddress, onHowToPlay = tutorial?.let { { watching = true } })
                 }
             }
             g.phase == Phase.ROUND && g.round != null -> RoundScreen(g, g.round!!, now)

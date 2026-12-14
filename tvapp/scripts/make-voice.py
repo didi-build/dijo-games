@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Records the tutorial voice (D33): one clip per caption in docs/previews.md.
+
+Usage:  python3 tvapp/scripts/make-voice.py [--games imposter,trivia] [--out DIR] [--force]
+
+Clips go to tvapp/app/src/main/assets/voice/<game>-<beat>.mp3 (beats from 1), which the app
+plays instead of the TV's own voice. A manifest beside them records the text, voice and model
+of each clip, so a run only records lines that changed; a test fails if a caption no longer
+matches its clip.
+
+The ElevenLabs key is never in this repo. In a Claude Code cloud session the network proxy adds
+it to requests to api.elevenlabs.io; elsewhere set ELEVENLABS_API_KEY.
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import sys
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+DOC = ROOT / "docs" / "previews.md"
+GAMES = ROOT / "games"
+OUT = ROOT / "tvapp" / "app" / "src" / "main" / "assets" / "voice"
+
+# Pinned so every clip sounds like the same person, whenever it was recorded.
+VOICE = {"name": "Jessica", "id": "cgSgspJ2msm6clMCkdW9"}
+MODEL = "eleven_multilingual_v2"
+FORMAT = "mp3_44100_128"
+
+
+def captions():
+    """{game id: [caption, ...]} from docs/previews.md, matching sections to games by title."""
+    ids = {}
+    for f in GAMES.glob("*.md"):
+        first = f.read_text().splitlines()[0]
+        ids[first.removeprefix("# ").strip()] = f.stem
+    doc = DOC.read_text()
+    out = {}
+    for section in re.split(r"\n## ", doc)[1:]:
+        title, body = section.split("\n", 1)
+        if title.strip() not in ids:
+            continue
+        rows = [r for r in body.splitlines() if re.match(r"^\| \d+ \|", r)]
+        out[ids[title.strip()]] = [r.strip("|").split(" | ")[1].strip() for r in rows]
+    return out
+
+
+def fingerprint(text):
+    return hashlib.sha256(f"{VOICE['id']}|{MODEL}|{text}".encode()).hexdigest()[:16]
+
+
+def record(text, path):
+    body = json.dumps({"text": text, "model_id": MODEL}).encode()
+    req = urllib.request.Request(
+        f"https://api.elevenlabs.io/v1/text-to-speech/{VOICE['id']}?output_format={FORMAT}",
+        data=body,
+        headers={"Content-Type": "application/json", "xi-api-key": os.environ.get("ELEVENLABS_API_KEY", "proxy-injected")},
+    )
+    with urllib.request.urlopen(req) as r:
+        path.write_bytes(r.read())
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--games", help="comma-separated game ids (default: all)")
+    p.add_argument("--out", type=Path, default=OUT)
+    p.add_argument("--force", action="store_true", help="re-record even unchanged lines")
+    a = p.parse_args()
+
+    all_captions = captions()
+    wanted = a.games.split(",") if a.games else sorted(all_captions)
+    a.out.mkdir(parents=True, exist_ok=True)
+    manifest_path = a.out / "manifest.json"
+    manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {"clips": {}}
+    manifest.update(voice=VOICE["name"], voiceId=VOICE["id"], model=MODEL)
+
+    spent = 0
+    for game in wanted:
+        if game not in all_captions:
+            sys.exit(f"no captions for {game} in {DOC}")
+        for i, text in enumerate(all_captions[game], start=1):
+            name = f"{game}-{i}.mp3"
+            entry = {"text": text, "fingerprint": fingerprint(text)}
+            if not a.force and manifest["clips"].get(name) == entry and (a.out / name).exists():
+                continue
+            print(f"recording {name}: {text}")
+            record(text, a.out / name)
+            manifest["clips"][name] = entry
+            spent += len(text)
+        # A beat that no longer exists loses its clip.
+        n = len(all_captions[game])
+        for stale in [k for k in manifest["clips"] if k.startswith(f"{game}-") and int(k[len(game) + 1:-4]) > n]:
+            (a.out / stale).unlink(missing_ok=True)
+            del manifest["clips"][stale]
+
+    manifest["clips"] = dict(sorted(manifest["clips"].items()))
+    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
+    print(f"done: about {spent} characters recorded")
+
+
+if __name__ == "__main__":
+    main()

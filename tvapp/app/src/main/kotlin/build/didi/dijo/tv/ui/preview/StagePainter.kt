@@ -132,6 +132,14 @@ internal class StagePainter(
 
     // ---- timing ----
 
+    /**
+     * When something already on stage reveals more (an answer lights up, authors appear): on its
+     * part's cue word when there is one; else soon after the beat starts if it was carried in,
+     * or a moment after it appears.
+     */
+    private fun revealAt(i: Int, carriedMs: Long, freshMs: Long): Long =
+        scene.cues[i]?.let { cueAt?.invoke(it) } ?: if (i < scene.carried) carriedMs else startOf(i) + freshMs
+
     private fun startOf(i: Int) = scene.startOf(i, cueAt)
     private fun since(i: Int) = t - startOf(i)
     private fun progress(i: Int, ms: Long) = if (i < scene.carried) 1f else (since(i).toFloat() / ms).coerceIn(0f, 1f)
@@ -410,7 +418,7 @@ internal class StagePainter(
 
     private fun DrawScope.question(p: Question, i: Int) {
         val pIn = progress(i, 450)
-        val reveal = if (p.right == null) 0f else ((since(i) - if (i < scene.carried) 500 else 1_200).toFloat() / 400f).coerceIn(0f, 1f)
+        val reveal = if (p.right == null) 0f else ((t - revealAt(i, 500, 1_200)).toFloat() / 400f).coerceIn(0f, 1f)
         val head = measure(p.text, 40f, color = Dijo.Ink, maxWidth = 1100f)
         drawText(head, topLeft = Offset(CENTRE - head.size.width / 2f, 50f + (1f - easeOut(pIn)) * 40), alpha = a)
         p.answers.forEachIndexed { k, text ->
@@ -519,8 +527,7 @@ internal class StagePainter(
 
     private fun DrawScope.answers(p: Answers, i: Int) {
         val n = p.texts.size
-        val revealAt = if (i < scene.carried) 300L else 1_000L
-        val who = ((since(i) - revealAt).toFloat() / 400f).coerceIn(0f, 1f)
+        val who = ((t - revealAt(i, 300, 1_000)).toFloat() / 400f).coerceIn(0f, 1f)
         p.texts.forEachIndexed { k, text ->
             val pk = if (i < scene.carried) 1f else ((since(i) - k * 150).toFloat() / 450f).coerceIn(0f, 1f)
             if (pk <= 0f) return@forEachIndexed

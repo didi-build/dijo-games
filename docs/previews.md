@@ -24,41 +24,41 @@ How to change a script, record the voice or add a new game's tutorial: `docs/tut
 
 | # | Caption (on screen) | Phones | Scene | Narration (read aloud) |
 |---|---|---|---|---|
-| 1 | Ten questions, from the categories you pick. | The driver picks the categories. | Category chips float in (Geography, Music, Sport, Film & TV…) and settle in a row; Ama taps one and it greys out. |  |
-| 2 | Read the question on the TV, and answer on your phone. | Tap one of four answers. | A big question card drops in with four colour-and-shape answers; the four characters look up at it. |  |
-| 3 | Be quick: the clock is ticking. | Locked in? Tap another to change it. | A timer ring counts down; a tick pops over each character as they lock in. |  |
-| 4 | The right answer lights up. One point if you got it. | Right or wrong, on your phone. | One answer glows green; "+1" pops over Ama and Kwesi; Leo shrugs. |  |
-| 5 | Most right answers wins. New questions every game. | Press OK to play. | Score bars rise under each character; a crown lands on Ama. |  |
+| 1 | Ten questions, from the categories you pick. | The driver picks the categories. | Category chips float in (Geography, Music, Sport, Film & TV…) and settle in a row; Ama taps one and it greys out. | Ten questions, from the categories you choose. Whoever's driving picks them on their phone, so skip the ones nobody here would know. |
+| 2 | Read the question on the TV, and answer on your phone. | Tap one of four answers. | A big question card drops in with four colour-and-shape answers; the four characters look up at it. | A question pops up on the TV, with four answers. Everyone picks theirs on their phone, matching the colours and shapes. |
+| 3 | Be quick: the clock is ticking. | Locked in? Tap another to change it. | A timer ring counts down; a tick pops over each character as they lock in. | Be quick, you've only got twenty seconds. Changed your mind? Just tap another answer before the time runs out. |
+| 4 | The right answer lights up. One point if you got it. | Right or wrong, on your phone. | One answer glows green; "+1" pops over Ama and Kwesi; Leo shrugs. | When the time's up, the right answer lights up. Get it right and you score a point. |
+| 5 | Most right answers wins. New questions every game. | Press OK to play. | Score bars rise under each character; a crown lands on Ama. | After ten questions, the most right answers wins. And the TV remembers what you've had, so next time you'll get new ones. |
 
 ## Most Likely To
 
 | # | Caption (on screen) | Phones | Scene | Narration (read aloud) |
 |---|---|---|---|---|
-| 1 | First, everyone secretly writes two "most likely to…" about the group. | Type two. Nobody will know they're yours. | Paper slips fly from each character into a bowl. |  |
-| 2 | Up comes one: who's most likely to cry at a TV advert? | Everyone's faces appear on your phone. | A prompt card unfolds out of the bowl, big over the characters. |  |
-| 3 | Vote for whoever fits best. Picking yourself is allowed. | Tap who fits best. | Ballots drop into a box from every character; the box shakes. |  |
-| 4 | The room's pick wins the crown, and you see who voted for whom. | "It's you!" if the room picked you. | Vote arrows draw to Kwesi; a crown lands on him; he looks shocked. |  |
-| 5 | At the end: tonight's verdicts, and who got called out most. | Press OK to play. | Verdict cards stack up; a "Most called out" trophy slides to Kwesi. |  |
+| 1 | First, everyone secretly writes two "most likely to…" about the group. | Type two. Nobody will know they're yours. | Paper slips fly from each character into a bowl. | First, everyone secretly writes two "who's most likely to" questions about the group. Nobody will know who wrote which. |
+| 2 | Up comes one: who's most likely to cry at a TV advert? | Everyone's faces appear on your phone. | A prompt card unfolds out of the bowl, big over the characters. | Then the questions come up one at a time, like: who's most likely to cry at a TV advert? |
+| 3 | Vote for whoever fits best. Picking yourself is allowed. | Tap who fits best. | Ballots drop into a box from every character; the box shakes. | Everyone votes on their phone for the friend who fits best. And yes, you're allowed to vote for yourself. |
+| 4 | The room's pick wins the crown, and you see who voted for whom. | "It's you!" if the room picked you. | Vote arrows draw to Kwesi; a crown lands on him; he looks shocked. | The room's pick gets the crown, and you'll see exactly who voted for whom. No hiding! |
+| 5 | At the end: tonight's verdicts, and who got called out most. | Press OK to play. | Verdict cards stack up; a "Most called out" trophy slides to Kwesi. | At the end, there's a recap of tonight's verdicts, and a trophy for whoever got called out the most. |
 
 ## Quip Clash
 
 | # | Caption (on screen) | Phones | Scene | Narration (read aloud) |
 |---|---|---|---|---|
-| 1 | First, everyone secretly writes a prompt. | Type one, like "A terrible name for a goldfish". | Paper slips fly into a bowl. |  |
-| 2 | Each round, everyone answers the same prompt. Funny beats right. | Write your funniest answer. | A prompt card comes out of the bowl; typing dots appear over every head. |  |
-| 3 | Then vote for the best answer. No names, and not your own. | Tap your favourite. | Four answer cards line up face-up, no names; coloured vote dots land on them. |  |
-| 4 | One point for every vote you get. | See who wrote what. | Each card flips to show its author; "+3" over Maya, "+1" over Leo. |  |
-| 5 | Five rounds. Most votes wins. | Press OK to play. | Score bars rise; a crown lands on Maya. |  |
+| 1 | First, everyone secretly writes a prompt. | Type one, like "A terrible name for a goldfish". | Paper slips fly into a bowl. | First, everyone secretly writes a prompt, like: a terrible name for a goldfish. |
+| 2 | Each round, everyone answers the same prompt. Funny beats right. | Write your funniest answer. | A prompt card comes out of the bowl; typing dots appear over every head. | Each round, everyone answers the same prompt on their phone. Go for funny, not right: the best answers are the silliest. |
+| 3 | Then vote for the best answer. No names, and not your own. | Tap your favourite. | Four answer cards line up face-up, no names; coloured vote dots land on them. | Then all the answers show up, with no names. Vote for your favourite, but you can't vote for your own. |
+| 4 | One point for every vote you get. | See who wrote what. | Each card flips to show its author; "+3" over Maya, "+1" over Leo. | Then the names are revealed. You get a point for every vote your answer gets. |
+| 5 | Five rounds. Most votes wins. | Press OK to play. | Score bars rise; a crown lands on Maya. | After five rounds, whoever has the most votes wins. May the funniest friend win! |
 
 ## Wavelength
 
 | # | Caption (on screen) | Phones | Scene | Narration (read aloud) |
 |---|---|---|---|---|
-| 1 | Each round, one player sees a secret spot on the scale. | The clue-giver sees the target. | A Cold-to-Hot scale stretches across; a phone frame over Ama shows the target wedge, nobody else sees it. |  |
-| 2 | They give a clue, like "a cup of tea". | Type a clue that lands on the target. | A speech bubble over Ama: "A cup of tea". |  |
-| 3 | Everyone else turns their dial to where they think it lands. | Drag your dial. | Pins in each character's colour slide along the scale and settle. |  |
-| 4 | Reveal the target. The closer you are, the more you score. | Bullseye 3, close 2, nearby 1. | The target band appears; "+3", "+2", "+1" pop over the pins. |  |
-| 5 | The clue-giver scores too. Take turns; most points wins. | Press OK to play. | "+2" pops over Ama (the clue-giver gets the average); Kwesi's phone says he gives the next clue. |  |
+| 1 | Each round, one player sees a secret spot on the scale. | The clue-giver sees the target. | A Cold-to-Hot scale stretches across; a phone frame over Ama shows the target wedge, nobody else sees it. | Each round, one player is the clue-giver. Only their phone shows the secret target, somewhere on a scale, like cold to hot. |
+| 2 | They give a clue, like "a cup of tea". | Type a clue that lands on the target. | A speech bubble over Ama: "A cup of tea". | They give a clue that lands on that spot. If it's near the hot end, maybe: a cup of tea. |
+| 3 | Everyone else turns their dial to where they think it lands. | Drag your dial. | Pins in each character's colour slide along the scale and settle. | Everyone else drags their dial to where they think that clue lands. |
+| 4 | Reveal the target. The closer you are, the more you score. | Bullseye 3, close 2, nearby 1. | The target band appears; "+3", "+2", "+1" pop over the pins. | Then the target is revealed. A bullseye scores three points, close gets two, and nearby gets one. |
+| 5 | The clue-giver scores too. Take turns; most points wins. | Press OK to play. | "+2" pops over Ama (the clue-giver gets the average); Kwesi's phone says he gives the next clue. | The clue-giver scores the average of everyone's points, then the next player takes a turn. Most points wins! |
 
 ## Imposter
 
@@ -75,30 +75,30 @@ How to change a script, record the voice or add a new game's tutorial: `docs/tut
 
 | # | Caption (on screen) | Phones | Scene | Narration (read aloud) |
 |---|---|---|---|---|
-| 1 | Take turns in the hot seat. | Tap Start my turn when you're ready. | Leo steps forward into a spotlight; the others gather behind. |  |
-| 2 | Everyone else sees the word on their phone. Not you, and not the TV. | Helpers see the word. | Phone frames over the helpers show "Giraffe"; a blank "?" over Leo. |  |
-| 3 | Describe it, act it out, hum it. Just don't say it. | Shout out hints. | Bubbles: "Tall!", "Long neck!", a tiny giraffe doodle; Maya stretches up. |  |
-| 4 | Got it? Tap Got it. Stuck? Pass. | Got it or Pass, on the hot seat's phone. | Leo taps; the "got it" counter ticks 1, 2, 3; a timer ring runs. |  |
-| 5 | One point per word in 60 seconds. Most words wins. | Press OK to play. | Bars of words got rise; a crown lands on Leo. |  |
+| 1 | Take turns in the hot seat. | Tap Start my turn when you're ready. | Leo steps forward into a spotlight; "Start my turn" lights up on Leo's phone. | Take turns in the hot seat. When you're ready, tap Start my turn on your phone. |
+| 2 | Everyone else sees the word on their phone. Not you, and not the TV. | Helpers see the word. | Phone frames over the helpers show "Giraffe"; a blank "?" over Leo. | Everyone else sees the word on their phone. Not you, and not the TV, so no peeking! |
+| 3 | Describe it, act it out, hum it. Just don't say it. | Shout out hints. | Bubbles: "Tall!", "Long neck!", a tiny giraffe doodle; Maya stretches up. | Your friends describe it, act it out, or hum it. They just can't say the word itself. |
+| 4 | Got it? Tap Got it. Stuck? Pass. | Got it or Pass, on the hot seat's phone. | Leo taps; the "got it" counter ticks 1, 2, 3; a timer ring runs. | Got it? Tap Got it, and the next word comes up. Stuck? Pass. You've got sixty seconds. |
+| 5 | One point per word in 60 seconds. Most words wins. | Press OK to play. | Bars of words got rise; a crown lands on Leo. | You score a point for every word you get. Everyone takes a turn, and the most words wins. |
 
 ## Pictionary
 
 | # | Caption (on screen) | Phones | Scene | Narration (read aloud) |
 |---|---|---|---|---|
-| 1 | First, everyone secretly writes two things to draw. | Type two words. | Paper slips fly into a bowl. |  |
-| 2 | On your turn, pick one of three words and draw it. | Pick a word, then draw with your finger. | Three word cards fan out over Maya; she picks "Lighthouse". |  |
-| 3 | Your drawing appears live on the TV. | Draw on your phone. | A lighthouse draws itself stroke by stroke on a paper sheet above Maya. |  |
-| 4 | Everyone else races to guess on their phone. | Guess as often as you like. | Wrong guesses pop and get crossed out: "tower?", "rocket?"; then ticks over Kwesi and Ama. |  |
-| 5 | The quicker you get it, the more you score. The drawer scores for everyone who gets it. | Got it? Keep it to yourself. | "+3" over Kwesi, "+2" over Ama, "+1" over Leo, "+3" over Maya. |  |
-| 6 | Everyone draws once. Most points wins. | Press OK to play. | Score bars rise; a crown lands on Kwesi. |  |
+| 1 | First, everyone secretly writes two things to draw. | Type two words. | Paper slips fly into a bowl. | First, everyone secretly writes two things to draw. They get mixed in with the game's own words. |
+| 2 | On your turn, pick one of three words and draw it. | Pick a word, then draw with your finger. | Three word cards fan out over Maya; she picks "Lighthouse". | On your turn, pick one of three words to draw. You'll never get one you wrote yourself. |
+| 3 | Your drawing appears live on the TV. | Draw on your phone. | A lighthouse draws itself stroke by stroke on a paper sheet above Maya. | Then draw it with your finger on your phone. It shows up live on the TV, stroke by stroke. |
+| 4 | Everyone else races to guess on their phone. | Guess as often as you like. | Wrong guesses pop and get crossed out: "tower?", "rocket?"; then ticks over Kwesi and Ama. | Everyone else races to guess it on their phone, as many times as they like. More than one person can get it. |
+| 5 | The quicker you get it, the more you score. The drawer scores for everyone who gets it. | Got it? Keep it to yourself. | "+3" over Kwesi, "+2" over Ama, "+1" over Leo, "+3" over Maya. | The first to get it scores three, the next two, then one each. The drawer gets a point for everyone who gets it. |
+| 6 | Everyone draws once. Most points wins. | Press OK to play. | Score bars rise; a crown lands on Kwesi. | Everyone draws once, and the most points wins. Time to find out who can really draw! |
 
 ## Telestrations
 
 | # | Caption (on screen) | Phones | Scene | Narration (read aloud) |
 |---|---|---|---|---|
-| 1 | Everyone writes something to draw. It starts your chain. | Type a word or phrase, or tap a suggestion. | A card over each head; Ama's reads "A cat on a skateboard". |  |
-| 2 | Then phones pass it on: the next person draws it… | Draw what you're given. | Ama's card slides to Kwesi and turns into a doodle of a cat on a skateboard. |  |
-| 3 | …and the next guesses what the drawing is. And so on. | Guess the drawing you're given. | The doodle slides to Leo, who guesses "A cat surfing"; it slides on to Maya, who draws again. |  |
-| 4 | Every chain goes all the way round, and comes back as something else. | Watch the TV. | The chain unrolls in a row: "A cat on a skateboard" … "A dog on a hoverboard". |  |
-| 5 | Vote for the funniest moment in each chain. One point per vote. | Tap the funniest. Not your own. | Vote dots land on Leo's "A cat surfing"; it glows. |  |
-| 6 | Most votes wins. | Press OK to play. | Score bars rise; a crown lands on Leo. |  |
+| 1 | Everyone writes something to draw. It starts your chain. | Type a word or phrase, or tap a suggestion. | A card over each head; Ama's reads "A cat on a skateboard". | Everyone writes something for someone else to draw. Type your own, or tap one of the suggestions. That's the start of your chain. |
+| 2 | Then phones pass it on: the next person draws it… | Draw what you're given. | Ama's card slides to Kwesi and turns into a doodle of a cat on a skateboard. | Then the phones pass it on. The next person gets your words, and has to draw them. |
+| 3 | …and the next guesses what the drawing is. And so on. | Guess the drawing you're given. | The doodle slides to Leo, who guesses "A cat surfing"; it slides on to Maya, who draws again. | The next person only sees the drawing, and guesses what it is. Then it's drawn again, and guessed again. |
+| 4 | Every chain goes all the way round, and comes back as something else. | Watch the TV. | The chain unrolls in a row: "A cat on a skateboard" … "A dog on a hoverboard". | Once every chain has gone all the way round, the TV shows how it changed. It rarely ends where it started! |
+| 5 | Vote for the funniest moment in each chain. One point per vote. | Tap the funniest. Not your own. | Vote dots land on Leo's "A cat surfing"; it glows. | Vote for the funniest moment in each chain, but not your own. Every vote is a point. |
+| 6 | Most votes wins. | Press OK to play. | Score bars rise; a crown lands on Leo. | Add up the votes, and whoever has the most wins. Get ready for some terrible drawings! |

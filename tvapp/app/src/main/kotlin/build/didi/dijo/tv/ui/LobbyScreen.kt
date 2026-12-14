@@ -65,7 +65,7 @@ import kotlin.math.ceil
  * the join code, and who will start it.
  */
 @Composable
-fun LobbyScreen(g: TvGame, joinUrl: String?, joinAddress: String?, howToPlay: HowToPlay? = null) {
+fun LobbyScreen(g: TvGame, joinUrl: String?, joinAddress: String?, onHowToPlay: (() -> Unit)? = null) {
     val look = lookOf(g.game)
     Row(
         Modifier.fillMaxSize().background(Dijo.Bg).drawBehind {
@@ -81,7 +81,7 @@ fun LobbyScreen(g: TvGame, joinUrl: String?, joinAddress: String?, howToPlay: Ho
                 Text("${g.players.size}", color = Dijo.Ink, fontFamily = Dijo.Display, fontWeight = FontWeight.Black, fontSize = 20.sp)
                 Body(" in · ${g.undecided.size} deciding", 14.sp, maxLines = 1)
             }
-            if (howToPlay != null) HowToPlayButton(howToPlay, look.color)
+            if (onHowToPlay != null) HowToPlayButton(onHowToPlay, look.color)
             if (joinUrl != null) JoinCard(joinUrl, joinAddress)
             Spacer(Modifier.weight(1f))
             DriverBanner(g, look.color)
@@ -92,13 +92,10 @@ fun LobbyScreen(g: TvGame, joinUrl: String?, joinAddress: String?, howToPlay: Ho
     }
 }
 
-/** The lobby's tutorial button: how long it runs, whether it's read aloud, and what OK does. */
-class HowToPlay(val seconds: Int, val voiced: Boolean, val onPlay: () -> Unit)
-
 /** "How to play" (D33), focused when the lobby opens so OK plays it straight away. */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun HowToPlayButton(h: HowToPlay, accent: Color) {
+private fun HowToPlayButton(onPlay: () -> Unit, accent: Color) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         repeat(20) {
@@ -107,7 +104,7 @@ private fun HowToPlayButton(h: HowToPlay, accent: Color) {
         }
     }
     Surface(
-        onClick = h.onPlay,
+        onClick = onPlay,
         modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("how-to-play"),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(16.dp)),
         colors = ClickableSurfaceDefaults.colors(
@@ -125,10 +122,7 @@ private fun HowToPlayButton(h: HowToPlay, accent: Color) {
                 StrokeIcon(Icons.PLAY, 16.dp, accent, width = 2.4f)
             }
             Spacer(Modifier.width(12.dp))
-            Column {
-                Display("How to play", 18.sp, maxLines = 1, weight = FontWeight.ExtraBold)
-                Body("${h.seconds} seconds${if (h.voiced) ", read aloud" else ""} · OK to watch", 11.sp, maxLines = 1)
-            }
+            Display("How to play", 18.sp, maxLines = 1, weight = FontWeight.ExtraBold)
         }
     }
 }

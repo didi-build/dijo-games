@@ -633,7 +633,6 @@ class TvScreensTest {
         settle()
         check(picked.last() == "imposter")
         compose.onNodeWithTag("how-to-play").assertIsFocused()
-        compose.onNodeWithText("25 seconds · OK to watch").assertExists()
         save("61-lobby-how-to-play")
 
         compose.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
@@ -666,7 +665,6 @@ class TvScreensTest {
         night.pickGame(games.first { it.id == "imposter" })
         refresh()
         show(narrator)
-        compose.onNodeWithText("25 seconds, read aloud · OK to watch").assertExists()
         compose.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
         settle()
         check(voice == listOf(true)) { "the music should dip: $voice" }

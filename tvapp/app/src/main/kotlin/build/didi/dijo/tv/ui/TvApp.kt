@@ -41,7 +41,6 @@ import build.didi.dijo.tv.core.game.night.Character
 import build.didi.dijo.tv.core.game.night.Phase
 import build.didi.dijo.tv.core.game.tv.TvState
 import build.didi.dijo.tv.core.tutorial.Tutorials
-import build.didi.dijo.tv.ui.preview.LocalNarrator
 import build.didi.dijo.tv.ui.preview.TutorialScreen
 
 /** Everything the TV screens can ask for. */
@@ -94,9 +93,7 @@ fun TvApp(
                 if (watching && tutorial != null) {
                     TutorialScreen(g.game, tutorial, onDone = { watching = false }, onVoice = actions.onVoice)
                 } else {
-                    val voiced = LocalNarrator.current != null
-                    val seconds = (((tutorial?.silentMillis ?: 0L) + 2_500L) / 5_000L * 5).toInt().coerceAtLeast(15)
-                    LobbyScreen(g, joinUrl, joinAddress, tutorial?.let { HowToPlay(seconds, voiced) { watching = true } })
+                    LobbyScreen(g, joinUrl, joinAddress, onHowToPlay = tutorial?.let { { watching = true } })
                 }
             }
             g.phase == Phase.ROUND && g.round != null -> RoundScreen(g, g.round!!, now)

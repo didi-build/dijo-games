@@ -15,6 +15,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -51,6 +54,11 @@ class BeatClock(val tutorial: Tutorial) {
     /** When the current beat's cue words are said; null without a voice (cues ignored). */
     var cues by mutableStateOf<CueTimes?>(null)
         internal set
+    /** The beat before, fading out for [CROSSFADE_MS] as this one starts: how it looked as it ended. */
+    var previous by mutableStateOf<Ended?>(null)
+        internal set
+
+    class Ended(val beat: Beat, val elapsed: Long, val cues: CueTimes?)
     val beat: Beat get() = tutorial.beats[index]
     /** How far through the current beat, 0 to 1 (for its progress bar). */
     val fraction: Float get() = (elapsed.toFloat() / beat.millis).coerceIn(0f, 1f)
@@ -71,6 +79,7 @@ fun rememberBeatClock(tutorial: Tutorial, loop: Boolean, narrator: Narrator? = n
         while (true) {
             val beat = tutorial.beats[i]
             val cues = narrator?.let { it.cues(tutorial.gameId, i, beat.narration) ?: CueTimes.estimate(beat.narration) }
+            if (clock.index != i || clock.elapsed > 0) clock.previous = BeatClock.Ended(clock.beat, clock.elapsed, clock.cues)
             clock.index = i
             clock.cues = cues
             beatStart = withFrameMillis { it }
@@ -78,7 +87,7 @@ fun rememberBeatClock(tutorial: Tutorial, loop: Boolean, narrator: Narrator? = n
             // Long enough for the last cued moment to land and be seen.
             val lastCue = cues?.let { c -> (beat.scene.cues.values + listOfNotNull(beat.scene.poseCue)).mapNotNull(c::at).maxOrNull() } ?: 0
             coroutineScope {
-                val shortest = async { delay(maxOf(beat.millis, lastCue + 1_500)) }
+                val shortest = async { delay(maxOf(beat.millis, lastCue + 1_200)) }
                 if (narrator != null) {
                     // A voice that never finishes mustn't hold the tutorial up.
                     withTimeoutOrNull(beat.millis * 3) { narrator.speak(tutorial.gameId, i, beat.narration) }
@@ -97,7 +106,10 @@ fun rememberBeatClock(tutorial: Tutorial, loop: Boolean, narrator: Narrator? = n
 }
 
 /** A breath between one spoken line and the next. */
-private const val VOICE_GAP_MS = 350L
+private const val VOICE_GAP_MS = 300L
+
+/** How long the beat before takes to fade out under the new one. */
+const val CROSSFADE_MS = 260L
 
 /**
  * Where the 1600 x 900 stage sits in its box: stage x 800 at [centreX] of the width, stage y 0 at
@@ -120,8 +132,18 @@ fun ScenePicture(clock: BeatClock, frame: StageFrame, modifier: Modifier = Modif
         val k = size.height * frame.height / StagePainter.HEIGHT
         translate(size.width * frame.centreX - StagePainter.CENTRE * k, size.height * frame.top) {
             scale(k, k, pivot = Offset.Zero) {
+                // The beat before fades out (its marks and centre stage; the cast stay put) as this one starts.
+                val before = clock.previous?.takeIf { clock.elapsed < CROSSFADE_MS }
+                if (before != null) {
+                    val fade = 1f - clock.elapsed.toFloat() / CROSSFADE_MS
+                    drawIntoCanvas { it.saveLayer(Rect(-400f, -400f, StagePainter.WIDTH + 400f, StagePainter.HEIGHT + 400f), Paint().apply { alpha = fade }) }
+                    val keep = clock.beat.scene.let { s -> s.parts.take(s.carried) }
+                    with(StagePainter(measurer, before.beat.scene, before.elapsed, before.beat.millis, before.cues?.let { c -> c::at }, outgoing = keep)) { paint() }
+                    drawIntoCanvas { it.restore() }
+                }
                 val cues = clock.cues
-                with(StagePainter(measurer, clock.beat.scene, clock.elapsed, clock.beat.millis, cues?.let { c -> c::at })) { paint() }
+                val dimBefore = clock.previous?.beat?.scene?.pose?.dim.orEmpty()
+                with(StagePainter(measurer, clock.beat.scene, clock.elapsed, clock.beat.millis, cues?.let { c -> c::at }, dimBefore = dimBefore)) { paint() }
             }
         }
     }

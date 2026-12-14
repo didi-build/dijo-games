@@ -84,6 +84,13 @@ internal class StagePainter(
     private val beatMillis: Long,
     /** When a cue word of the narration is said (null: no voice, cues ignored). */
     private val cueAt: ((String) -> Long?)? = null,
+    /**
+     * Non-null when drawing the beat before as it fades out: only its marks and centre stage (the
+     * new beat draws the cast), leaving out these parts, which the new beat carries on showing.
+     */
+    private val outgoing: List<Part>? = null,
+    /** Who was dimmed in the beat before: they brighten (or stay dim) smoothly, not in a snap. */
+    private val dimBefore: Set<Cast> = emptySet(),
 ) {
     /** Opacity applied to whatever is being drawn (a part fading in or out). */
     private var a = 1f
@@ -91,8 +98,13 @@ internal class StagePainter(
     /** The pose once its cue has been said (before that, everyone stands as normal). */
     private val poseIn = ((t - scene.poseStart(cueAt)).toFloat() / 400f).coerceIn(0f, 1f)
     private val pose = if (poseIn > 0f) scene.pose else Pose()
-    /** How dim [who] is: 1 normal, down to 0.28, faded in as the pose arrives. */
-    private fun dimOf(who: Cast) = if (who in pose.dim) 1f - 0.72f * poseIn else 1f
+    /** How dim [who] is: 1 normal, down to 0.28, faded in as the pose arrives (and from how the beat before left them). */
+    private fun dimOf(who: Cast): Float {
+        val now = if (who in pose.dim) 1f - 0.72f * poseIn else 1f
+        val before = if (who in dimBefore) 0.28f else 1f
+        val k = (t.toFloat() / 300f).coerceIn(0f, 1f)
+        return before + (now - before) * k
+    }
 
     fun DrawScope.paint() {
         val parts = scene.parts
@@ -105,11 +117,17 @@ internal class StagePainter(
             )
         }
         // Centre-stage parts first (behind the cast's own marks).
-        parts.forEachIndexed { i, p -> if (p !is OverHead && p !is Slip && p !is Vote && p !is Arrows && p !is Stamp) part(i, p) }
-        cast()
-        parts.forEachIndexed { i, p -> if (p is OverHead) part(i, p) }
-        parts.forEachIndexed { i, p -> if (p is Slip || p is Vote || p is Arrows || p is Stamp) part(i, p) }
+        fun shown(p: Part) = outgoing == null || outgoing.none { kept -> sameThing(kept, p) }
+        parts.forEachIndexed { i, p -> if (p !is OverHead && p !is Slip && p !is Vote && p !is Arrows && p !is Stamp && shown(p)) part(i, p) }
+        if (outgoing == null) cast()
+        parts.forEachIndexed { i, p -> if (p is OverHead && shown(p)) part(i, p) }
+        parts.forEachIndexed { i, p -> if ((p is Slip || p is Vote || p is Arrows || p is Stamp) && shown(p)) part(i, p) }
     }
+
+    /** The same thing on stage, even if the new beat reveals more of it (an answer, its authors). */
+    private fun sameThing(a: Part, b: Part) = a == b ||
+        (a is Question && b is Question && a.text == b.text) ||
+        (a is Answers && b is Answers && a.texts == b.texts)
 
     // ---- timing ----
 

@@ -127,9 +127,10 @@ tasks.withType<Test>().configureEach {
     systemProperty("gamesDir", rootProject.file("../games").path)
     systemProperty("fixturesDir", rootProject.file("fixtures/games").path)
     systemProperty("screensDir", layout.buildDirectory.dir("screens").get().asFile.path)
-    // TutorialVideoTest, run on demand: -PtutorialVideo=<game id> -PvoiceDir=<clips folder>.
+    // TutorialVideoTest, run on demand by tvapp/scripts/tutorial-video.sh: -PtutorialVideo=<game id>
+    // (and -PvoiceDir=<clips folder> to try clips that aren't in the app yet).
     providers.gradleProperty("tutorialVideo").orNull?.let { systemProperty("tutorialVideo", it) }
-    providers.gradleProperty("voiceDir").orNull?.let { systemProperty("voiceDir", it) }
+    systemProperty("voiceDir", providers.gradleProperty("voiceDir").orNull ?: file("src/main/assets/voice").path)
     systemProperty("videoDir", layout.buildDirectory.dir("tutorial-video").get().asFile.path)
 }
 

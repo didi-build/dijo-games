@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Records the tutorial voice (D33): one clip per beat's narration in docs/previews.md.
 
-Usage:  python3 tvapp/scripts/make-voice.py [--games imposter,trivia] [--out DIR] [--force]
+Usage:  python3 tvapp/scripts/make-voice.py [--games imposter,trivia] [--plan] [--force] [--out DIR]
+
+  --plan   say what would be recorded and roughly what it costs, without recording anything
+  --force  re-record lines even if unchanged (e.g. after changing VOICE or MODEL below)
 
 Clips go to tvapp/app/src/main/assets/voice/<game>-<beat>.mp3 (beats from 1), which the app
 plays instead of the TV's own voice. A manifest beside them records what each clip says and when
@@ -17,6 +20,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import urllib.request
 from pathlib import Path
@@ -55,7 +59,7 @@ def fingerprint(text):
 
 
 def record(text, path):
-    """Writes the clip; returns [[character index where a word starts, ms], ...]."""
+    """Writes the clip; returns ([[character index where a word starts, ms], ...], length in ms)."""
     body = json.dumps({"text": text, "model_id": MODEL}).encode()
     req = urllib.request.Request(
         f"https://api.elevenlabs.io/v1/text-to-speech/{VOICE['id']}/with-timestamps?output_format={FORMAT}",
@@ -69,7 +73,14 @@ def record(text, path):
     chars, starts = al["characters"], al["character_start_times_seconds"]
     if "".join(chars) != text:
         sys.exit(f"alignment doesn't match the text for {path.name}")
-    return [[i, round(starts[i] * 1000)] for i in range(len(text)) if not text[i].isspace() and (i == 0 or text[i - 1].isspace())]
+    words = [[i, round(starts[i] * 1000)] for i in range(len(text)) if not text[i].isspace() and (i == 0 or text[i - 1].isspace())]
+    return words, round(al["character_end_times_seconds"][-1] * 1000)
+
+
+def clip_ms(path):
+    """A clip's length from the file itself (for clips recorded before lengths were kept)."""
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)], capture_output=True, text=True)
+    return round(float(out.stdout.strip()) * 1000) if out.returncode == 0 and out.stdout.strip() else None
 
 
 def main():
@@ -77,6 +88,7 @@ def main():
     p.add_argument("--games", help="comma-separated game ids (default: all)")
     p.add_argument("--out", type=Path, default=OUT)
     p.add_argument("--force", action="store_true", help="re-record even unchanged lines")
+    p.add_argument("--plan", action="store_true", help="list what would be recorded and the cost; record nothing")
     a = p.parse_args()
 
     all_captions = narrations()
@@ -95,15 +107,31 @@ def main():
             old = manifest["clips"].get(name, {})
             if not a.force and old.get("fingerprint") == fingerprint(text) and "words" in old and (a.out / name).exists():
                 continue
-            print(f"recording {name}: {text}")
-            words = record(text, a.out / name)
-            manifest["clips"][name] = {"text": text, "fingerprint": fingerprint(text), "words": words}
             spent += len(text)
+            if a.plan:
+                print(f"would record {name} ({len(text)} chars): {text}")
+                continue
+            print(f"recording {name}: {text}")
+            words, ms = record(text, a.out / name)
+            manifest["clips"][name] = {"text": text, "fingerprint": fingerprint(text), "words": words, "durationMs": ms}
         # A beat that no longer exists loses its clip.
         n = len(all_captions[game])
         for stale in [k for k in manifest["clips"] if k.startswith(f"{game}-") and int(k[len(game) + 1:-4]) > n]:
+            if a.plan:
+                print(f"would delete {stale} (the beat is gone)")
+                continue
             (a.out / stale).unlink(missing_ok=True)
             del manifest["clips"][stale]
+
+    if a.plan:
+        print(f"plan: about {spent} characters (credits) to record; nothing recorded")
+        return
+    # Clips recorded before lengths were kept get theirs from the file.
+    for name, entry in manifest["clips"].items():
+        if "durationMs" not in entry and (a.out / name).exists():
+            ms = clip_ms(a.out / name)
+            if ms is not None:
+                entry["durationMs"] = ms
 
     manifest["clips"] = dict(sorted(manifest["clips"].items()))
     manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")

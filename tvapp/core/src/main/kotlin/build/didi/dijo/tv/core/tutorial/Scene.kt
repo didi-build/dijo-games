@@ -13,6 +13,16 @@ data class Tutorial(val gameId: String, val beats: List<Beat>) {
 }
 
 data class Beat(val caption: String, val phone: String, val scene: Scene, val narration: String = caption) {
+    /** The house style's limits (docs/tutorials.md); a test holds every script to them. */
+    object Limits {
+        /** Two lines on the TV at the tutorial's caption size. */
+        const val CAPTION_WORDS = 18
+        /** One line under the caption. */
+        const val PHONE_WORDS = 12
+        /** About 11 seconds read aloud: one to three sentences. */
+        const val NARRATION_WORDS = 30
+    }
+
     /** On screen for at least this long: 4 s, more for a long caption (a voice needs ~2.7 words a second). */
     val millis: Long get() = maxOf(MIN_BEAT_MS, caption.split(' ').size * MS_PER_WORD + 900)
 

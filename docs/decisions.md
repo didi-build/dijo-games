@@ -452,6 +452,11 @@ Design "Wave 2b", approved:
   - **Recorded voice:** ElevenLabs, voice "Jessica" (owner's pick), recorded with
     `tvapp/scripts/make-voice.py`; the key is a network secret of the cloud environment, never in
     the repo. A test fails if a clip no longer says what the script says.
+  - **Tooling (2026-12-14):** changing or adding a tutorial follows `docs/tutorials.md`: words in
+    `docs/previews.md` first, scenes in `Tutorials.kt`, `make-voice.py --plan` then record (only
+    changed lines), `tutorial-video.sh <game>` to watch the real screens with voice and music
+    before shipping (silent but timed before recording). Tests hold every line to the house
+    style's lengths (caption 18 words, phone 12, narration 30).
   - **Voice:** until recorded clips are added (`assets/voice/<game>-<beat>.mp3`, beats from 1), the TV's
     own text-to-speech reads the captions. Each beat waits for its line to finish. The music dips to
     about -30 dB while a tutorial is open; with the music toggled off the tutorial is silent.

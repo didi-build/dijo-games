@@ -15,7 +15,7 @@ voice says, in fuller sentences (blank: it reads the caption). With a voice, a b
 as its line, and the scene's moments land on the words that describe them. The scenes are drawn, not recorded: dijo's own characters act out the rules. The cast is
 always the same four: **Ama** (iris cat), **Kwesi** (sky square), **Leo** (mint ghost) and **Maya**
 (mango round). The phone line is shown under the caption in the tutorial; it isn't read aloud.
-The voice is recorded with `tvapp/scripts/make-voice.py` (D33).
+How to change a script, record the voice or add a new game's tutorial: `docs/tutorials.md`.
 
 ---
 

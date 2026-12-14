@@ -29,6 +29,17 @@ class TutorialsTest {
     }
 
     @Test
+    fun `every line keeps to the house style's length`() {
+        fun words(s: String) = s.split(' ').count { it.isNotBlank() }
+        for (id in Tutorials.ids) for ((i, beat) in Tutorials.of(id)!!.beats.withIndex()) {
+            val where = "$id beat ${i + 1}"
+            assertTrue(words(beat.caption) <= Beat.Limits.CAPTION_WORDS, "$where: the caption is too long for two lines")
+            assertTrue(words(beat.phone) <= Beat.Limits.PHONE_WORDS, "$where: the phone line is too long for one line")
+            assertTrue(words(beat.narration) <= Beat.Limits.NARRATION_WORDS, "$where: the narration runs long (keep it to three sentences)")
+        }
+    }
+
+    @Test
     fun `a long caption stays up longer than a short one`() {
         val short = Beat("Most votes wins.", "", Scene(emptyList()))
         val long = Beat("The quicker you get it, the more you score. The drawer scores for everyone who gets it.", "", Scene(emptyList()))

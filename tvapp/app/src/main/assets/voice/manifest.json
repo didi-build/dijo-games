@@ -100,7 +100,8 @@
           125,
           7512
         ]
-      ]
+      ],
+      "durationMs": 8176
     },
     "imposter-2.mp3": {
       "text": "Going around the room, everyone types a one-word clue about the word. Make it too obvious, and the imposter catches on.",
@@ -190,7 +191,8 @@
           116,
           5921
         ]
-      ]
+      ],
+      "durationMs": 6531
     },
     "imposter-3.mp3": {
       "text": "Between rounds of clues, talk it over. Everyone's trying to prove they know the word, without giving it away. Who's bluffing?",
@@ -280,7 +282,8 @@
           116,
           6223
         ]
-      ]
+      ],
+      "durationMs": 7001
     },
     "imposter-4.mp3": {
       "text": "Then everyone votes on their phone for who they think the imposter is.",
@@ -338,7 +341,8 @@
           67,
           2821
         ]
-      ]
+      ],
+      "durationMs": 3474
     },
     "imposter-5.mp3": {
       "text": "Catch the imposter, and everyone who voted for them scores a point. But if the imposter can guess the secret word, they steal the round.",
@@ -444,7 +448,8 @@
           130,
           7105
         ]
-      ]
+      ],
+      "durationMs": 7837
     },
     "imposter-6.mp3": {
       "text": "You'll play three cases, and whoever has the most points at the end wins. Good luck, detectives!",
@@ -518,7 +523,8 @@
           85,
           4238
         ]
-      ]
+      ],
+      "durationMs": 5251
     }
   },
   "voice": "Jessica",

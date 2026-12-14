@@ -33,7 +33,8 @@ class CueTimes(private val narration: String, private val wordStarts: List<Pair<
  * `tvapp/scripts/make-voice.py`): for each clip, the text it says and when each word starts.
  */
 class VoiceManifest(val clips: Map<String, Clip>) {
-    data class Clip(val text: String, val wordStarts: List<Pair<Int, Long>>)
+    /** What a clip says, when each word starts, and how long it runs (null if not recorded). */
+    data class Clip(val text: String, val wordStarts: List<Pair<Int, Long>>, val durationMs: Long? = null)
 
     /** The clip for a beat (counted from 0) if it says exactly [text]: a stale clip is never played. */
     fun clipFor(gameId: String, beat: Int, text: String): Clip? = clips[clipName(gameId, beat)]?.takeIf { it.text == text }
@@ -49,6 +50,7 @@ class VoiceManifest(val clips: Map<String, Clip>) {
                     Clip(
                         o.getValue("text").jsonPrimitive.content,
                         o["words"]?.jsonArray?.map { w -> w.jsonArray.let { it[0].jsonPrimitive.int to it[1].jsonPrimitive.long } }.orEmpty(),
+                        o["durationMs"]?.jsonPrimitive?.long,
                     )
                 },
             )

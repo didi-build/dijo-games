@@ -35,4 +35,6 @@ served by the TV with a WebSocket). The app updates itself from this repo's GitH
   checks.
   Verify before calling a task done.
 - A change to a decision is written into `docs/decisions.md` in the same change.
+- Game tutorials (captions, narration, scenes, the recorded voice) are changed only by the
+  procedure in `docs/tutorials.md`; the `tutorial` skill walks through it.
 - Commit messages: plain, imperative, explain why.

@@ -12,9 +12,9 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import build.didi.dijo.tv.core.game.GameLibrary
-import build.didi.dijo.tv.core.game.night.Character
 import build.didi.dijo.tv.core.game.night.Night
 import build.didi.dijo.tv.core.game.tv.TvState
+import build.didi.dijo.tv.core.tutorial.Cast
 import build.didi.dijo.tv.core.tutorial.CueTimes
 import build.didi.dijo.tv.core.tutorial.Tutorials
 import build.didi.dijo.tv.core.tutorial.VoiceManifest
@@ -32,10 +32,11 @@ import java.io.File
 
 /**
  * Not a check: records a game's lobby tutorial as video frames, to see and hear it before it
- * ships. Runs only when asked (`-PtutorialVideo=imposter -PvoiceDir=<clips>`): each beat waits
- * for its clip's real length (from `durations.txt` in the clips folder, "name seconds" lines).
- * Writes JPEG frames at 30 fps plus `events.txt` (when the tutorial opened, each clip started,
- * the voice ended) for scripts to lay the audio under.
+ * ships. Runs only when asked: `tvapp/scripts/tutorial-video.sh <game>` (which also lays the
+ * voice and music under it). Each beat waits for its recorded clip's length from the voice
+ * manifest; a line with no clip (or a stale one) is timed as the TV's own voice would read it, so
+ * a script can be watched before it's recorded. Writes JPEG frames at 31.25 fps plus `events.txt`
+ * (when the tutorial opened, each clip started, the voice ended).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -47,33 +48,32 @@ class TutorialVideoTest {
     @Test fun `record a tutorial`() {
         val gameId = System.getProperty("tutorialVideo")
         assumeTrue("run with -PtutorialVideo=<game>", gameId != null)
-        val tutorial = Tutorials.of(gameId!!)!!
-        val manifest = System.getProperty("voiceDir")?.let { File(it, "manifest.json") }?.takeIf { it.exists() }?.let { VoiceManifest.parse(it.readText()) }
-        val durations = System.getProperty("voiceDir")?.let { File(it, "durations.txt") }?.takeIf { it.exists() }?.readLines()
-            ?.associate { line -> line.split(" ").let { it[0] to (it[1].toDouble() * 1000).toLong() } }.orEmpty()
+        val tutorial = Tutorials.of(gameId!!) ?: error("no tutorial for $gameId (add one in core/tutorial/Tutorials.kt)")
+        val voiceDir = File(System.getProperty("voiceDir") ?: "src/main/assets/voice")
+        val manifest = File(voiceDir, "manifest.json").takeIf { it.exists() }?.let { VoiceManifest.parse(it.readText()) }
+        fun clipOf(beat: Int) = manifest?.clipFor(gameId, beat, tutorial.beats[beat].narration)?.takeIf { File(voiceDir, VoiceManifest.clipName(gameId, beat)).exists() }
+        /** How long a line takes: its clip, or as the TV's own voice would read it. */
+        fun lineMs(beat: Int) = clipOf(beat)?.durationMs
+            ?: (tutorial.beats[beat].narration.split(' ').size * CueTimes.ESTIMATED_MS_PER_WORD + 300)
         val out = File(System.getProperty("videoDir")!!).apply { deleteRecursively(); mkdirs() }
         val events = StringBuilder()
         fun now() = compose.mainClock.currentTime
 
         val night = Night { 1_000_000L }
-        listOf(
-            Triple("Ama", "iris", "cat" to "happy"), Triple("Kwesi", "sky", "square" to "cool"),
-            Triple("Leo", "mint", "ghost" to "silly"), Triple("Maya", "mango", "round" to "pleading"),
-        ).forEach { (n, c, sf) -> night.join(n, Character(c, sf.first, sf.second)) }
+        Cast.entries.forEach { night.join(it.label, it.character) }
         val games = GameLibrary.fromDir(File(System.getProperty("gamesDir") ?: "../../games")).playable
         night.pickGame(games.first { it.id == gameId })
-        listOf("ama", "kwesi", "leo").forEach { night.optIn(it, true) }
+        Cast.entries.take(3).forEach { night.optIn(it.label.lowercase(), true) }
         val tv = TvState.of(night)
 
         val narrator = object : Narrator {
             override suspend fun speak(gameId: String, beat: Int, text: String) {
-                val clip = "$gameId-${beat + 1}.mp3"
-                events.append("clip ${now()} $clip\n")
-                delay(durations[clip] ?: 3_000L)
+                // Only a recorded clip is played under the video; other lines are timed but silent.
+                if (clipOf(beat) != null) events.append("clip ${now()} ${VoiceManifest.clipName(gameId, beat)}\n")
+                delay(lineMs(beat))
             }
             override fun stop() {}
-            override fun cues(gameId: String, beat: Int, text: String) =
-                manifest?.clipFor(gameId, beat, text)?.let { CueTimes(text, it.wordStarts) }
+            override fun cues(gameId: String, beat: Int, text: String) = clipOf(beat)?.let { CueTimes(text, it.wordStarts) }
         }
         compose.mainClock.autoAdvance = false
         compose.setContent {
@@ -85,8 +85,7 @@ class TutorialVideoTest {
                 )
             }
         }
-        val start = now()
-        events.append("start $start\n")
+        events.append("start ${now()}\n")
         var frame = 0
         val view = compose.activity.window.decorView
         fun shoot(ms: Long) {
@@ -104,15 +103,19 @@ class TutorialVideoTest {
         shoot(1_800) // the lobby, How to play focused
         compose.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
         events.append("ok ${now()}\n")
-        // Long enough for every beat at its clip's length, then back to the lobby.
-        val longest = tutorial.beats.indices.sumOf { maxOf(tutorial.beats[it].millis, (durations["$gameId-${it + 1}.mp3"] ?: 0L) + 1_500) + 350 }
-        shoot(longest + 2_500)
+        // Shoot until the tutorial hands back to the lobby, then a moment of the lobby.
+        var guard = tutorial.beats.indices.sumOf { maxOf(tutorial.beats[it].millis, lineMs(it) + 1_500) + 400 } + 5_000
+        while (!events.contains("voice ") || !events.lines().any { it.startsWith("voice ") && it.endsWith("false") }) {
+            shoot(FRAME_MS)
+            guard -= FRAME_MS
+            check(guard > 0) { "the tutorial never ended" }
+        }
+        shoot(2_000)
         File(out, "events.txt").writeText(events.toString())
-        File(out, "fps.txt").writeText("${1000.0 / FRAME_MS}\n")
     }
 
     private companion object {
-        /** Robolectric's frame clock ticks in 16 ms steps; 2 of them make a ~30 fps video. */
+        /** Robolectric's frame clock ticks in 16 ms steps; 2 of them make a 31.25 fps video. */
         const val FRAME_MS = 32L
     }
 }

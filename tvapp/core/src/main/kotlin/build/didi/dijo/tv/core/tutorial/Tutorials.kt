@@ -137,32 +137,49 @@ object Tutorials {
         },
     )
 
+    private val clues = listOf(Bubble(AMA, "gravy"), Bubble(KWESI, "roast"), Bubble(LEO, "tasty", wobbly = true), Bubble(MAYA, "gobble"))
+
     private val imposter = Tutorial(
         "imposter",
         listOf(
             Beat(
                 "One of you is the imposter. Everyone else knows the secret word.", "The word is on your phone. The imposter only gets a hint.",
-                Scene(listOf(Title("Category: Food"), Card(AMA, "Turkey"), Card(KWESI, "Turkey"), Card(LEO, "?", note = "hint: delicious", tone = Tone.BAD), Card(MAYA, "Turkey"))),
+                Scene(listOf(Title("Category: Food"), Card(AMA, "Turkey"), Card(KWESI, "Turkey"), Card(MAYA, "Turkey"), Card(LEO, "?", note = "hint: delicious", tone = Tone.BAD)))
+                    .cued(1 to "Everyone else", 4 to "hint"),
+                narration = "Each round, one of you is secretly the imposter. Everyone else sees the secret word on their phone. The imposter only gets a hint.",
             ),
             Beat(
                 "Take turns giving a one-word clue. Don't make it too easy.", "When it's your go, type your clue.",
-                Scene(listOf(Bubble(AMA, "gravy"), Bubble(KWESI, "roast"), Bubble(LEO, "tasty", wobbly = true), Bubble(MAYA, "gobble")), stepMillis = 750),
+                Scene(clues, Pose(faces = mapOf(LEO to "wink")), stepMillis = 750, poseCue = "catches on")
+                    .cued(0 to "one-word"),
+                narration = "Going around the room, everyone types a one-word clue about the word. Make it too obvious, and the imposter catches on.",
             ),
             Beat(
                 "Talk it over. Who doesn't really know the word?", "Three turns of clues, then…",
-                Scene(listOf(Badge(AMA, "?", Tone.PLAIN), Badge(KWESI, "?", Tone.PLAIN), Badge(LEO, "!", Tone.BAD), Badge(MAYA, "?", Tone.PLAIN)), Pose(bob = true), stepMillis = 350),
+                // The clues stay up while they talk, until everyone starts insisting they know it.
+                Scene(
+                    clues + listOf(Bubble(AMA, "I know it!"), Bubble(KWESI, "Easy one!"), Bubble(MAYA, "Obviously!"), Bubble(LEO, "Me too!", wobbly = true), Badge(LEO, "?", Tone.BAD)),
+                    Pose(bob = true), carried = clues.size, stepMillis = 550,
+                ).cued(4 to "prove", 8 to "bluffing"),
+                narration = "Between rounds of clues, talk it over. Everyone's trying to prove they know the word, without giving it away. Who's bluffing?",
             ),
             Beat(
                 "Everyone votes for the imposter.", "Tap who you suspect.",
-                Scene(listOf(Arrows(LEO, listOf(AMA, KWESI, MAYA)), Badge(LEO, "3", Tone.BAD)), stepMillis = 1_500),
+                Scene(listOf(Arrows(LEO, listOf(AMA, KWESI, MAYA)), Badge(LEO, "3", Tone.BAD)), stepMillis = 1_500).cued(0 to "votes", 1 to "imposter is"),
+                narration = "Then everyone votes on their phone for who they think the imposter is.",
             ),
             Beat(
                 "Caught? The imposter can still steal the win by guessing the word.", "The imposter gets one guess.",
-                Scene(listOf(Bubble(LEO, "Turkey?"), Stamp("Stolen! +2", over = LEO)), Pose(spotlight = LEO, wobble = LEO, faces = mapOf(LEO to "wow")).dimAllBut(LEO), stepMillis = 1_500),
+                Scene(
+                    listOf(Badge(AMA, "+1"), Badge(KWESI, "+1"), Badge(MAYA, "+1"), Bubble(LEO, "Turkey?"), Stamp("Stolen! +2", over = LEO)),
+                    Pose(spotlight = LEO, wobble = LEO, faces = mapOf(LEO to "wow")).dimAllBut(LEO), stepMillis = 300, poseCue = "But",
+                ).cued(0 to "scores", 3 to "guess", 4 to "steal"),
+                narration = "Catch the imposter, and everyone who voted for them scores a point. But if the imposter can guess the secret word, they steal the round.",
             ),
             Beat(
                 "Three cases. Most points wins.", PLAY,
-                Scene(bars(3, 2, 5, 1) + Crown(LEO), Pose(faces = mapOf(LEO to "wink")), stepMillis = 250),
+                Scene(bars(3, 2, 5, 1) + Crown(LEO), Pose(faces = mapOf(LEO to "wink")), stepMillis = 250).cued(4 to "wins"),
+                narration = "You'll play three cases, and whoever has the most points at the end wins. Good luck, detectives!",
             ),
         ),
     )

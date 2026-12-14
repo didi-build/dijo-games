@@ -8,6 +8,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -18,6 +19,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.rememberTextMeasurer
 import build.didi.dijo.tv.core.tutorial.Beat
+import build.didi.dijo.tv.core.tutorial.CueTimes
 import build.didi.dijo.tv.core.tutorial.Tutorial
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -26,12 +28,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Reads a tutorial's captions aloud (D33): a recorded clip when the APK has one, else the TV's
+ * Reads a tutorial's narration aloud (D33): a recorded clip when the APK has one, else the TV's
  * own voice. [speak] returns when the line has been read (or straight away if it can't be).
  */
 interface Narrator {
     suspend fun speak(gameId: String, beat: Int, text: String)
     fun stop()
+    /** When each word of [text] will be said, if known (a recorded clip); null: estimate it. */
+    fun cues(gameId: String, beat: Int, text: String): CueTimes? = null
 }
 
 /** The voice for tutorials; null means silent (no voice, or the music toggle is off). */
@@ -43,6 +47,9 @@ class BeatClock(val tutorial: Tutorial) {
     var index by mutableIntStateOf(0)
         internal set
     var elapsed by mutableLongStateOf(0L)
+        internal set
+    /** When the current beat's cue words are said; null without a voice (cues ignored). */
+    var cues by mutableStateOf<CueTimes?>(null)
         internal set
     val beat: Beat get() = tutorial.beats[index]
     /** How far through the current beat, 0 to 1 (for its progress bar). */
@@ -62,15 +69,19 @@ fun rememberBeatClock(tutorial: Tutorial, loop: Boolean, narrator: Narrator? = n
         launch { while (true) withFrameMillis { clock.elapsed = it - beatStart } }
         var i = 0
         while (true) {
+            val beat = tutorial.beats[i]
+            val cues = narrator?.let { it.cues(tutorial.gameId, i, beat.narration) ?: CueTimes.estimate(beat.narration) }
             clock.index = i
+            clock.cues = cues
             beatStart = withFrameMillis { it }
             clock.elapsed = 0
-            val beat = tutorial.beats[i]
+            // Long enough for the last cued moment to land and be seen.
+            val lastCue = cues?.let { c -> (beat.scene.cues.values + listOfNotNull(beat.scene.poseCue)).mapNotNull(c::at).maxOrNull() } ?: 0
             coroutineScope {
-                val shortest = async { delay(beat.millis) }
+                val shortest = async { delay(maxOf(beat.millis, lastCue + 1_500)) }
                 if (narrator != null) {
                     // A voice that never finishes mustn't hold the tutorial up.
-                    withTimeoutOrNull(beat.millis * 3) { narrator.speak(tutorial.gameId, i, beat.caption) }
+                    withTimeoutOrNull(beat.millis * 3) { narrator.speak(tutorial.gameId, i, beat.narration) }
                 }
                 shortest.await()
             }
@@ -109,7 +120,8 @@ fun ScenePicture(clock: BeatClock, frame: StageFrame, modifier: Modifier = Modif
         val k = size.height * frame.height / StagePainter.HEIGHT
         translate(size.width * frame.centreX - StagePainter.CENTRE * k, size.height * frame.top) {
             scale(k, k, pivot = Offset.Zero) {
-                with(StagePainter(measurer, clock.beat.scene, clock.elapsed, clock.beat.millis)) { paint() }
+                val cues = clock.cues
+                with(StagePainter(measurer, clock.beat.scene, clock.elapsed, clock.beat.millis, cues?.let { c -> c::at })) { paint() }
             }
         }
     }

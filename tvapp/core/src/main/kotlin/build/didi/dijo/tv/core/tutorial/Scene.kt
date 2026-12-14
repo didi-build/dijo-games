@@ -3,16 +3,16 @@ package build.didi.dijo.tv.core.tutorial
 import build.didi.dijo.tv.core.game.night.Character
 
 /**
- * How a game explains itself (D33): a few beats, each a caption (read aloud in the lobby
- * tutorial), a line about the phones, and a scene the cast acts out. Pure data: the TV app
- * draws it. The scripts are written out in `docs/previews.md`.
+ * How a game explains itself (D33): a few beats, each a short caption on screen, a fuller
+ * narration the lobby tutorial reads aloud, a line about the phones, and a scene the cast acts
+ * out. Pure data: the TV app draws it. The scripts are written out in `docs/previews.md`.
  */
 data class Tutorial(val gameId: String, val beats: List<Beat>) {
     /** How long the whole thing runs without a voice (the launcher's silent loop). */
     val silentMillis: Long get() = beats.sumOf { it.millis }
 }
 
-data class Beat(val caption: String, val phone: String, val scene: Scene) {
+data class Beat(val caption: String, val phone: String, val scene: Scene, val narration: String = caption) {
     /** On screen for at least this long: 4 s, more for a long caption (a voice needs ~2.7 words a second). */
     val millis: Long get() = maxOf(MIN_BEAT_MS, caption.split(' ').size * MS_PER_WORD + 900)
 
@@ -33,17 +33,36 @@ enum class Cast(val label: String, val character: Character) {
 /**
  * One beat's picture. [parts] appear one after another, [stepMillis] apart; the first [carried]
  * parts were already on screen in the previous beat, so they show at once instead of animating in.
+ *
+ * With a voice, a part can wait for a word: [cues] maps a part's index to a word (or phrase) of
+ * the beat's narration, and the part appears as it's said; the parts after it follow on from
+ * there. [poseCue] does the same for the [pose] (until then the cast stand as normal).
  */
 data class Scene(
     val parts: List<Part>,
     val pose: Pose = Pose(),
     val carried: Int = 0,
     val stepMillis: Long = 450,
+    val cues: Map<Int, String> = emptyMap(),
+    val poseCue: String? = null,
 ) {
     init { require(carried in 0..parts.size) }
 
-    /** When part [i] starts to appear, from the start of the beat (carried parts: at once). */
-    fun startOf(i: Int): Long = if (i < carried) 0 else 250 + (i - carried) * stepMillis
+    /**
+     * When part [i] starts to appear, from the start of the beat (carried parts: at once).
+     * [cueAt] gives when a cue word is said, or null without a voice (then cues are ignored).
+     */
+    fun startOf(i: Int, cueAt: ((String) -> Long?)? = null): Long {
+        if (i < carried) return 0
+        cues[i]?.let { cue -> cueAt?.invoke(cue)?.let { return it } }
+        return if (i == carried) 250 else startOf(i - 1, cueAt) + stepMillis
+    }
+
+    /** When the [pose] takes over (0: from the start). */
+    fun poseStart(cueAt: ((String) -> Long?)? = null): Long = poseCue?.let { cueAt?.invoke(it) } ?: 0
+
+    /** Gives cue words to parts, by index: `scene.cued(1 to "votes")`. */
+    fun cued(vararg cue: Pair<Int, String>) = copy(cues = cues + cue)
 }
 
 /** How the cast stand: some dimmed, one in a spotlight or stepped forward, everyone bobbing. */

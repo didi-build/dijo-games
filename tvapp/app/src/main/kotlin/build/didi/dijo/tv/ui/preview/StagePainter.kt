@@ -45,6 +45,7 @@ import build.didi.dijo.tv.core.tutorial.OverHead
 import build.didi.dijo.tv.core.tutorial.Part
 import build.didi.dijo.tv.core.tutorial.Peek
 import build.didi.dijo.tv.core.tutorial.Picks
+import build.didi.dijo.tv.core.tutorial.Pose
 import build.didi.dijo.tv.core.tutorial.Pin
 import build.didi.dijo.tv.core.tutorial.Prompt
 import build.didi.dijo.tv.core.tutorial.Question
@@ -76,17 +77,30 @@ import kotlin.math.sin
  * row; parts over a character sit above their head, the rest centre stage. Everything here is
  * a pure function of the scene and the time, so the same beat always looks the same.
  */
-internal class StagePainter(private val tm: TextMeasurer, private val scene: Scene, private val t: Long, private val beatMillis: Long) {
+internal class StagePainter(
+    private val tm: TextMeasurer,
+    private val scene: Scene,
+    private val t: Long,
+    private val beatMillis: Long,
+    /** When a cue word of the narration is said (null: no voice, cues ignored). */
+    private val cueAt: ((String) -> Long?)? = null,
+) {
     /** Opacity applied to whatever is being drawn (a part fading in or out). */
     private var a = 1f
+
+    /** The pose once its cue has been said (before that, everyone stands as normal). */
+    private val poseIn = ((t - scene.poseStart(cueAt)).toFloat() / 400f).coerceIn(0f, 1f)
+    private val pose = if (poseIn > 0f) scene.pose else Pose()
+    /** How dim [who] is: 1 normal, down to 0.28, faded in as the pose arrives. */
+    private fun dimOf(who: Cast) = if (who in pose.dim) 1f - 0.72f * poseIn else 1f
 
     fun DrawScope.paint() {
         val parts = scene.parts
         // Spotlight under everything.
-        scene.pose.spotlight?.let { who ->
+        pose.spotlight?.let { who ->
             val x = xOf(who)
             drawOval(
-                Brush.radialGradient(listOf(Color.White.copy(alpha = 0.20f), Color.Transparent), center = Offset(x, FEET - 260), radius = 340f),
+                Brush.radialGradient(listOf(Color.White.copy(alpha = 0.20f * poseIn), Color.Transparent), center = Offset(x, FEET - 260), radius = 340f),
                 topLeft = Offset(x - 270, FEET - 600), size = Size(540f, 640f),
             )
         }
@@ -99,14 +113,15 @@ internal class StagePainter(private val tm: TextMeasurer, private val scene: Sce
 
     // ---- timing ----
 
-    private fun since(i: Int) = t - scene.startOf(i)
+    private fun startOf(i: Int) = scene.startOf(i, cueAt)
+    private fun since(i: Int) = t - startOf(i)
     private fun progress(i: Int, ms: Long) = if (i < scene.carried) 1f else (since(i).toFloat() / ms).coerceIn(0f, 1f)
 
     /** An over-head part fades as the next one over the same head arrives. */
     private fun replacedFade(i: Int, who: Cast): Float {
         val next = scene.parts.withIndex().firstOrNull { (j, p) -> j > i && p is OverHead && p.who == who && p !is Crown && p !is Bar } ?: return 1f
         if (scene.parts[i] is Bar) return 1f
-        return 1f - ((t - scene.startOf(next.index)).toFloat() / 220f).coerceIn(0f, 1f)
+        return 1f - ((t - startOf(next.index)).toFloat() / 220f).coerceIn(0f, 1f)
     }
 
     private fun DrawScope.part(i: Int, p: Part) {
@@ -114,7 +129,8 @@ internal class StagePainter(private val tm: TextMeasurer, private val scene: Sce
         if (pIn <= 0f) return
         val fade = if (p is OverHead && p !is Crown) replacedFade(i, p.who) else 1f
         if (fade <= 0f) return
-        a = (pIn * 2f).coerceAtMost(1f) * fade
+        // Marks over a dimmed character dim with them.
+        a = (pIn * 2f).coerceAtMost(1f) * fade * (if (p is OverHead) dimOf(p.who) else 1f)
         when (p) {
             is Bubble -> pop(pIn, Offset(xOf(p.who), SLOT)) { bubble(p) }
             is Badge -> pop(pIn, Offset(xOf(p.who), SLOT - 50)) { badge(xOf(p.who), SLOT - 50, p.text, p.tone) }
@@ -151,10 +167,9 @@ internal class StagePainter(private val tm: TextMeasurer, private val scene: Sce
     // ---- the cast ----
 
     private fun DrawScope.cast() {
-        val pose = scene.pose
         Cast.entries.forEach { who ->
             val x = xOf(who)
-            val dim = if (who in pose.dim) 0.28f else 1f
+            val dim = dimOf(who)
             drawOval(Color.Black.copy(alpha = 0.35f * dim), topLeft = Offset(x - 80, FEET - 8), size = Size(160f, 26f))
             val forward = if (pose.forward == who) 1.12f else 1f
             val bob = if (pose.bob) (sin((t + who.ordinal * 180) / 1100.0 * 2 * PI) * 12).toFloat() else 0f
@@ -243,7 +258,7 @@ internal class StagePainter(private val tm: TextMeasurer, private val scene: Sce
     private fun DrawScope.crown(who: Cast, p: Float) {
         val x = xOf(who)
         val bar = scene.parts.filterIsInstance<Bar>().firstOrNull { it.who == who }
-        val base = if (bar != null) SLOT - barHeight(bar.points) - 74 else FEET - BODY * (if (scene.pose.forward == who) 1.12f else 1f) + 16
+        val base = if (bar != null) SLOT - barHeight(bar.points) - 74 else FEET - BODY * (if (pose.forward == who) 1.12f else 1f) + 16
         val drop = (1f - easeOut(p)) * -120f
         withTransform({ translate(x - 54, base - 92 + drop); scale(4.5f, 4.5f, Offset.Zero) }) {
             drawPath(svgPath(Icons.CROWN), GOLD, alpha = a)
@@ -392,7 +407,7 @@ internal class StagePainter(private val tm: TextMeasurer, private val scene: Sce
     }
 
     private fun DrawScope.timer(p: Timer, i: Int) {
-        val run = (beatMillis - scene.startOf(i) - 300).coerceAtLeast(1)
+        val run = (beatMillis - startOf(i) - 300).coerceAtLeast(1)
         val left = 1f - (since(i).toFloat() / run).coerceIn(0f, 1f)
         val c = Offset(1340f, 120f)
         drawCircle(Dijo.Surface2, 62f, c, alpha = a, style = Stroke(12f))

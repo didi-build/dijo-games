@@ -43,9 +43,11 @@ class TutorialsTest {
             val section = doc.substringAfter("\n## ${game.title}\n", "").substringBefore("\n## ")
             assertTrue(section.isNotEmpty(), "no section for ${game.title}")
             val rows = section.lines().filter { Regex("""^\| \d+ \|""").containsMatchIn(it) }
-                .map { row -> row.trim('|').split(" | ").map { it.trim() } }
+                .map { row -> row.trim().trim('|').split('|').map { it.trim() } }
             val beats = Tutorials.of(game.id)!!.beats
             assertEquals(rows.map { it[1] to it[2] }, beats.map { it.caption to it.phone }, game.id)
+            // A blank narration cell means the voice reads the caption.
+            assertEquals(rows.map { it.getOrNull(4).orEmpty().ifEmpty { it[1] } }, beats.map { it.narration }, "${game.id} narration")
         }
     }
 
@@ -64,6 +66,37 @@ class TutorialsTest {
                 parts.take(beat.scene.carried).forEach { assertTrue(unrevealed(it) in before, "$where: $it wasn't in the beat before") }
             }
             parts.filterIsInstance<Answers>().forEach { a -> a.authors?.let { assertEquals(a.texts.size, it.size, where) } }
+        }
+    }
+
+    @Test
+    fun `every cue is a word of its beat's narration`() {
+        for (id in Tutorials.ids) for ((i, beat) in Tutorials.of(id)!!.beats.withIndex()) {
+            val times = CueTimes.estimate(beat.narration)
+            (beat.scene.cues.values + listOfNotNull(beat.scene.poseCue)).forEach { cue ->
+                assertNotNull(times.at(cue), "$id beat ${i + 1}: \"$cue\" isn't in \"${beat.narration}\"")
+            }
+            beat.scene.cues.keys.forEach { assertTrue(it in beat.scene.parts.indices, "$id beat ${i + 1}: cue for a missing part") }
+        }
+    }
+
+    @Test
+    fun `cued parts wait for their word, and the parts after follow on`() {
+        val scene = Scene(listOf(Title("a"), Title("b"), Title("c")), stepMillis = 400).cued(1 to "votes")
+        val times = CueTimes("Then everyone votes now", listOf(0 to 0L, 5 to 300L, 14 to 900L, 20 to 1_300L))
+        assertEquals(listOf(250L, 900L, 1_300L), (0..2).map { scene.startOf(it, times::at) })
+        // Without a voice the cues are ignored: an even stagger.
+        assertEquals(listOf(250L, 650L, 1_050L), (0..2).map { scene.startOf(it) })
+    }
+
+    @Test
+    fun `recorded clips say exactly what the script says`() {
+        val dir = File(System.getProperty("voiceAssetsDir") ?: "../app/src/main/assets/voice")
+        val manifest = File(dir, "manifest.json").takeIf { it.exists() }?.let { VoiceManifest.parse(it.readText()) } ?: return
+        val expected = Tutorials.ids.flatMap { id -> Tutorials.of(id)!!.beats.mapIndexed { i, b -> VoiceManifest.clipName(id, i) to b.narration } }.toMap()
+        manifest.clips.forEach { (name, clip) ->
+            assertTrue(File(dir, name).exists(), "$name is in the manifest but missing")
+            assertEquals(expected[name], clip.text, "$name says something the script no longer does: run tvapp/scripts/make-voice.py")
         }
     }
 

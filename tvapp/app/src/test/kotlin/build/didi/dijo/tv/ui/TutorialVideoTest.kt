@@ -15,7 +15,9 @@ import build.didi.dijo.tv.core.game.GameLibrary
 import build.didi.dijo.tv.core.game.night.Character
 import build.didi.dijo.tv.core.game.night.Night
 import build.didi.dijo.tv.core.game.tv.TvState
+import build.didi.dijo.tv.core.tutorial.CueTimes
 import build.didi.dijo.tv.core.tutorial.Tutorials
+import build.didi.dijo.tv.core.tutorial.VoiceManifest
 import build.didi.dijo.tv.ui.preview.LocalNarrator
 import build.didi.dijo.tv.ui.preview.Narrator
 import kotlinx.coroutines.delay
@@ -46,6 +48,7 @@ class TutorialVideoTest {
         val gameId = System.getProperty("tutorialVideo")
         assumeTrue("run with -PtutorialVideo=<game>", gameId != null)
         val tutorial = Tutorials.of(gameId!!)!!
+        val manifest = System.getProperty("voiceDir")?.let { File(it, "manifest.json") }?.takeIf { it.exists() }?.let { VoiceManifest.parse(it.readText()) }
         val durations = System.getProperty("voiceDir")?.let { File(it, "durations.txt") }?.takeIf { it.exists() }?.readLines()
             ?.associate { line -> line.split(" ").let { it[0] to (it[1].toDouble() * 1000).toLong() } }.orEmpty()
         val out = File(System.getProperty("videoDir")!!).apply { deleteRecursively(); mkdirs() }
@@ -69,6 +72,8 @@ class TutorialVideoTest {
                 delay(durations[clip] ?: 3_000L)
             }
             override fun stop() {}
+            override fun cues(gameId: String, beat: Int, text: String) =
+                manifest?.clipFor(gameId, beat, text)?.let { CueTimes(text, it.wordStarts) }
         }
         compose.mainClock.autoAdvance = false
         compose.setContent {
@@ -100,7 +105,7 @@ class TutorialVideoTest {
         compose.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
         events.append("ok ${now()}\n")
         // Long enough for every beat at its clip's length, then back to the lobby.
-        val longest = tutorial.beats.indices.sumOf { maxOf(tutorial.beats[it].millis, durations["$gameId-${it + 1}.mp3"] ?: 0L) + 350 }
+        val longest = tutorial.beats.indices.sumOf { maxOf(tutorial.beats[it].millis, (durations["$gameId-${it + 1}.mp3"] ?: 0L) + 1_500) + 350 }
         shoot(longest + 2_500)
         File(out, "events.txt").writeText(events.toString())
         File(out, "fps.txt").writeText("${1000.0 / FRAME_MS}\n")

@@ -659,7 +659,7 @@ class TvScreensTest {
     @Test fun `previews - the tutorial voice sets the pace`() {
         val spoken = mutableListOf<String>()
         val narrator = object : Narrator {
-            override suspend fun speak(gameId: String, beat: Int, text: String) { spoken += "$gameId-${beat + 1}"; kotlinx.coroutines.delay(6_000) }
+            override suspend fun speak(gameId: String, beat: Int, text: String) { spoken += "$gameId-${beat + 1}"; kotlinx.coroutines.delay(12_000) }
             override fun stop() {}
         }
         joinFour()
@@ -671,9 +671,9 @@ class TvScreensTest {
         settle()
         check(voice == listOf(true)) { "the music should dip: $voice" }
         val beats = Tutorials.of("imposter")!!.beats
-        settle(5_500) // past the beat's own 4+ s, but the voice is still reading
+        settle(11_000) // past the beat's own length and its last cued moment, but the voice is still reading
         compose.onNodeWithText(beats[0].caption).assertExists()
-        settle(1_000)
+        settle(1_500)
         compose.onNodeWithText(beats[1].caption).assertExists()
         check(spoken == listOf("imposter-1", "imposter-2")) { "spoken: $spoken" }
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }

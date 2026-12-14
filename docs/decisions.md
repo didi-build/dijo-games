@@ -443,6 +443,15 @@ Design "Wave 2b", approved:
   - **Launcher:** while the preview plays, the description and the "OK to play" row step aside so the
     scene has room above the title (the caption line explains the game meanwhile); they come back with
     any button.
+  - **Narration (2026-12-14):** the voice doesn't read the caption. Each beat has its own narration,
+    in fuller sentences (owner's request): the caption stays short on screen. With a voice, scene
+    moments can wait for a word of the narration (a cue), timed from the recorded clip's word
+    timings, or estimated for the TV's own voice; silent, they keep their even stagger. Imposter's
+    narration is first; with it a tutorial runs about 45 s, longer than the 15 to 30 s first asked,
+    accepted because it only plays when asked for and Back skips it.
+  - **Recorded voice:** ElevenLabs, voice "Jessica" (owner's pick), recorded with
+    `tvapp/scripts/make-voice.py`; the key is a network secret of the cloud environment, never in
+    the repo. A test fails if a clip no longer says what the script says.
   - **Voice:** until recorded clips are added (`assets/voice/<game>-<beat>.mp3`, beats from 1), the TV's
     own text-to-speech reads the captions. Each beat waits for its line to finish. The music dips to
     about -30 dB while a tutorial is open; with the music toggled off the tutorial is silent.

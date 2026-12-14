@@ -5,6 +5,8 @@ import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import build.didi.dijo.tv.core.tutorial.CueTimes
+import build.didi.dijo.tv.core.tutorial.VoiceManifest
 import build.didi.dijo.tv.ui.preview.Narrator
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CancellableContinuation
@@ -21,7 +23,9 @@ import kotlin.coroutines.resume
  */
 class SpeechNarrator(context: Context) : Narrator {
     private val app = context.applicationContext
-    private val clips: Set<String> = runCatching { app.assets.list("voice")?.toSet() }.getOrNull().orEmpty()
+    private val manifest: VoiceManifest? = runCatching {
+        app.assets.open("voice/manifest.json").bufferedReader().use { VoiceManifest.parse(it.readText()) }
+    }.getOrNull()
     private val ready = CompletableDeferred<Boolean>()
     private val waiting = ConcurrentHashMap<String, CancellableContinuation<Unit>>()
     private val ids = AtomicInteger()
@@ -41,8 +45,8 @@ class SpeechNarrator(context: Context) : Narrator {
     private fun finish(id: String) { waiting.remove(id)?.let { if (it.isActive) it.resume(Unit) } }
 
     override suspend fun speak(gameId: String, beat: Int, text: String) {
-        val clip = "$gameId-${beat + 1}.mp3"
-        if (clip in clips && playClip("voice/$clip")) return
+        // Only a clip that says exactly this line (the manifest records what each says).
+        if (manifest?.clipFor(gameId, beat, text) != null && playClip("voice/${VoiceManifest.clipName(gameId, beat)}")) return
         if (withTimeoutOrNull(3_000) { ready.await() } != true) return
         suspendCancellableCoroutine { cont ->
             val id = "dijo-${ids.incrementAndGet()}"
@@ -52,6 +56,9 @@ class SpeechNarrator(context: Context) : Narrator {
             if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS) finish(id)
         }
     }
+
+    override fun cues(gameId: String, beat: Int, text: String): CueTimes? =
+        manifest?.clipFor(gameId, beat, text)?.let { CueTimes(text, it.wordStarts) }
 
     /** Plays an asset clip to the end; false if it couldn't be played. */
     private suspend fun playClip(path: String): Boolean {

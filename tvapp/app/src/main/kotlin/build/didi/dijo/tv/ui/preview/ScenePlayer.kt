@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.rememberTextMeasurer
 import build.didi.dijo.tv.core.tutorial.Beat
 import build.didi.dijo.tv.core.tutorial.CueTimes
+import build.didi.dijo.tv.core.tutorial.Pose
 import build.didi.dijo.tv.core.tutorial.Tutorial
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -51,6 +52,9 @@ class BeatClock(val tutorial: Tutorial) {
         internal set
     var elapsed by mutableLongStateOf(0L)
         internal set
+    /** Time since the tutorial started, on one clock across beats (for motion that mustn't jump). */
+    var total by mutableLongStateOf(0L)
+        internal set
     /** When the current beat's cue words are said; null without a voice (cues ignored). */
     var cues by mutableStateOf<CueTimes?>(null)
         internal set
@@ -74,7 +78,8 @@ fun rememberBeatClock(tutorial: Tutorial, loop: Boolean, narrator: Narrator? = n
     val end by rememberUpdatedState(onEnd)
     LaunchedEffect(tutorial, narrator) {
         var beatStart = withFrameMillis { it }
-        launch { while (true) withFrameMillis { clock.elapsed = it - beatStart } }
+        val runStart = beatStart
+        launch { while (true) withFrameMillis { clock.elapsed = it - beatStart; clock.total = it - runStart } }
         var i = 0
         while (true) {
             val beat = tutorial.beats[i]
@@ -142,8 +147,8 @@ fun ScenePicture(clock: BeatClock, frame: StageFrame, modifier: Modifier = Modif
                     drawIntoCanvas { it.restore() }
                 }
                 val cues = clock.cues
-                val dimBefore = clock.previous?.beat?.scene?.pose?.dim.orEmpty()
-                with(StagePainter(measurer, clock.beat.scene, clock.elapsed, clock.beat.millis, cues?.let { c -> c::at }, dimBefore = dimBefore)) { paint() }
+                val poseBefore = clock.previous?.beat?.scene?.pose ?: Pose()
+                with(StagePainter(measurer, clock.beat.scene, clock.elapsed, clock.beat.millis, cues?.let { c -> c::at }, poseBefore = poseBefore, now = clock.total)) { paint() }
             }
         }
     }

@@ -89,8 +89,10 @@ internal class StagePainter(
      * new beat draws the cast), leaving out these parts, which the new beat carries on showing.
      */
     private val outgoing: List<Part>? = null,
-    /** Who was dimmed in the beat before: they brighten (or stay dim) smoothly, not in a snap. */
-    private val dimBefore: Set<Cast> = emptySet(),
+    /** How the cast stood in the beat before: they move from there smoothly, not in a snap. */
+    private val poseBefore: Pose = Pose(),
+    /** Time on one clock for the whole tutorial, so the cast's idle motion never jumps at a cut. */
+    private val now: Long = t,
 ) {
     /** Opacity applied to whatever is being drawn (a part fading in or out). */
     private var a = 1f
@@ -98,13 +100,12 @@ internal class StagePainter(
     /** The pose once its cue has been said (before that, everyone stands as normal). */
     private val poseIn = ((t - scene.poseStart(cueAt)).toFloat() / 400f).coerceIn(0f, 1f)
     private val pose = if (poseIn > 0f) scene.pose else Pose()
+    /** How far into the beat the cast have moved from how they stood in the beat before. */
+    private val settle = (t.toFloat() / 400f).coerceIn(0f, 1f)
+    private fun blend(before: Float, after: Float) = before + (after - before) * settle
+
     /** How dim [who] is: 1 normal, down to 0.28, faded in as the pose arrives (and from how the beat before left them). */
-    private fun dimOf(who: Cast): Float {
-        val now = if (who in pose.dim) 1f - 0.72f * poseIn else 1f
-        val before = if (who in dimBefore) 0.28f else 1f
-        val k = (t.toFloat() / 300f).coerceIn(0f, 1f)
-        return before + (now - before) * k
-    }
+    private fun dimOf(who: Cast) = blend(if (who in poseBefore.dim) 0.28f else 1f, if (who in pose.dim) 1f - 0.72f * poseIn else 1f)
 
     fun DrawScope.paint() {
         val parts = scene.parts
@@ -189,14 +190,20 @@ internal class StagePainter(
             val x = xOf(who)
             val dim = dimOf(who)
             drawOval(Color.Black.copy(alpha = 0.35f * dim), topLeft = Offset(x - 80, FEET - 8), size = Size(160f, 26f))
-            val forward = if (pose.forward == who) 1.12f else 1f
-            val bob = if (pose.bob) (sin((t + who.ordinal * 180) / 1100.0 * 2 * PI) * 12).toFloat() else 0f
-            val tilt = if (pose.wobble == who) (sin(t / 900.0 * 2 * PI) * 5).toFloat() else 0f
-            val stretch = if (pose.stretch == who) 1f + 0.12f * ((sin(t / 700.0 * 2 * PI).toFloat() + 1) / 2) else 1f
+            val forward = blend(if (poseBefore.forward == who) 1.12f else 1f, if (pose.forward == who) 1.12f else 1f)
+            // Always alive: a gentle idle bob and breath, each in their own rhythm; a livelier bounce
+            // when the pose says so (talking it over), blended in and out rather than switched.
+            val idle = sin((now + who.ordinal * 530) / 2_100.0 * 2 * PI).toFloat() * 9f
+            val lively = sin((now + who.ordinal * 180) / 1_100.0 * 2 * PI).toFloat() * 12f
+            val w = blend(if (poseBefore.bob) 1f else 0f, if (pose.bob) poseIn else 0f)
+            val bob = idle * (1 - w) + lively * w
+            val breath = 1f + 0.025f * sin((now + who.ordinal * 410) / 1_900.0 * 2 * PI).toFloat()
+            val tilt = if (pose.wobble == who) (sin(now / 900.0 * 2 * PI) * 5).toFloat() * poseIn else 0f
+            val stretch = if (pose.stretch == who) 1f + 0.12f * ((sin(now / 700.0 * 2 * PI).toFloat() + 1) / 2) else 1f
             withTransform({
                 translate(0f, bob - (forward - 1f) * 60f)
                 rotate(tilt, Offset(x, FEET))
-                scale(forward, forward * stretch, Offset(x, FEET))
+                scale(forward, forward * stretch * breath, Offset(x, FEET))
             }) {
                 translate(x - BODY / 2, FEET - BODY) {
                     drawCharacter(who.character, BODY, face = pose.faces[who] ?: who.character.face, alpha = dim)

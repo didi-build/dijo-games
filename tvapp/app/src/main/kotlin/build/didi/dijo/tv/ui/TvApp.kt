@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -34,6 +35,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import build.didi.dijo.tv.core.game.LoadedGame
@@ -107,7 +109,11 @@ fun TvApp(
             }
         }
         if (g != null) ReactionsLayer(tv.reactions, tv.here.associateBy { it.id }, now)
-        if (intro && g == null) Intro()
+        // The start-up picture plays once, when the app opens: not every time the launcher comes
+        // back (that replayed it after Back from a lobby, like the app restarting).
+        var introDone by rememberSaveable { mutableStateOf(!intro) }
+        if (g != null) introDone = true
+        if (!introDone) Intro(onDone = { introDone = true })
         if (confirmLeave) LeaveConfirm(onLeave = { confirmLeave = false; actions.onClose() }, onStay = { confirmLeave = false })
         if (showUpdate && update.readyVersion != null) UpdatePanel(update.readyVersion, onInstall = { showUpdate = false; actions.onInstallUpdate() }, onDismiss = { showUpdate = false })
     }
@@ -163,7 +169,7 @@ private fun UpdatePanel(version: String, onInstall: () -> Unit, onDismiss: () ->
  * "here tonight" pill, and the launcher shows through.
  */
 @Composable
-private fun Intro() = BoxWithConstraints(Modifier.fillMaxSize()) {
+private fun Intro(onDone: () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize().testTag("intro")) {
     val move = remember { Animatable(0f) }
     val fade = remember { Animatable(1f) }
     val pop = remember { Animatable(0f) }
@@ -172,6 +178,7 @@ private fun Intro() = BoxWithConstraints(Modifier.fillMaxSize()) {
         kotlinx.coroutines.delay(700)
         move.animateTo(1f, tween(800, easing = FastOutSlowInEasing))
         fade.animateTo(0f, tween(450, easing = LinearEasing))
+        onDone()
     }
     if (fade.value <= 0f) return@BoxWithConstraints
     val w = maxWidth.value

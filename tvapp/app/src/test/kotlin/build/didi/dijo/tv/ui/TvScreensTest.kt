@@ -91,7 +91,7 @@ class TvScreensTest {
     private fun pick(i: Int) = Json.parseToJsonElement("""{"choice":$i}""")
     private val trivia get() = games.first { it.id == "trivia-night" }
 
-    private fun show(narrator: Narrator? = null) = compose.also { it.mainClock.autoAdvance = false }.setContent {
+    private fun show(narrator: Narrator? = null, intro: Boolean = false) = compose.also { it.mainClock.autoAdvance = false }.setContent {
         CompositionLocalProvider(LocalNarrator provides narrator) { TvApp(
             tv = tv, games = games, joinUrl = "http://192.168.1.24:8090/", joinAddress = "192.168.1.24:8090",
             now = now, musicOn = true, update = UpdateUi("Check for updates", null),
@@ -102,6 +102,7 @@ class TvScreensTest {
                 onToggleMusic = { musicToggles++ }, onCheckUpdates = {}, onInstallUpdate = {},
                 onVoice = { voice += it },
             ),
+            intro = intro,
         ) }
     }
 
@@ -744,5 +745,30 @@ class TvScreensTest {
         compose.onNodeWithTag("how-to-play").assertIsFocused()
         compose.onNodeWithText("Ama").assertExists() // the lobby's crowd, still there
         check(closed == 0) { "Back from the tutorial must not leave the game" }
+    }
+
+    /**
+     * The remote's Back key in a lobby (a real key event, as the TV sends it) returns to the
+     * launcher, without the app's start-up picture playing again (it looked like a restart).
+     */
+    @Test fun `back key in the lobby goes to the launcher, no replay of the start-up`() {
+        joinFour()
+        refresh()
+        show(intro = true)
+        settle(3_000)
+        compose.onNodeWithTag("intro").assertDoesNotExist() // played once, at start-up
+        night.pickGame(games.first { it.id == "imposter" })
+        night.optIn("ama", true)
+        refresh()
+        settle(2_000)
+        compose.onNodeWithTag("how-to-play").assertIsFocused()
+        compose.runOnUiThread {
+            compose.activity.dispatchKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_BACK))
+            compose.activity.dispatchKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_BACK))
+        }
+        settle(100)
+        check(closed == 1) { "Back in the lobby should close the game (closed=$closed)" }
+        compose.onNodeWithTag("intro").assertDoesNotExist()
+        compose.onNodeWithTag("players-filter").assertExists() // the launcher, straight away
     }
 }

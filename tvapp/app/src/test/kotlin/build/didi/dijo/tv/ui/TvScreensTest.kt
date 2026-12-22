@@ -12,6 +12,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.hasClickAction
@@ -170,7 +171,7 @@ class TvScreensTest {
         refresh()
         show()
         save("4-lobby")
-        compose.onNodeWithText("Kwesi starts the game from their phone").assertExists()
+        compose.onAllNodesWithText("Kwesi starts it from their phone").onFirst().assertExists() // the ticker
 
         night.start("kwesi")
         night.answer("ama", pick(1)); night.answer("leo", pick(0))

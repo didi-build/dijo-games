@@ -94,7 +94,7 @@ fun TvApp(
                 var watching by remember(g.game.id) { mutableStateOf(false) }
                 // The tutorial lies over the lobby rather than replacing it, so Back (or its end)
                 // returns to the lobby just as it was: no one pops in again, focus is still on How to play.
-                LobbyScreen(g, joinUrl, joinAddress, onHowToPlay = tutorial?.let { { watching = true } })
+                LobbyScreen(g, joinUrl, joinAddress, onHowToPlay = tutorial?.let { { watching = true } }, onBack = actions.onClose)
                 if (watching && tutorial != null) {
                     TutorialScreen(g.game, tutorial, onDone = { watching = false }, onVoice = actions.onVoice)
                 }

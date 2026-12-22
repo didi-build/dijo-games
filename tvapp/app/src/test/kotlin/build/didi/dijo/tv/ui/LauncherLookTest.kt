@@ -38,6 +38,26 @@ class LauncherLookTest {
         File(out, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    @Test fun `a game page with players and watchers`() {
+        val night = build.didi.dijo.tv.core.game.night.Night { 1_000_000L }
+        listOf("Ama" to Character("iris", "cat", "happy"), "Kwesi" to Character("sky", "square", "cool"), "Leo" to Character("mint", "ghost", "silly"),
+            "Maya" to Character("mango", "round", "pleading"), "Mo" to Character("lime", "square", "cool"), "Ade" to Character("bubblegum", "drop", "kiss"))
+            .forEach { (n, c) -> night.join(n, c) }
+        catalog.forEach { g ->
+            night.closeGame(); night.pickGame(g)
+            listOf("ama", "kwesi", "leo", "maya").forEach { night.optIn(it, true) }
+            listOf("mo", "ade").forEach { night.optIn(it, false) }
+            val tv = build.didi.dijo.tv.core.game.tv.TvState.of(night)
+            compose.mainClock.autoAdvance = false
+            if (g == catalog.first()) {
+                state.value = tv.game
+                compose.setContent { state.value?.let { LobbyScreen(it, "http://192.168.1.24:8090/", "192.168.1.24:8090", onHowToPlay = {}) } }
+            } else compose.runOnUiThread { state.value = tv.game }
+            save("lobby-${g.id}")
+        }
+    }
+    private val state = androidx.compose.runtime.mutableStateOf<build.didi.dijo.tv.core.game.tv.TvGame?>(null)
+
     @Test fun `the catalog on the sticker wall`() {
         val here = listOf("Ama" to Character("iris", "cat", "happy"), "Kwesi" to Character("sky", "square", "cool"), "Leo" to Character("mint", "ghost", "silly"))
             .map { (n, c) -> Member(n.lowercase(), n, c, connected = true) }

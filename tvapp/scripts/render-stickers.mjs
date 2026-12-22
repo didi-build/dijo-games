@@ -2,6 +2,7 @@
 // Renders the redesign's sticker art (D34) from the locked design into the app's drawables:
 //   logo_<art>_stacked.png, logo_<art>_line.png  (from docs/design/logos/logos.json)
 //   preview_<art>.png                           (the launcher's "moment of play" blobs, from docs/design/prototype.html)
+//   stage_<art>.png                             (the game page's stage scene, without people)
 // Run after changing a logo or a preview in docs/design:  node tvapp/scripts/render-stickers.mjs
 // Needs Playwright with Chromium and network access to Google Fonts (the logos' typefaces).
 import { createRequire } from 'node:module';
@@ -76,5 +77,21 @@ for (let i = 0; i < ART.length; i++) {
   await page.screenshot({ path: join(out, `preview_${ART[i][1]}.png`), omitBackground: true,
     clip: { x: r.x - 10, y: r.y - 10, width: r.width + 20, height: r.height + 24 } });
 }
+// Game-page stages: each game's scene without its people (the app places the players, watchers,
+// banner and ticker itself), border and drop edge included.
+await page.addStyleTag({ content: `.stage2 .pp,.stage2 .peek,.inb,.qrc,.lleft,.scrim,.modal{visibility:hidden!important}` });
+await page.keyboard.press('ArrowRight'); // from the last game back round to the first
+await page.waitForTimeout(200);
+for (let i = 0; i < ART.length; i++) {
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(400);
+  const r = await page.locator('#stage2').boundingBox();
+  await page.screenshot({ path: join(out, `stage_${ART[i][1]}.png`), omitBackground: true,
+    clip: { x: r.x - 2, y: r.y - 2, width: r.width + 4, height: r.height + 12 } });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(200);
+}
 await browser.close();
-console.log(`Wrote ${ART.length * 3} images to ${out}`);
+console.log(`Wrote ${ART.length * 4} images to ${out}`);

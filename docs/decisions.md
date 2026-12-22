@@ -466,6 +466,32 @@ Design "Wave 2b", approved:
     own text-to-speech reads the captions. Each beat waits for its line to finish. The music dips to
     about -30 dB while a tutorial is open; with the music toggled off the tutorial is silent.
 
+### D34. "Sunshine arcade" redesign of the launcher and game page (2026-12-22)
+- **Why:** the night look felt dark; the owner wanted bright, playful and high energy, and the games'
+  vibe readable at a glance.
+- **Theme:** cream ground, sunshine yellow, ink outlines, pink pop shadows, violet and lime accents,
+  confetti (Candy arcade's energy in Sunshine's colours). Each game has its own colour.
+- **Game names (display only):** Imposter → **Fake Out**, Pictionary → **Doodle Dash**,
+  Telestrations → **Mixed Signals**, so every name is one word or reads well stacked. Ids, files,
+  voice clips and the role word "imposter" are unchanged.
+- **Sticker logos:** one per game, with a die-cut white edge; stacked on the launcher, one line in
+  the hero and game page. Vibe words are one word each (Most Likely To's "About us" → "Callouts").
+- **Launcher:** a scattered sticker wall on static blobs; left/right walk every game in order,
+  up/down follow a column then continue in the other; the selected sticker grows and springs
+  (Jelly: pop, one swing, an endless slow sway), the rest shrink and fade. The hero shows the
+  game's one-line logo, hook, vibe chips, player count and a "moment of play" vignette in a blob;
+  no OK button. A mute button sits by the wordmark; the join pill carries a QR. UI sounds: a
+  bubblegum "bloop" per move, chimes for OK, Back and the pop-up. This replaces D33's launcher
+  background preview; the tour (auto-advance) stays.
+- **Game page:** big left-aligned logo, #hashtag vibes, hook, players, then Back and How to play on
+  the stage's base line. The stage shows only players who are in; watchers peek in from its sides;
+  undecided players aren't drawn ("Don't see yourself? Check your phone" is implied by the QR card).
+  A vertical "Not in yet? Scan to join" card peeks from behind the stage; a slanted "N READY TO
+  PLAY" banner sits over a full-width ticker "*Name* starts it from their phone". How to play opens
+  as a pop-up over the live lobby.
+- **Not yet restyled:** game screens, tutorials' look and phone pages (after Christmas, by
+  self-update). Design files: `docs/design/`; plan: `docs/redesign-plan.md`.
+
 ## Proposed (awaiting approval)
 
 _None right now._

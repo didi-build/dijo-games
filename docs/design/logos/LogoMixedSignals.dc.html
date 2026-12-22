@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mixed Signals logo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=Bangers&amp;family=Permanent+Marker&amp;family=Shrikhand&amp;family=Titan+One&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div role="img" aria-label="Mixed Signals" style="position: relative; display: inline-flex; flex-direction: {{dir}}; align-items: {{align}}; gap: {{gap}}; white-space: nowrap; margin: 0.4em 0.5em; font-size: {{size}}px; line-height: 1; transform: rotate({{tilt}}deg); filter: drop-shadow(0.05em 0 0 #FFFFFF) drop-shadow(-0.05em 0 0 #FFFFFF) drop-shadow(0 0.05em 0 #FFFFFF) drop-shadow(0 -0.05em 0 #FFFFFF) drop-shadow(0 0.1em 0 rgba(27, 21, 48, 0.25))"><span style="display: inline-flex; align-items: center; font-size: 0.7em"><span style="display: inline-block; font-family: 'Archivo Black', sans-serif; color: #1B1530; background: #FFFFFF; padding: 0.06em 0.1em 0.02em; margin: 0 0.03em; border: 0.05em solid #1B1530; border-radius: 0.08em; transform: rotate(-6deg) translateY(0.0em)">M</span><span style="display: inline-block; font-family: 'Permanent Marker', cursive; color: #FFFFFF; background: #E0782A; padding: 0.06em 0.1em 0.02em; margin: 0 0.03em; border: 0.05em solid #1B1530; border-radius: 0.08em; transform: rotate(5deg) translateY(0.06em)">I</span><span style="display: inline-block; font-family: Shrikhand, serif; color: #1B1530; background: #FFD23F; padding: 0.06em 0.1em 0.02em; margin: 0 0.03em; border: 0.05em solid #1B1530; border-radius: 0.08em; transform: rotate(-3deg) translateY(0.0em)">X</span><span style="display: inline-block; font-family: Bangers, sans-serif; color: #FFFFFF; background: #4DA3FF; padding: 0.06em 0.1em 0.02em; margin: 0 0.03em; border: 0.05em solid #1B1530; border-radius: 0.08em; transform: rotate(7deg) translateY(0.06em)">E</span><span style="display: inline-block; font-family: 'Titan One', sans-serif; color: #1B1530; background: #FF8FC7; padding: 0.06em 0.1em 0.02em; margin: 0 0.03em; border: 0.05em solid #1B1530; border-radius: 0.08em; transform: rotate(-5deg) translateY(0.0em)">D</span></span><span style="display: inline-flex; align-items: center; margin: {{l2}}"><span style="font-family: 'Archivo Black', sans-serif; font-size: 0.62em; color: #1B1530; -webkit-text-stroke: 0 #1B1530; text-shadow: 0.06em 0.06em 0 #FFB86B; transform: rotate(2deg)">SIGNALS</span></span></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"size":{"editor":"int","default":80,"min":12,"max":200},"tilt":{"editor":"float","default":0,"min":-15,"max":15},"layout":{"editor":"enum","options":["stacked","line"],"default":"stacked"},"$preview":{"width":480,"height":320}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const line = this.props.layout === 'line';
+    return { size: this.props.size ?? 80, tilt: this.props.tilt ?? 0, dir: line ? 'row' : 'column', align: line ? 'center' : 'flex-start', gap: line ? '0.24em' : '0', l2: line ? '0' : '0.12em 0 0 0.5em' };
+  }
+}
+</script>
+</body>
+</html>

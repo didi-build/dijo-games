@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Heads Up logo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div role="img" aria-label="Heads Up" style="display: inline-flex; flex-direction: {{dir}}; align-items: {{align}}; gap: {{gap}}; margin: 0.3em 0.35em 0.45em; font-family: Bungee, sans-serif; font-size: {{size}}px; line-height: 1; transform: rotate({{tilt}}deg); filter: drop-shadow(0.05em 0 0 #FFFFFF) drop-shadow(-0.05em 0 0 #FFFFFF) drop-shadow(0 0.05em 0 #FFFFFF) drop-shadow(0 -0.05em 0 #FFFFFF) drop-shadow(0 0.1em 0 rgba(27, 21, 48, 0.25))">
+  <span style="font-size: 0.62em; color: #FFFFFF; background: #FF6B5B; padding: 0.16em 0.3em 0.08em; border: 0.08em solid #1B1530; border-radius: 0.28em; box-shadow: 0 0.1em 0 #1B1530; transform: rotate(-5deg)">HEADS</span>
+  <span style="font-size: 1.15em; margin: {{l2}}; color: #FFD23F; -webkit-text-stroke: 0.035em #1B1530; text-shadow: 0.06em 0.06em 0 #1B1530; transform: rotate(6deg)">UP!</span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"size":{"editor":"int","default":80,"min":12,"max":200},"tilt":{"editor":"float","default":0,"min":-15,"max":15},"layout":{"editor":"enum","options":["stacked","line"],"default":"stacked"},"$preview":{"width":480,"height":320}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const line = this.props.layout === 'line';
+    return { size: this.props.size ?? 80, tilt: this.props.tilt ?? 0, dir: line ? 'row' : 'column', align: line ? 'center' : 'flex-start', gap: line ? '0.24em' : '0', l2: line ? '0' : '-0.1em 0 0 0.55em' };
+  }
+}
+</script>
+</body>
+</html>

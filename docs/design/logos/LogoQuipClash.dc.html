@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quip Clash logo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div role="img" aria-label="Quip Clash" style="position: relative; display: inline-flex; flex-direction: {{dir}}; align-items: {{align}}; gap: {{gap}}; white-space: nowrap; margin: 0.4em 0.5em; font-size: {{size}}px; line-height: 1; transform: rotate({{tilt}}deg); filter: drop-shadow(0.05em 0 0 #FFFFFF) drop-shadow(-0.05em 0 0 #FFFFFF) drop-shadow(0 0.05em 0 #FFFFFF) drop-shadow(0 -0.05em 0 #FFFFFF) drop-shadow(0 0.1em 0 rgba(27, 21, 48, 0.25))"><span style="font-family: 'Luckiest Guy', cursive; font-size: 0.72em; color: #FF5DA2; background: #FFFFFF; padding: 0.18em 0.34em 0.1em; border: 0.08em solid #1B1530; border-radius: 0.3em; box-shadow: 0 0.1em 0 #1B1530; transform: rotate(-6deg)">QUIP</span><span style="display: inline-flex; align-items: center; margin: {{l2}}"><span style="position: relative; isolation: isolate; margin: 0.2em 0.3em"><svg viewBox="0 0 100 100" aria-hidden="true" preserveAspectRatio="none" style="position: absolute; inset: -0.32em -0.38em; width: calc(100% + 0.76em); height: calc(100% + 0.64em); z-index: -1"><path d="M50 2L60 22L82 10L78 34L98 42L80 56L92 76L68 74L64 98L50 80L36 98L32 74L8 76L20 56L2 42L22 34L18 10L40 22Z" fill="#FFD23F" stroke="#1B1530" stroke-width="3" stroke-linejoin="round"/></svg><span style="font-family: 'Luckiest Guy', cursive; font-size: 0.85em; color: #FF8FC7; -webkit-text-stroke: 0.03em #1B1530; text-shadow: 0.06em 0.06em 0 #1B1530; transform: rotate(4deg)">CLASH!</span></span></span></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"size":{"editor":"int","default":80,"min":12,"max":200},"tilt":{"editor":"float","default":0,"min":-15,"max":15},"layout":{"editor":"enum","options":["stacked","line"],"default":"stacked"},"$preview":{"width":480,"height":320}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const line = this.props.layout === 'line';
+    return { size: this.props.size ?? 80, tilt: this.props.tilt ?? 0, dir: line ? 'row' : 'column', align: line ? 'center' : 'flex-start', gap: line ? '0.24em' : '0', l2: line ? '0' : '-0.05em 0 0 0.55em' };
+  }
+}
+</script>
+</body>
+</html>

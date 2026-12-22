@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wavelength logo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Righteous&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div role="img" aria-label="Wavelength" style="display: inline-flex; align-items: center; gap: 0.1em; margin: 0.4em 0.35em; font-family: Righteous, sans-serif; font-size: {{size}}px; line-height: 1; transform: rotate({{tilt}}deg); filter: drop-shadow(0.05em 0 0 #FFFFFF) drop-shadow(-0.05em 0 0 #FFFFFF) drop-shadow(0 0.05em 0 #FFFFFF) drop-shadow(0 -0.05em 0 #FFFFFF) drop-shadow(0 0.1em 0 rgba(27, 21, 48, 0.25))">
+  <svg viewBox="0 0 24 18" aria-hidden="true" style="width: 1.35em; height: 1.02em"><path d="M2 16a10 10 0 0 1 20 0z" fill="#FFFFFF" stroke="#1B1530" stroke-width="1.6" stroke-linejoin="round"/><path d="M14.5 7.5A10 10 0 0 1 20 13" fill="none" stroke="#8E8CFF" stroke-width="3"/><path d="M12 16l5-7" stroke="#1B1530" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16" r="1.6" fill="#1B1530"/></svg>
+  <span style="display: inline-flex; flex-direction: {{dir}}; align-items: {{align}}; gap: {{gap}}; color: #8E8CFF; -webkit-text-stroke: 0.03em #1B1530; text-shadow: 0.05em 0.05em 0 #1B1530">
+    <span style="display: inline-flex; font-size: 0.95em"><span>W</span><span style="transform: translateY(-0.12em)">A</span><span style="transform: translateY(-0.18em)">V</span><span style="transform: translateY(-0.12em)">E</span></span>
+    <span style="display: inline-flex; font-size: {{l2size}}; margin-top: {{l2top}}"><span>L</span><span style="transform: translateY(0.1em)">E</span><span style="transform: translateY(0.15em)">N</span><span style="transform: translateY(0.1em)">G</span><span>T</span><span style="transform: translateY(-0.1em)">H</span></span>
+  </span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"size":{"editor":"int","default":80,"min":12,"max":200},"tilt":{"editor":"float","default":0,"min":-15,"max":15},"layout":{"editor":"enum","options":["stacked","line"],"default":"stacked"},"$preview":{"width":480,"height":320}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const line = this.props.layout === 'line';
+    return { size: this.props.size ?? 80, tilt: this.props.tilt ?? 0, dir: line ? 'row' : 'column', align: line ? 'center' : 'flex-start', gap: line ? '0' : '0', l2size: line ? '0.95em' : '0.66em', l2top: line ? '0' : '0.08em' };
+  }
+}
+</script>
+</body>
+</html>

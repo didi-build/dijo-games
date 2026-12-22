@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Trivia logo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div role="img" aria-label="Trivia" style="display: inline-flex; align-items: flex-end; margin: 0.35em 0.4em 0.3em 0.3em; font-family: Fredoka, sans-serif; font-weight: 700; font-size: {{size}}px; line-height: 0.95; color: #1B1530; transform: rotate({{tilt}}deg); filter: drop-shadow(0.05em 0 0 #FFFFFF) drop-shadow(-0.05em 0 0 #FFFFFF) drop-shadow(0 0.05em 0 #FFFFFF) drop-shadow(0 -0.05em 0 #FFFFFF) drop-shadow(0 0.1em 0 rgba(27, 21, 48, 0.25))">
+  <span style="display: inline-flex; align-items: flex-end; font-size: 1.1em; text-shadow: 0.05em 0.05em 0 #5EEAD4">
+    <span>Tr</span>
+    <svg viewBox="0 0 24 34" aria-hidden="true" style="width: 0.42em; height: 0.74em; margin: 0 0.02em 0.06em"><path d="M12 2a8 8 0 0 0-4.6 14.6c.8.6 1.3 1.6 1.3 2.6V21h6.6v-1.8c0-1 .5-2 1.3-2.6A8 8 0 0 0 12 2z" fill="#FFD23F" stroke="#1B1530" stroke-width="2"/><path d="M8.8 25h6.4v7H8.8z" fill="#1B1530"/><path d="M12 9v6" stroke="#1B1530" stroke-width="2" stroke-linecap="round"/></svg>
+    <span>via</span>
+    <svg viewBox="0 0 24 24" aria-hidden="true" style="width: 0.34em; height: 0.34em; margin: 0 0 0.62em 0.05em"><path d="M12 2l2.6 6.5L21 9.3l-5 4.3 1.6 6.6L12 16.6 6.4 20.2 8 13.6 3 9.3l6.4-.8z" fill="#5EEAD4" stroke="#1B1530" stroke-width="1.8" stroke-linejoin="round"/></svg>
+  </span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"size":{"editor":"int","default":80,"min":12,"max":200},"tilt":{"editor":"float","default":0,"min":-15,"max":15},"$preview":{"width":480,"height":320}}'>
+class Component extends DCLogic {
+  renderVals() { return { size: this.props.size ?? 80, tilt: this.props.tilt ?? 0 }; }
+}
+</script>
+</body>
+</html>

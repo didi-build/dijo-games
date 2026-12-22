@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Doodle Dash logo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div role="img" aria-label="Doodle Dash" style="position: relative; display: inline-flex; flex-direction: {{dir}}; align-items: {{align}}; gap: {{gap}}; white-space: nowrap; margin: 0.4em 0.5em; font-size: {{size}}px; line-height: 1; transform: rotate({{tilt}}deg); filter: drop-shadow(0.05em 0 0 #FFFFFF) drop-shadow(-0.05em 0 0 #FFFFFF) drop-shadow(0 0.05em 0 #FFFFFF) drop-shadow(0 -0.05em 0 #FFFFFF) drop-shadow(0 0.1em 0 rgba(27, 21, 48, 0.25))"><span style="font-family: 'Permanent Marker', cursive; font-size: 0.75em; color: #1B1530; background: #FFFFFF; padding: 0.18em 0.34em 0.1em; border: 0.08em solid #1B1530; border-radius: 0.3em; box-shadow: 0 0.1em 0 #1B1530; transform: rotate(-4deg)">Doodle</span><span style="display: inline-flex; align-items: center; margin: {{l2}}"><span style="font-family: 'Permanent Marker', cursive; font-size: 1.05em; color: #3FCB6B; -webkit-text-stroke: 0.025em #1B1530; text-shadow: 0.06em 0.06em 0 #1B1530; transform: rotate(3deg)">Dash</span><svg viewBox="0 0 24 26" aria-hidden="true" style="flex: none; width: 0.72em; height: 0.78em; margin-left: 0.06em"><path d="M9 2h6M12 2v3" stroke="#1B1530" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="15" r="9" fill="#FFFFFF" stroke="#1B1530" stroke-width="2.2"/><path d="M12 15V10M12 15l3.5 2" stroke="#3FCB6B" stroke-width="2.4" stroke-linecap="round"/></svg></span></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"size":{"editor":"int","default":80,"min":12,"max":200},"tilt":{"editor":"float","default":0,"min":-15,"max":15},"layout":{"editor":"enum","options":["stacked","line"],"default":"stacked"},"$preview":{"width":480,"height":320}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const line = this.props.layout === 'line';
+    return { size: this.props.size ?? 80, tilt: this.props.tilt ?? 0, dir: line ? 'row' : 'column', align: line ? 'center' : 'flex-start', gap: line ? '0.24em' : '0', l2: line ? '0' : '-0.04em 0 0 0.7em' };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Most Likely To logo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=Pacifico&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div role="img" aria-label="Most Likely To" style="position: relative; display: inline-flex; flex-direction: {{dir}}; align-items: {{align}}; gap: {{gap}}; margin: 0.45em 0.35em 0.3em 0.55em; font-size: {{size}}px; line-height: 1; color: #1B1530; transform: rotate({{tilt}}deg); filter: drop-shadow(0.05em 0 0 #FFFFFF) drop-shadow(-0.05em 0 0 #FFFFFF) drop-shadow(0 0.05em 0 #FFFFFF) drop-shadow(0 -0.05em 0 #FFFFFF) drop-shadow(0 0.1em 0 rgba(27, 21, 48, 0.25))">
+  <svg viewBox="0 0 24 24" aria-hidden="true" style="position: absolute; left: -0.3em; top: -0.4em; width: 0.7em; height: 0.7em; transform: rotate(-18deg)"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="#FFD23F" stroke="#1B1530" stroke-width="1.8" stroke-linejoin="round"/></svg>
+  <span style="font-family: Pacifico, cursive; font-size: 0.9em; line-height: 1.1; text-shadow: 0.05em 0.05em 0 #C6F36B">Most</span>
+  <span style="display: inline-flex; align-items: center; gap: 0.14em; margin: {{l2}}">
+    <span style="font-family: Pacifico, cursive; font-size: 0.9em; line-height: 1.1; text-shadow: 0.05em 0.05em 0 #C6F36B">Likely</span>
+    <span style="font-family: 'Archivo Black', sans-serif; font-size: 0.45em; background: #C6F36B; padding: 0.2em 0.36em; border: 0.1em solid #1B1530; border-radius: 0.3em; box-shadow: 0 0.12em 0 #1B1530; transform: rotate(8deg)">TO…</span>
+  </span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"size":{"editor":"int","default":80,"min":12,"max":200},"tilt":{"editor":"float","default":0,"min":-15,"max":15},"layout":{"editor":"enum","options":["stacked","line"],"default":"stacked"},"$preview":{"width":480,"height":320}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const line = this.props.layout === 'line';
+    return { size: this.props.size ?? 80, tilt: this.props.tilt ?? 0, dir: line ? 'row' : 'column', align: line ? 'center' : 'flex-start', gap: line ? '0.24em' : '0', l2: line ? '0' : '-0.12em 0 0 0.4em' };
+  }
+}
+</script>
+</body>
+</html>

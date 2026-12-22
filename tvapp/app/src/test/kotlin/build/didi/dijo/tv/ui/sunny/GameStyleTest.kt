@@ -15,6 +15,10 @@ class GameStyleTest {
         catalog.forEach { g -> assertTrue("${g.id} has no style", g.id in GAME_STYLES) }
     }
 
+    @Test fun `every catalog game has its sticker art`() {
+        catalog.forEach { g -> assertTrue("${g.id} has no sticker art", artOf(styleOf(g)) != null) }
+    }
+
     @Test fun `three one-word vibes and a short hook each`() {
         GAME_STYLES.forEach { (id, s) ->
             assertEquals("$id vibes", 3, s.vibes.size)

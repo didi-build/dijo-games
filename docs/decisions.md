@@ -483,8 +483,12 @@ Design "Wave 2b", approved:
   game's one-line logo, hook, vibe chips, player count and a "moment of play" vignette in a blob;
   no OK button. A mute button sits by the wordmark; the join pill carries a QR. UI sounds: a
   bubblegum "bloop" per move, chimes for OK, Back and the pop-up. This replaces D33's launcher
-  background preview and the player filter; the tour stays (left alone 12 s, the selection moves on
-  every 8 s).
+  background preview and the player filter.
+- **Preview in the blob (2026-12-22, owner's request):** a game left selected for 4 s fades from its
+  still "moment of play" picture to its tutorial, playing silently in the same blob with the caption
+  as a subtitle (the scenes keep the tutorial's night stage). When it has played once the selection
+  moves on to the next game, which does the same (D33's tour), so a room left on the launcher sees
+  every game. Any key stops it and starts the 4 s again.
 - **Game page:** big left-aligned logo, #hashtag vibes, hook, players, then Back and How to play on
   the stage's base line. The stage shows only players who are in; watchers peek in from its sides;
   undecided players aren't drawn ("Don't see yourself? Check your phone" is implied by the QR card).

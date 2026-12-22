@@ -1,6 +1,9 @@
 package build.didi.dijo.tv.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,6 +25,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -72,10 +78,18 @@ import build.didi.dijo.tv.ui.sunny.SunnyWordmark
 import build.didi.dijo.tv.ui.sunny.VibeChip
 import build.didi.dijo.tv.ui.sunny.artOf
 import build.didi.dijo.tv.ui.sunny.blobShape
+import build.didi.dijo.tv.core.tutorial.Tutorial
+import build.didi.dijo.tv.core.tutorial.Tutorials
+import build.didi.dijo.tv.ui.preview.ScenePicture
+import build.didi.dijo.tv.ui.preview.StageFrame
+import build.didi.dijo.tv.ui.preview.rememberBeatClock
 import build.didi.dijo.tv.ui.sunny.drop
 import build.didi.dijo.tv.ui.sunny.reducedMotion
 import build.didi.dijo.tv.ui.sunny.styleOf
 import build.didi.dijo.tv.ui.sunny.u
+import build.didi.dijo.tv.ui.sunny.us
+import androidx.compose.ui.text.style.TextAlign
+import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
 
 /** The update corner of the launcher: a check button, or the "Update ready" pill. */
@@ -135,11 +149,20 @@ fun LauncherScreen(
         selectedAt = clock
     }
 
-    // Left alone, the selection moves on through the games; any key stops it for a while.
+    // The preview (D33, D34): a game left selected for PREVIEW_DELAY_MS plays its tutorial
+    // silently in the hero's blob. When it ends the selection moves on to the next game, which
+    // does the same, so a room left on the launcher tours every game. Any key stops it and starts
+    // the wait again.
     var presses by remember { mutableIntStateOf(0) }
-    LaunchedEffect(presses, games.size) {
-        delay(TOUR_IDLE_MS)
-        while (true) { sel = (sel + 1) % games.size; delay(TOUR_STEP_MS) }
+    var preview by remember { mutableStateOf<Tutorial?>(null) }
+    var run by remember { mutableIntStateOf(0) }
+    LaunchedEffect(sel, presses, games.size) {
+        preview = null
+        delay(PREVIEW_DELAY_MS)
+        val tutorial = Tutorials.of(games[sel].id)
+        if (tutorial == null) { delay(NO_PREVIEW_MS); sel = (sel + 1) % games.size; return@LaunchedEffect }
+        run++
+        preview = tutorial
     }
 
     val wall = remember { FocusRequester() }
@@ -160,6 +183,7 @@ fun LauncherScreen(
         Confetti(still)
 
         Hero(game)
+        PreviewBlob(preview, run, onEnd = { sel = (sel + 1) % games.size })
 
         TopBar(musicOn, update, onToggleMusic, onCheckUpdates, onShowUpdate, topBar, onDown = { wall.requestFocus() })
         HerePill(here, joinUrl, Modifier.align(Alignment.TopEnd).padding(top = 26.u, end = 30.u))
@@ -186,11 +210,11 @@ fun LauncherScreen(
     }
 }
 
-/** Left alone this long, the launcher starts touring the games. */
-const val TOUR_IDLE_MS = 12_000L
+/** How long a game stays selected, its still picture showing, before its tutorial plays in the blob. */
+const val PREVIEW_DELAY_MS = 4_000L
 
-/** On a tour, how long each game stays selected. */
-const val TOUR_STEP_MS = 8_000L
+/** On a tour, how long a game without a tutorial stays selected after the wait. */
+const val NO_PREVIEW_MS = 4_000L
 
 /** Each sticker's resting tilt (degrees), and which way it leans when it springs. */
 private val TILTS = listOf(-4f, 3f, -2f, 4f, -5f, 3f, -3f, 4f)
@@ -284,6 +308,61 @@ private fun Hero(game: LoadedGame) {
             }
         }
     }
+}
+
+/**
+ * The selected game's tutorial, silent, in the hero's blob (the same blob as its still picture,
+ * from the prototype: 520 x 340 at 100, 84, tilted 2 degrees), with the caption as a subtitle.
+ * [run] restarts it; [onEnd] is called when it has played once.
+ */
+@Composable
+private fun PreviewBlob(tutorial: Tutorial?, run: Int, onEnd: () -> Unit) {
+    var last by remember { mutableStateOf(tutorial) }
+    if (tutorial != null) last = tutorial
+    AnimatedVisibility(tutorial != null, enter = fadeIn(tween(700)), exit = fadeOut(tween(300))) {
+        val t = last ?: return@AnimatedVisibility
+        val clock = key(run) { rememberBeatClock(t, loop = false, onEnd = onEnd) }
+        Box(
+            Modifier.absoluteOffset(100.u, 84.u).size(520.u, 340.u).rotate(-2f)
+                .drop(Sunny.Ink, HeroBlob, 8.u).clip(HeroBlob).background(PREVIEW_BG)
+                .border(4.u, Sunny.Ink, HeroBlob).testTag("launcher-playing"),
+        ) {
+            ScenePicture(clock, PREVIEW_FRAME, Modifier.fillMaxSize())
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(PREVIEW_BG.copy(alpha = 0f), PREVIEW_BG.copy(alpha = 0.9f), PREVIEW_BG)))
+                    .padding(start = 70.u, end = 70.u, top = 22.u, bottom = 34.u),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    clock.beat.caption, Modifier.testTag("launcher-caption"), color = Sunny.White,
+                    fontFamily = Dijo.Display, fontWeight = FontWeight.Black, fontSize = 19.us, lineHeight = 22.us,
+                    textAlign = TextAlign.Center, maxLines = 2,
+                )
+            }
+        }
+    }
+}
+
+/** Where the tutorial's stage sits in the blob: centred, the cast above the subtitle. */
+private val PREVIEW_FRAME = StageFrame(centreX = 0.5f, top = 0.07f, height = 0.86f)
+
+/** The night stage the tutorial scenes are drawn for (the tutorial card's ground). */
+private val PREVIEW_BG = androidx.compose.ui.graphics.Color(0xFF221B3D)
+
+/** The hero blob's lopsided oval: CSS `border-radius: 58% 42% 55% 45% / 52% 60% 40% 48%`. */
+private val HeroBlob = androidx.compose.foundation.shape.GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
+    addRoundRect(
+        androidx.compose.ui.geometry.RoundRect(
+            0f, 0f, w, h,
+            topLeftCornerRadius = androidx.compose.ui.geometry.CornerRadius(0.58f * w, 0.52f * h),
+            topRightCornerRadius = androidx.compose.ui.geometry.CornerRadius(0.42f * w, 0.60f * h),
+            bottomRightCornerRadius = androidx.compose.ui.geometry.CornerRadius(0.55f * w, 0.40f * h),
+            bottomLeftCornerRadius = androidx.compose.ui.geometry.CornerRadius(0.45f * w, 0.48f * h),
+        ),
+    )
 }
 
 /** The wordmark, the music button and the update corner. Down returns to the wall. */

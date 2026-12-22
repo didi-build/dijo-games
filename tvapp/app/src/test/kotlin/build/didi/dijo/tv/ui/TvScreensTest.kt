@@ -15,6 +15,8 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
@@ -694,24 +696,35 @@ class TvScreensTest {
         }
     }
 
-    /** Left alone, the launcher tours the games; any key stops the tour for a while. */
-    @Test fun `launcher - left alone, it tours the games`() {
+    /**
+     * Left alone on a game, its tutorial plays silently in the hero's blob; when it has played
+     * once the selection moves on and the next one does the same. Any key stops it for a while.
+     */
+    @Test fun `launcher - left alone, it plays the tutorial in the blob and tours the games`() {
         joinFour()
         refresh()
         show()
         settle()
         fun selected() = compose.onNodeWithTag("sticker-selected").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription].first()
+        fun playing() = compose.onAllNodesWithTag("launcher-playing").fetchSemanticsNodes().isNotEmpty()
         check(selected() == games[0].title)
-        settle(TOUR_IDLE_MS + 500)
-        check(selected() == games[1].title) { "the tour should move on, got ${selected()}" }
-        settle(TOUR_STEP_MS)
-        check(selected() == games[2].title)
-        save("63-launcher-tour-next-game")
+        check(!playing()) { "the still picture shows first" }
+        settle(PREVIEW_DELAY_MS + 500)
+        val tutorial = build.didi.dijo.tv.core.tutorial.Tutorials.of(games[0].id)!!
+        check(playing()) { "after the wait the tutorial plays in the blob" }
+        compose.onNodeWithTag("launcher-caption").assertTextEquals(tutorial.beats[0].caption)
+        save("63-launcher-preview-playing")
+        settle(tutorial.beats.sumOf { it.millis } + 1_000)
+        check(selected() == games[1].title) { "when it has played once the tour moves on, got ${selected()}" }
+        check(!playing()) { "the next game starts on its still picture" }
 
-        // A button press stops it: the selection stays put until the launcher is left alone again.
+        // A button press stops it: nothing plays until the launcher is left alone again.
         compose.onRoot().performKeyInput { pressKey(Key.DirectionLeft) }
-        settle(TOUR_IDLE_MS - 1_000)
-        check(selected() == games[1].title)
+        settle(PREVIEW_DELAY_MS - 1_000)
+        check(selected() == games[0].title)
+        check(!playing())
+        settle(1_500)
+        check(playing())
     }
 
     /** Back from the lobby tutorial returns to the lobby as it was: nothing rebuilt, How to play still focused. */

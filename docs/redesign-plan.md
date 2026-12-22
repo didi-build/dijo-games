@@ -4,6 +4,10 @@ Written 2026-12-22. The design is locked (D34). This plan turns it into releases
 on the TV. The TV is already with its owner and updates itself (D27), so there is no freeze or
 deadline: each release ships when it's ready and tested.
 
+**Status (2026-12-22):** Releases A and B are done and released (v33 to v37): tokens and sticker
+art, the launcher, UI sounds, the game page, How to play as a pop-up. Next is C1's design round
+with the owner.
+
 The locked design lives in `docs/design/`:
 
 | File | What it is |

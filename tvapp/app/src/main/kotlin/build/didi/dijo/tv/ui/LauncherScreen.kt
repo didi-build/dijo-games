@@ -59,6 +59,7 @@ import build.didi.dijo.tv.core.game.night.Member
 import build.didi.dijo.tv.core.launcher.Move
 import build.didi.dijo.tv.core.launcher.StickerSpring
 import build.didi.dijo.tv.core.launcher.StickerWall
+import build.didi.dijo.tv.sound.LocalUiSounds
 import build.didi.dijo.tv.ui.sunny.Confetti
 import build.didi.dijo.tv.ui.sunny.DesignPage
 import build.didi.dijo.tv.ui.sunny.PeopleMark
@@ -113,6 +114,7 @@ fun LauncherScreen(
     if (sel >= games.size) sel = 0
     val game = games[sel]
     val still = reducedMotion()
+    val sounds = LocalUiSounds.current
 
     // The stickers' springs (D34 "Jelly"), stepped every frame.
     val springs = remember(games.size) { mutableStateListOf(*Array(games.size) { StickerSpring.Sticker() }) }
@@ -173,11 +175,11 @@ fun LauncherScreen(
                         Key.DirectionRight -> Move.RIGHT
                         Key.DirectionUp -> Move.UP
                         Key.DirectionDown -> Move.DOWN
-                        Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> { onPlay(games[sel]); return@onPreviewKeyEvent true }
+                        Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> { sounds?.ok(); onPlay(games[sel]); return@onPreviewKeyEvent true }
                         else -> return@onPreviewKeyEvent false
                     }
                     val to = StickerWall.next(sel, games.size, move)
-                    if (to == null) runCatching { topBar.requestFocus() } else if (to != sel) { sel = to; onMove() }
+                    if (to == null) runCatching { topBar.requestFocus() } else if (to != sel) { sel = to; sounds?.move(to); onMove() }
                     true
                 },
         )

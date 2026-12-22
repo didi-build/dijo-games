@@ -26,6 +26,8 @@ import build.didi.dijo.tv.core.update.CheckPhase
 import build.didi.dijo.tv.core.update.UpdateStatus
 import build.didi.dijo.tv.core.update.checkButtonLabel
 import build.didi.dijo.tv.music.MediaPlayerMusic
+import build.didi.dijo.tv.sound.LocalUiSounds
+import build.didi.dijo.tv.sound.PoolUiSounds
 import build.didi.dijo.tv.ui.TvActions
 import build.didi.dijo.tv.ui.TvApp
 import build.didi.dijo.tv.ui.UpdateUi
@@ -43,6 +45,7 @@ import kotlinx.coroutines.launch
 class NativeLauncherActivity : ComponentActivity() {
     private var music: LauncherMusic? = null
     private var narrator: SpeechNarrator? = null
+    private var sounds: PoolUiSounds? = null
     private var resumed = false
     private var musicOn = true
 
@@ -52,6 +55,7 @@ class NativeLauncherActivity : ComponentActivity() {
         HostService.start(this)
         music = MediaPlayerMusic.create(this)?.let { LauncherMusic(it, lifecycleScope) }
         narrator = runCatching { SpeechNarrator(this) }.getOrNull()
+        sounds = runCatching { PoolUiSounds(this) { musicOn } }.getOrNull()
         val firstStart = savedInstanceState == null
         setContent {
             val hub = DijoHost.hub
@@ -73,8 +77,8 @@ class NativeLauncherActivity : ComponentActivity() {
 
             LaunchedEffect(tv.game != null) { music?.setInGame(tv.game != null) }
 
-            // The music toggle mutes the tutorial voice too (D33).
-            CompositionLocalProvider(LocalNarrator provides narrator?.takeIf { musicState }) { TvApp(
+            // The music toggle mutes the tutorial voice (D33) and the UI sounds (D34) too.
+            CompositionLocalProvider(LocalNarrator provides narrator?.takeIf { musicState }, LocalUiSounds provides sounds) { TvApp(
                 tv = tv,
                 games = library.playable,
                 joinUrl = address?.let { "http://$it/" },
@@ -126,6 +130,8 @@ class NativeLauncherActivity : ComponentActivity() {
 
     override fun onDestroy() {
         music?.release()
+        sounds?.release()
+        sounds = null
         music = null
         narrator?.release()
         narrator = null

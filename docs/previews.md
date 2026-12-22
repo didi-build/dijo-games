@@ -60,7 +60,7 @@ How to change a script, record the voice or add a new game's tutorial: `docs/tut
 | 4 | Reveal the target. The closer you are, the more you score. | Bullseye 3, close 2, nearby 1. | The target band appears; "+3", "+2", "+1" pop over the pins. | Then the target is revealed. A bullseye scores three points, close gets two, and nearby gets one. |
 | 5 | The clue-giver scores too. Take turns; most points wins. | Press OK to play. | "+2" pops over Ama (the clue-giver gets the average); Kwesi's phone says he gives the next clue. | The clue-giver scores the average of everyone's points, then the next player takes a turn. Most points wins! |
 
-## Imposter
+## Fake Out
 
 | # | Caption (on screen) | Phones | Scene | Narration (read aloud) |
 |---|---|---|---|---|
@@ -81,7 +81,7 @@ How to change a script, record the voice or add a new game's tutorial: `docs/tut
 | 4 | Got it? Tap Got it. Stuck? Pass. | Got it or Pass, on the hot seat's phone. | Leo taps; the "got it" counter ticks 1, 2, 3; a timer ring runs. | Got it? Tap Got it, and the next word comes up. Stuck? Pass. You've got sixty seconds. |
 | 5 | One point per word in 60 seconds. Most words wins. | Press OK to play. | Bars of words got rise; a crown lands on Leo. | You score a point for every word you get. Everyone takes a turn, and the most words wins. |
 
-## Pictionary
+## Doodle Dash
 
 | # | Caption (on screen) | Phones | Scene | Narration (read aloud) |
 |---|---|---|---|---|
@@ -92,7 +92,7 @@ How to change a script, record the voice or add a new game's tutorial: `docs/tut
 | 5 | The quicker you get it, the more you score. The drawer scores for everyone who gets it. | Got it? Keep it to yourself. | "+3" over Kwesi, "+2" over Ama, "+1" over Leo, "+3" over Maya. | The first to get it scores three, the next two, then one each. The drawer gets a point for everyone who gets it. |
 | 6 | Everyone draws once. Most points wins. | Press OK to play. | Score bars rise; a crown lands on Kwesi. | Everyone draws once, and the most points wins. Time to find out who can really draw! |
 
-## Telestrations
+## Mixed Signals
 
 | # | Caption (on screen) | Phones | Scene | Narration (read aloud) |
 |---|---|---|---|---|

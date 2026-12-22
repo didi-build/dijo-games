@@ -1,4 +1,4 @@
-# Telestrations
+# Mixed Signals
 description: Write something, then pass it on: it's drawn, guessed, drawn again and guessed again until it comes back as something else entirely. Vote for the funniest moment in each chain.
 players: 4-10
 color: mango

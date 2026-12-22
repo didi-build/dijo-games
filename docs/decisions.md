@@ -477,12 +477,14 @@ Design "Wave 2b", approved:
 - **Sticker logos:** one per game, with a die-cut white edge; stacked on the launcher, one line in
   the hero and game page. Vibe words are one word each (Most Likely To's "About us" → "Callouts").
 - **Launcher:** a scattered sticker wall on static blobs; left/right walk every game in order,
-  up/down follow a column then continue in the other; the selected sticker grows and springs
+  down follows a column then continues in the other, up follows a column and from the top row
+  reaches the top bar (music, updates; Down returns to the wall); the selected sticker grows and springs
   (Jelly: pop, one swing, an endless slow sway), the rest shrink and fade. The hero shows the
   game's one-line logo, hook, vibe chips, player count and a "moment of play" vignette in a blob;
   no OK button. A mute button sits by the wordmark; the join pill carries a QR. UI sounds: a
   bubblegum "bloop" per move, chimes for OK, Back and the pop-up. This replaces D33's launcher
-  background preview; the tour (auto-advance) stays.
+  background preview and the player filter; the tour stays (left alone 12 s, the selection moves on
+  every 8 s).
 - **Game page:** big left-aligned logo, #hashtag vibes, hook, players, then Back and How to play on
   the stage's base line. The stage shows only players who are in; watchers peek in from its sides;
   undecided players aren't drawn ("Don't see yourself? Check your phone" is implied by the QR card).

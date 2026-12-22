@@ -1,4 +1,4 @@
-# Imposter
+# Fake Out
 description: Everyone gets the secret word except one imposter. Take turns giving clues, then vote out who's faking it. A caught imposter can still steal the win by guessing the word.
 players: 3-12
 color: sky

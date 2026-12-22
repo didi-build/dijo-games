@@ -1,90 +1,91 @@
 package build.didi.dijo.tv.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Border
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Surface
-import androidx.tv.material3.Text
 import build.didi.dijo.tv.core.game.LoadedGame
 import build.didi.dijo.tv.core.game.night.Member
-import build.didi.dijo.tv.core.tutorial.Tutorial
-import build.didi.dijo.tv.core.tutorial.Tutorials
-import build.didi.dijo.tv.ui.preview.BeatBars
-import build.didi.dijo.tv.ui.preview.BeatClock
-import build.didi.dijo.tv.ui.preview.ScenePicture
-import build.didi.dijo.tv.ui.preview.StageFrame
-import build.didi.dijo.tv.ui.preview.rememberBeatClock
+import build.didi.dijo.tv.core.launcher.Move
+import build.didi.dijo.tv.core.launcher.StickerSpring
+import build.didi.dijo.tv.core.launcher.StickerWall
+import build.didi.dijo.tv.ui.sunny.Confetti
+import build.didi.dijo.tv.ui.sunny.DesignPage
+import build.didi.dijo.tv.ui.sunny.PeopleMark
+import build.didi.dijo.tv.ui.sunny.PlayersChip
+import build.didi.dijo.tv.ui.sunny.QrSticker
+import build.didi.dijo.tv.ui.sunny.SText
+import build.didi.dijo.tv.ui.sunny.Sticker
+import build.didi.dijo.tv.ui.sunny.Sunny
+import build.didi.dijo.tv.ui.sunny.SunnyWordmark
+import build.didi.dijo.tv.ui.sunny.VibeChip
+import build.didi.dijo.tv.ui.sunny.artOf
+import build.didi.dijo.tv.ui.sunny.blobShape
+import build.didi.dijo.tv.ui.sunny.drop
+import build.didi.dijo.tv.ui.sunny.reducedMotion
+import build.didi.dijo.tv.ui.sunny.styleOf
+import build.didi.dijo.tv.ui.sunny.u
 import kotlinx.coroutines.delay
 
 /** The update corner of the launcher: a check button, or the "Update ready" pill. */
 data class UpdateUi(val checkLabel: String?, val readyVersion: String?)
 
-/** Player-count filter values: null means any number. */
-private val FILTER_VALUES: List<Int?> = listOf(null) + (2..12).toList()
-
 /**
- * The launcher (D24, design "Launcher F"): the focused game fills the screen; a dock on the
- * right holds the player filter, the music toggle, the games and the update corner. Who is
- * here tonight and the join code sit top-left. OK on a game picks it for everyone.
+ * The launcher (D34, "Sunshine arcade"): a wall of game stickers on the right, the selected
+ * game's logo, hook and a "moment of play" on the left, who's here and the join code top right.
+ * The D-pad moves over the wall in a fixed order ([StickerWall]); OK picks the game for everyone.
+ * Up from the wall's top row reaches the top bar (music, updates). Left alone, the selection
+ * tours the games.
  */
 @Composable
 fun LauncherScreen(
@@ -97,330 +98,275 @@ fun LauncherScreen(
     onToggleMusic: () -> Unit,
     onCheckUpdates: () -> Unit,
     onShowUpdate: () -> Unit,
+    onMove: () -> Unit = {},
 ) {
-    var focusedId by rememberSaveable { mutableStateOf(games.firstOrNull()?.id) }
-    // The filter follows how many are here, until someone changes it by hand.
-    var chosenFilter by rememberSaveable { mutableStateOf<Int?>(null) }
-    var filterTouched by rememberSaveable { mutableStateOf(false) }
-    val autoFilter = here.count { it.connected }.takeIf { it >= 2 }?.coerceAtMost(12)
-    val filter = if (filterTouched) chosenFilter else autoFilter
-    // Steps from the latest value, so quick presses all count.
-    fun stepFilter(by: Int) {
-        val i = FILTER_VALUES.indexOf(if (filterTouched) chosenFilter else autoFilter).coerceAtLeast(0)
-        chosenFilter = FILTER_VALUES[(i + by).coerceIn(0, FILTER_VALUES.lastIndex)]
-        filterTouched = true
+    if (games.isEmpty()) {
+        DesignPage(Modifier.fillMaxSize().background(Sunny.Cream)) {
+            Column(Modifier.padding(80.u)) {
+                SText("No games yet", 56, display = true, weight = FontWeight.Black)
+                SText("Games are Markdown files in the app's games folder.", 18, color = Sunny.InkSoft)
+            }
+        }
+        return
     }
-    val focused = games.firstOrNull { it.id == focusedId } ?: games.firstOrNull()
-    val look = focused?.let(::lookOf)
-    val glow by animateColorAsState(look?.color ?: Dijo.Iris, tween(400), label = "glow")
+    var sel by rememberSaveable { mutableIntStateOf(0) }
+    if (sel >= games.size) sel = 0
+    val game = games[sel]
+    val still = reducedMotion()
 
-    // The preview (D33): a game left selected for 4 s plays its scenes silently behind the hero.
-    // When it's done the selection moves on to the next game and plays that one, so a room
-    // left on the launcher tours every game. Any button stops it and starts the 4 s again.
+    // The stickers' springs (D34 "Jelly"), stepped every frame.
+    val springs = remember(games.size) { mutableStateListOf(*Array(games.size) { StickerSpring.Sticker() }) }
+    var clock by remember { mutableLongStateOf(0L) }
+    var selectedAt by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(games.size) {
+        var last = -1L
+        while (true) withFrameMillis { t ->
+            val dt = if (last < 0) 0f else (t - last) / 1000f
+            last = t; clock = t
+            for (i in springs.indices) {
+                springs[i] = StickerSpring.step(springs[i], dt, i == sel, t - selectedAt, leanOf(i), still)
+            }
+        }
+    }
+    LaunchedEffect(sel) {
+        springs[sel] = StickerSpring.select(springs[sel], leanOf(sel))
+        selectedAt = clock
+    }
+
+    // Left alone, the selection moves on through the games; any key stops it for a while.
     var presses by remember { mutableIntStateOf(0) }
-    var previewing by remember { mutableStateOf(false) }
-    var preview by remember { mutableStateOf<Tutorial?>(null) }
-    var run by remember { mutableIntStateOf(0) }
-    /** Touring: the selection was moved on by a preview ending, not by a person. */
-    var touring by remember { mutableStateOf(false) }
-    var moveTo by remember { mutableStateOf<FocusMove?>(null) }
-    var replays by remember { mutableIntStateOf(0) }
-    LaunchedEffect(focused?.id, presses, replays) {
-        previewing = false
-        delay(if (touring) TOUR_DELAY_MS else PREVIEW_DELAY_MS)
-        preview = focused?.let { Tutorials.of(it.id) } ?: return@LaunchedEffect
-        run++
-        previewing = true
+    LaunchedEffect(presses, games.size) {
+        delay(TOUR_IDLE_MS)
+        while (true) { sel = (sel + 1) % games.size; delay(TOUR_STEP_MS) }
     }
-    fun nextInTour() {
-        val here = games.indexOfFirst { it.id == focused?.id }
-        val next = (1..games.size).map { games[(here + it) % games.size] }
-            .firstOrNull { g -> (filter == null || filter in g.players) && Tutorials.of(g.id) != null }
-        touring = true
-        if (next == null || next.id == focused?.id) replays++ else moveTo = FocusMove(next.id, (moveTo?.n ?: 0) + 1)
-    }
-    val shown by animateFloatAsState(
-        if (previewing) 1f else 0f, tween(if (previewing) 900 else 350), label = "preview",
-        finishedListener = { if (it == 0f) preview = null },
-    )
-    val clock = preview?.let { t -> key(run) { rememberBeatClock(t, loop = false, onEnd = ::nextInTour) } }
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown) { presses++; touring = false }; false }
-            .background(Dijo.Bg)
-            .drawBehind {
-                drawRect(Brush.radialGradient(listOf(glow.copy(alpha = 0.30f), Color.Transparent), center = Offset(size.width * 0.2f, size.height * 0.6f), radius = size.width * 0.55f))
-            },
+    val wall = remember { FocusRequester() }
+    val topBar = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        repeat(20) { withFrameMillis { }; if (runCatching { wall.requestFocus() }.isSuccess) return@LaunchedEffect }
+    }
+
+    DesignPage(
+        Modifier.fillMaxSize().background(Sunny.Cream)
+            .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown) presses++; false },
     ) {
-        if (look != null) {
-            StrokeIcon(look.icon, 390.dp, look.color, Modifier.offset(250.dp, 125.dp).alpha(0.14f * (1f - shown)), width = 0.7f)
-        }
-        if (clock != null && shown > 0f) {
-            ScenePicture(clock, StageFrame.Launcher, Modifier.fillMaxSize().alpha(shown).testTag("launcher-preview"))
-            // Darken under the title so it stays readable over the scene.
-            Box(Modifier.fillMaxSize().alpha(shown).background(Brush.verticalGradient(0.45f to Color.Transparent, 0.82f to Dijo.Bg.copy(alpha = 0.9f))))
-        }
-        Row(Modifier.fillMaxSize()) {
-            Column(Modifier.weight(1f).fillMaxHeight().padding(start = 48.dp, top = 30.dp, end = 30.dp, bottom = 33.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Wordmark()
-                    Spacer(Modifier.weight(1f))
-                    HerePill(here, joinUrl)
-                }
-                Spacer(Modifier.weight(1f))
-                if (focused != null && look != null) {
-                    if (clock != null && shown > 0f) HowToLine(clock, look.color, Modifier.alpha(shown).padding(bottom = 14.dp))
-                    // While touring the details stay aside between games, so the tour flows on.
-                    GamePreview(focused, look, details = !previewing && !touring)
-                } else {
-                    Display("No games yet", 56.sp)
-                    Body("Games are Markdown files in the app's games folder.", 18.sp)
-                }
-            }
-            Dock(
-                games = games,
-                filter = filter,
-                onFilterStep = ::stepFilter,
-                musicOn = musicOn,
-                update = update,
-                focusedId = focused?.id,
-                moveTo = moveTo,
-                onFocus = { focusedId = it.id },
-                onPlay = onPlay,
-                onToggleMusic = onToggleMusic,
-                onCheckUpdates = onCheckUpdates,
-                onShowUpdate = onShowUpdate,
-            )
-        }
+        // The sun behind the hero, and the confetti.
+        Box(
+            Modifier.absoluteOffset(230.u, 60.u).size(380.u).clip(CircleShape)
+                .background(Brush.radialGradient(listOf(Sunny.SunLight, Sunny.Sun))),
+        )
+        Confetti(still)
+
+        Hero(game)
+
+        TopBar(musicOn, update, onToggleMusic, onCheckUpdates, onShowUpdate, topBar, onDown = { wall.requestFocus() })
+        HerePill(here, joinUrl, Modifier.align(Alignment.TopEnd).padding(top = 26.u, end = 30.u))
+
+        Wall(
+            games, sel, springs,
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 80.u, end = 20.u).size(560.u, 620.u)
+                .focusRequester(wall).focusable().testTag("sticker-wall")
+                .onPreviewKeyEvent { e ->
+                    if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    val move = when (e.key) {
+                        Key.DirectionLeft -> Move.LEFT
+                        Key.DirectionRight -> Move.RIGHT
+                        Key.DirectionUp -> Move.UP
+                        Key.DirectionDown -> Move.DOWN
+                        Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> { onPlay(games[sel]); return@onPreviewKeyEvent true }
+                        else -> return@onPreviewKeyEvent false
+                    }
+                    val to = StickerWall.next(sel, games.size, move)
+                    if (to == null) runCatching { topBar.requestFocus() } else if (to != sel) { sel = to; onMove() }
+                    true
+                },
+        )
     }
 }
 
-/** The focused game's title and details; [details] (description, OK row) step aside while its preview plays. */
-@Composable
-private fun GamePreview(game: LoadedGame, look: GameLook, details: Boolean) = Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-    val range = game.players.let { if (it.first == it.last) "${it.first}" else "${it.first}–${it.last}" }
-    val rounds = game.roundCount.let { if (it == 1) "1 round" else "$it rounds" }
-    Eyebrow("${look.kindLabel} · $range players · $rounds", look.color)
-    Display(game.title, 72.sp, maxLines = 2)
-    AnimatedVisibility(details, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            game.spec.description?.let { Body(it, 18.sp, Modifier.widthIn(max = 450.dp), color = Color(0xFFD5DCE5)) }
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
-                Box(Modifier.clip(RoundedCornerShape(50)).background(look.color).padding(horizontal = 22.dp, vertical = 12.dp)) {
-                    Text("OK to play", color = Dijo.IrisInk, fontFamily = Dijo.Display, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
-                }
-                Spacer(Modifier.width(14.dp))
-                Body("Everyone here gets asked: in, or watch?", 13.sp, maxLines = 1)
-            }
-        }
-    }
+/** Left alone this long, the launcher starts touring the games. */
+const val TOUR_IDLE_MS = 12_000L
+
+/** On a tour, how long each game stays selected. */
+const val TOUR_STEP_MS = 8_000L
+
+/** Each sticker's resting tilt (degrees), and which way it leans when it springs. */
+private val TILTS = listOf(-4f, 3f, -2f, 4f, -5f, 3f, -3f, 4f)
+private fun tiltOf(i: Int) = TILTS[i % TILTS.size]
+private fun leanOf(i: Int) = if (tiltOf(i) < 0) 1 else -1
+
+/** Sticker centres on the wall (design units), from the prototype; other counts get a generated layout. */
+private val SPOTS_8 = listOf(135 to 78, 410 to 101, 160 to 225, 420 to 275, 135 to 376, 400 to 431, 175 to 527, 430 to 559)
+
+private fun spot(i: Int, count: Int): Pair<Int, Int> {
+    if (count == 8) return SPOTS_8[i]
+    val rows = (count + 1) / 2
+    val rowH = 620 / rows
+    val r = i / 2
+    val x = if (i % 2 == 0) 145 + (r * 37) % 40 - 20 else 415 + (r * 53) % 40 - 20
+    val y = rowH * r + rowH / 2 + if (i % 2 == 1) rowH / 6 else 0
+    return x to y.coerceAtMost(620 - rowH / 3)
 }
 
-/** "How to play" and the current beat's caption, over the title while the preview plays. */
-@Composable
-private fun HowToLine(clock: BeatClock, color: Color, modifier: Modifier) = Column(
-    modifier.widthIn(max = 470.dp).testTag("launcher-howto"),
-    verticalArrangement = Arrangement.spacedBy(7.dp),
-) {
-    BeatBars(clock, color, Modifier.fillMaxWidth())
-    Row {
-        Text("How to play", color = color, fontFamily = Dijo.Body, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
-        Spacer(Modifier.width(10.dp))
-        Body(clock.beat.caption, 14.sp, color = Dijo.Ink, maxLines = 2)
-    }
-}
-
-/** How long a game stays selected before its preview plays (D33). */
-const val PREVIEW_DELAY_MS = 4_000L
-
-/** On a tour, the pause between one game's preview and the next. */
-const val TOUR_DELAY_MS = 1_200L
-
-/** A request to move the selection to a game ([n] makes each request new, even to the same game). */
-private data class FocusMove(val id: String, val n: Int)
-
-/** Characters shown in "here tonight" before the rest become "+N". */
-private const val SHOWN_HERE = 8
+private val FADED = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.75f) })
 
 @Composable
-private fun HerePill(here: List<Member>, joinUrl: String?) {
-    val present = here.filter { it.connected }
-    Row(
-        Modifier.clip(RoundedCornerShape(16.dp)).background(Dijo.Bg.copy(alpha = 0.55f)).border(1.dp, Dijo.Line, RoundedCornerShape(16.dp))
-            .padding(start = 14.dp, top = 6.dp, end = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(
-                if (present.isEmpty()) "Scan to join" else "${present.size} here tonight · scan to join",
-                color = Dijo.InkSoft, fontFamily = Dijo.Body, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, maxLines = 1,
-            )
-            // Bare characters side by side: no backing disc (it showed as a black ring on the TV).
-            if (present.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
-                present.take(SHOWN_HERE).forEach { m -> Avatar(m.character, 26.dp, label = m.name) }
-                if (present.size > SHOWN_HERE) {
-                    Text("+${present.size - SHOWN_HERE}", color = Dijo.InkSoft, fontFamily = Dijo.Body, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp))
-                }
+private fun Wall(games: List<LoadedGame>, sel: Int, springs: List<StickerSpring.Sticker>, modifier: Modifier) = Box(modifier) {
+    val rows = (games.size + 1) / 2
+    val maxH = minOf(130, 620 / rows - 10)
+    games.forEachIndexed { i, g ->
+        val (cx, cy) = spot(i, games.size)
+        val style = styleOf(g)
+        val art = artOf(style)
+        val on = i == sel
+        val s = springs.getOrNull(i) ?: StickerSpring.Sticker()
+        val boxW = 200
+        Box(
+            Modifier.absoluteOffset((cx - boxW / 2).u, (cy - maxH / 2).u).size(boxW.u, maxH.u)
+                .zIndex(if (on) 1f else 0f)
+                .semantics { contentDescription = g.title }.testTag(if (on) "sticker-selected" else "sticker"),
+            contentAlignment = Alignment.Center,
+        ) {
+            // The blob stays still; only the sticker on it springs.
+            Box(
+                Modifier.padding(horizontal = (boxW * 0.16f).u, vertical = (maxH * 0.14f).u).fillMaxSize()
+                    .rotate(listOf(-8f, 6f, -4f, 7f, -6f, 4f, -5f, 8f)[i % 8])
+                    .then(if (on) Modifier.offset(y = 2.u) else Modifier),
+            ) {
+                if (on) Box(Modifier.fillMaxSize().scale(1.12f).clip(blobShape(i)).background(Sunny.Sun))
+                Box(Modifier.fillMaxSize().offset(y = 6.u).clip(blobShape(i)).background(if (on) Sunny.Ink else style.edge))
+                Box(
+                    Modifier.fillMaxSize().clip(blobShape(i)).background(style.color)
+                        .then(if (on) Modifier.border(4.u, Sunny.Ink, blobShape(i)) else Modifier).alpha(if (on) 1f else 0.8f),
+                )
             }
-        }
-        Spacer(Modifier.width(10.dp))
-        if (joinUrl != null) {
-            Box(Modifier.clip(RoundedCornerShape(9.dp)).background(Dijo.Ink).padding(5.dp)) { QrCode(joinUrl, 44.dp) }
+            Box(Modifier.scale(s.scale).rotate(s.tilt + tiltOf(i)).alpha(if (on) 1f else 0.72f)) {
+                if (art != null) Sticker(art.stacked, boxW, maxH, filter = if (on) null else FADED)
+                else TitleSticker(g.title)
+            }
         }
     }
 }
 
+/** A game without sticker art: its title on a white label. */
+@Composable
+private fun TitleSticker(title: String) = Box(
+    Modifier.clip(RoundedCornerShape(12.u)).background(Sunny.White).border(3.u, Sunny.Ink, RoundedCornerShape(12.u))
+        .padding(horizontal = 14.u, vertical = 8.u),
+) { SText(title, 22, display = true, weight = FontWeight.Black, maxLines = 2) }
+
+/** The selected game: its moment of play in a blob, its one-line logo, hook, vibes and player count. */
+@Composable
+private fun Hero(game: LoadedGame) {
+    val style = styleOf(game)
+    val art = artOf(style)
+    Crossfade(game.id, animationSpec = tween(350), label = "hero") { _ ->
+        Box(Modifier.fillMaxSize()) {
+            if (art != null) {
+                val p = painterResource(art.preview)
+                val w = p.intrinsicSize.width / 1.5f
+                val h = p.intrinsicSize.height / 1.5f
+                Image(p, null, Modifier.absoluteOffset((360 - w / 2).u, (254 - h / 2).u).size(w.u, h.u).testTag("launcher-preview"))
+            }
+            Column(Modifier.absoluteOffset(56.u, 452.u).width(600.u), verticalArrangement = Arrangement.spacedBy(12.u)) {
+                Box(Modifier.size(600.u, 150.u), contentAlignment = Alignment.BottomStart) {
+                    if (art != null) Sticker(art.line, 600, 150, label = game.title)
+                    else SText(game.title, 64, display = true, weight = FontWeight.Black, maxLines = 2)
+                }
+                SText(style.hook, 30, display = true, weight = FontWeight.ExtraBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.u), verticalAlignment = Alignment.CenterVertically) {
+                    style.vibes.forEachIndexed { i, v -> VibeChip(v, if (i == 0) style.color else Sunny.White) }
+                    Spacer(Modifier.width(4.u))
+                    PlayersChip(game.players.let { if (it.first == it.last) "${it.first}" else "${it.first}–${it.last}" })
+                }
+            }
+        }
+    }
+}
+
+/** The wordmark, the music button and the update corner. Down returns to the wall. */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun Dock(
-    games: List<LoadedGame>,
-    filter: Int?,
-    onFilterStep: (Int) -> Unit,
-    musicOn: Boolean,
-    update: UpdateUi,
-    focusedId: String?,
-    moveTo: FocusMove?,
-    onFocus: (LoadedGame) -> Unit,
-    onPlay: (LoadedGame) -> Unit,
-    onToggleMusic: () -> Unit,
-    onCheckUpdates: () -> Unit,
-    onShowUpdate: () -> Unit,
-) = Column(
-    Modifier
-        .width(285.dp)
-        .fillMaxHeight()
-        .padding(top = 18.dp, end = 18.dp, bottom = 18.dp)
-        .clip(RoundedCornerShape(24.dp))
-        .background(Dijo.Bg.copy(alpha = 0.62f))
-        .border(1.dp, Dijo.Line, RoundedCornerShape(24.dp))
-        .padding(16.dp),
-    verticalArrangement = Arrangement.spacedBy(10.dp),
+private fun TopBar(
+    musicOn: Boolean, update: UpdateUi, onToggleMusic: () -> Unit, onCheckUpdates: () -> Unit, onShowUpdate: () -> Unit,
+    first: FocusRequester, onDown: () -> Unit,
+) = Row(
+    Modifier.absoluteOffset(56.u, 26.u).onPreviewKeyEvent {
+        if (it.type == KeyEventType.KeyDown && it.key == Key.DirectionDown) { onDown(); true } else false
+    },
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(16.u),
 ) {
-    // The filter has its row to itself: it takes Left/Right, so nothing beside it could get focus.
-    FilterControl(filter, onFilterStep, Modifier.fillMaxWidth())
-    val rows = remember(games) { games.associate { it.id to FocusRequester() } }
-    val list = rememberLazyListState()
-    /** Focuses a game's row once it's laid out (a request before that is dropped). */
-    suspend fun focusRow(id: String) {
-        repeat(20) {
-            androidx.compose.runtime.withFrameMillis { }
-            if (runCatching { rows.getValue(id).requestFocus() }.isSuccess) return
-        }
-    }
-    LaunchedEffect(games.isNotEmpty()) { games.firstOrNull()?.let { focusRow(it.id) } }
-    // The tour moving on: scroll the next game into view, then select it.
-    LaunchedEffect(moveTo) {
-        val move = moveTo ?: return@LaunchedEffect
-        val i = games.indexOfFirst { it.id == move.id }.takeIf { it >= 0 } ?: return@LaunchedEffect
-        if (list.layoutInfo.visibleItemsInfo.none { it.index == i }) list.animateScrollToItem(i)
-        focusRow(move.id)
-    }
-    LazyColumn(Modifier.weight(1f), state = list, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        itemsIndexed(games, key = { _, g -> g.id }) { _, game ->
-            val fits = filter == null || filter in game.players
-            GameRow(
-                game, fits, focused = game.id == focusedId,
-                modifier = Modifier.focusRequester(rows.getValue(game.id)),
-                onFocus = { onFocus(game) }, onClick = { onPlay(game) },
-            )
-        }
-    }
-    // Below the games (Down from the last one): music and updates.
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        IconToggle(if (musicOn) Icons.SPEAKER_ON else Icons.SPEAKER_OFF, if (musicOn) "Music on" else "Music off", musicOn, onToggleMusic)
-        when {
-            update.readyVersion != null -> SmallButton("Update ready", accent = Dijo.Iris, onClick = onShowUpdate)
-            update.checkLabel != null -> SmallButton(update.checkLabel, accent = null, onClick = onCheckUpdates)
-        }
-    }
-}
-
-@OptIn(ExperimentalTvMaterial3Api::class)
-@Composable
-private fun FilterControl(filter: Int?, onStep: (Int) -> Unit, modifier: Modifier) {
+    SunnyWordmark()
     Surface(
-        onClick = {},
-        modifier = modifier.testTag("players-filter").onPreviewKeyEvent { e ->
-            if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-            when (e.key) {
-                Key.DirectionLeft -> { onStep(-1); true }
-                Key.DirectionRight -> { onStep(1); true }
-                else -> false
-            }
-        },
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
-        colors = ClickableSurfaceDefaults.colors(containerColor = Dijo.Surface2, contentColor = Dijo.InkSoft, focusedContainerColor = Dijo.Ink, focusedContentColor = Dijo.Bg),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
+        onClick = onToggleMusic,
+        modifier = Modifier.size(46.u).focusRequester(first).testTag("music")
+            .semantics { contentDescription = if (musicOn) "Music on" else "Music off" },
+        shape = ClickableSurfaceDefaults.shape(CircleShape),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = if (musicOn) Sunny.White else Sunny.Red.copy(alpha = 0.18f), contentColor = Sunny.Ink,
+            focusedContainerColor = Sunny.Ink, focusedContentColor = Sunny.White,
+        ),
+        border = ClickableSurfaceDefaults.border(
+            border = androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(3.u, Sunny.Ink)),
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.12f),
     ) {
-        Row(Modifier.padding(horizontal = 6.dp, vertical = 8.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            StrokeIcon(Icons.CHEVRON_LEFT, 14.dp, Dijo.Mute, width = 2.4f)
-            Spacer(Modifier.weight(1f))
-            if (filter == null) {
-                Text("Any number of players", fontFamily = Dijo.Body, fontSize = 13.sp, maxLines = 1)
-            } else {
-                Text("For ", fontFamily = Dijo.Body, fontSize = 13.sp)
-                Text("$filter", fontFamily = Dijo.Display, fontWeight = FontWeight.Black, fontSize = 17.sp)
-                Text(" players", fontFamily = Dijo.Body, fontSize = 13.sp)
-            }
-            Spacer(Modifier.weight(1f))
-            StrokeIcon(Icons.CHEVRON_RIGHT, 14.dp, Dijo.Mute, width = 2.4f)
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            StrokeIcon(if (musicOn) Icons.SPEAKER_ON else Icons.SPEAKER_OFF, 24.u, androidx.tv.material3.LocalContentColor.current, width = 2.4f)
         }
     }
-}
-
-@OptIn(ExperimentalTvMaterial3Api::class)
-@Composable
-private fun IconToggle(icon: String, label: String, on: Boolean, onClick: () -> Unit) = Surface(
-    onClick = onClick,
-    modifier = Modifier.size(40.dp),
-    shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
-    colors = ClickableSurfaceDefaults.colors(containerColor = Dijo.Surface2, contentColor = if (on) Dijo.Ink else Dijo.Mute, focusedContainerColor = Dijo.Ink, focusedContentColor = Dijo.Bg),
-) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        StrokeIcon(icon, 18.dp, androidx.tv.material3.LocalContentColor.current)
+    when {
+        update.readyVersion != null -> PillButton("Update ready", Sunny.Lime, onShowUpdate)
+        update.checkLabel != null -> PillButton(update.checkLabel, Sunny.White, onCheckUpdates)
     }
 }
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun GameRow(game: LoadedGame, fits: Boolean, focused: Boolean, modifier: Modifier, onFocus: () -> Unit, onClick: () -> Unit) {
-    val look = lookOf(game)
-    Surface(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth().alpha(if (fits) 1f else 0.4f).onFocusChanged { if (it.isFocused) onFocus() },
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(14.dp)),
-        colors = ClickableSurfaceDefaults.colors(containerColor = Color.Transparent, contentColor = Dijo.Ink, focusedContainerColor = Dijo.Surface2, focusedContentColor = Dijo.Ink),
-        border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(2.dp, Dijo.Ink))),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-    ) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(width = 7.dp, height = 24.dp).clip(RoundedCornerShape(50)).background(look.color))
-            Spacer(Modifier.width(12.dp))
-            Text(game.title, Modifier.weight(1f), fontFamily = Dijo.Display, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, maxLines = 1)
-            if (!fits) Text("${game.players.first}–${game.players.last}", color = Dijo.Mute, fontFamily = Dijo.Body, fontSize = 11.sp)
-        }
-    }
-}
-
-@OptIn(ExperimentalTvMaterial3Api::class)
-@Composable
-private fun SmallButton(label: String, accent: Color?, onClick: () -> Unit) = Surface(
+private fun PillButton(label: String, fill: androidx.compose.ui.graphics.Color, onClick: () -> Unit) = Surface(
     onClick = onClick,
     shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
-    colors = ClickableSurfaceDefaults.colors(
-        containerColor = Dijo.Surface, contentColor = if (accent != null) Dijo.Ink else Dijo.Mute,
-        focusedContainerColor = Dijo.Ink, focusedContentColor = Dijo.Bg,
-    ),
-    border = ClickableSurfaceDefaults.border(border = Border(BorderStroke(1.dp, accent?.copy(alpha = 0.6f) ?: Color.Transparent))),
+    colors = ClickableSurfaceDefaults.colors(containerColor = fill, contentColor = Sunny.Ink, focusedContainerColor = Sunny.Ink, focusedContentColor = Sunny.White),
+    border = ClickableSurfaceDefaults.border(border = androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(2.u, Sunny.Ink))),
 ) {
-    Row(Modifier.padding(horizontal = 14.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (accent != null) { Box(Modifier.size(7.dp).clip(CircleShape).background(accent)); Spacer(Modifier.width(8.dp)) }
-        Text(label, fontFamily = Dijo.Body, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1)
+    Box(Modifier.padding(horizontal = 14.u, vertical = 8.u)) {
+        SText(label, 13, color = androidx.tv.material3.LocalContentColor.current)
     }
 }
 
-/** Space helper for previews and screens. */
+/** Faces shown in the pill before the rest become "+N". */
+private const val SHOWN_HERE = 6
+
+/** Who's here tonight (their faces) and the join code. */
 @Composable
-fun VSpace(dp: Int) = Spacer(Modifier.height(dp.dp))
+private fun HerePill(here: List<Member>, joinUrl: String?, modifier: Modifier) {
+    val present = here.filter { it.connected }
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.drop(Sunny.GoldEdge, RoundedCornerShape(50), 5.u).clip(RoundedCornerShape(50)).background(Sunny.White)
+                .padding(start = if (present.isEmpty()) 16.u else 8.u, top = 6.u, bottom = 6.u, end = if (joinUrl != null) 10.u else 16.u),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (present.isNotEmpty()) {
+                Row(horizontalArrangement = Arrangement.spacedBy((-8).u)) {
+                    present.take(SHOWN_HERE).forEach { m ->
+                        Box(Modifier.size(34.u).clip(CircleShape).background(Sunny.Cream).border(2.u, Sunny.White, CircleShape), contentAlignment = Alignment.Center) {
+                            Avatar(m.character, 30.u, label = m.name)
+                        }
+                    }
+                }
+                if (present.size > SHOWN_HERE) SText("+${present.size - SHOWN_HERE}", 13, Modifier.padding(start = 10.u))
+                Spacer(Modifier.width(10.u))
+            }
+            Column {
+                if (present.isNotEmpty()) SText("${present.size} here tonight", 14)
+                SText("Scan to join", 15, display = true, weight = FontWeight.Black)
+            }
+            if (joinUrl != null) {
+                Spacer(Modifier.width(14.u))
+                QrSticker(joinUrl, 56, 5f, Modifier.padding(vertical = 0.u).testTag("join-qr"))
+            }
+        }
+    }
+}

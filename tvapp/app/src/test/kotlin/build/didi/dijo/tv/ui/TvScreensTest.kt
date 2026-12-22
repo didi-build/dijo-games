@@ -12,6 +12,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -123,38 +124,41 @@ class TvScreensTest {
         night.join("Maya", Character("mango", "round", "pleading"))
     }
 
-    @Test fun `launcher - browse, filter, pick a game`() {
+    @Test fun `launcher - browse the sticker wall, music, pick a game`() {
         joinFour()
         refresh()
         show()
         save("1-launcher")
-        compose.onAllNodesWithText(games[0].spec.title).assertCountEquals(2) // the preview and the list
-
         val root = compose.onRoot()
+        fun selected() = compose.onNodeWithTag("sticker-selected").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription].first()
+        check(selected() == games[0].title)
+        compose.onAllNodesWithContentDescription(games[0].title).assertCountEquals(2) // the hero logo and its sticker
+
+        // Right walks the games in order; Down follows a column (D34).
+        root.performKeyInput { pressKey(Key.DirectionRight) }
+        settle()
+        check(selected() == games[1].title) { "Right should select the next game, got ${selected()}" }
         root.performKeyInput { pressKey(Key.DirectionDown) }
+        settle()
+        check(selected() == games[3].title) { "Down should go two on, got ${selected()}" }
         save("2-launcher-next-game")
-        compose.onAllNodesWithText(games[1].spec.title).assertCountEquals(2) // focus moved: the preview follows
-        // The filter follows the 4 here; right twice makes it 6. The Big Quiz fits; the others dim.
-        compose.onNodeWithTag("players-filter").requestFocus()
-        root.performKeyInput { pressKey(Key.DirectionRight); pressKey(Key.DirectionRight) }
-        settle()
-        compose.onNodeWithText("6").assertExists()
-        save("3-launcher-filter-6")
 
-        // The music toggle is reachable with the D-pad: Down past the last game, then OK.
-        // (Found on the TV: beside the filter it could never get focus.)
-        // (Down through the whole list, as on the remote: off-screen rows don't exist until scrolled to.)
-        compose.onNode(hasText(games[0].spec.title) and hasClickAction()).requestFocus()
-        repeat(games.size) { root.performKeyInput { pressKey(Key.DirectionDown) }; settle() }
-        root.performKeyInput { pressKey(Key.DirectionLeft); pressKey(Key.DirectionCenter) }
+        // Up from the top row reaches the top bar: the music button.
+        root.performKeyInput { pressKey(Key.DirectionUp); pressKey(Key.DirectionUp) }
         settle()
-        check(musicToggles == 1) { "OK on the music toggle should toggle music, got $musicToggles" }
-        save("3b-launcher-music")
-
-        compose.onNode(hasText("Hot Takes") and hasClickAction()).requestFocus() // the list row
+        compose.onNodeWithTag("music").assertIsFocused()
         root.performKeyInput { pressKey(Key.DirectionCenter) }
         settle()
-        check(picked == listOf("hot-takes")) { "OK on a game should pick it, got $picked" }
+        check(musicToggles == 1) { "OK on the music button should toggle music, got $musicToggles" }
+        save("3-launcher-music")
+
+        // Down returns to the wall, where OK picks the selected game.
+        root.performKeyInput { pressKey(Key.DirectionDown) }
+        settle()
+        compose.onNodeWithTag("sticker-wall").assertIsFocused()
+        root.performKeyInput { pressKey(Key.DirectionCenter) }
+        settle()
+        check(picked == listOf(games[1].id)) { "OK on the wall should pick the selected game, got $picked" }
         check(night.session?.phase == Phase.LOBBY)
     }
 
@@ -217,7 +221,7 @@ class TvScreensTest {
         refresh()
         show()
         save("10-crowded-launcher")
-        compose.onNodeWithText("+8").assertExists() // 16 here: 8 characters, then "+8"
+        compose.onNodeWithText("+10").assertExists() // 16 here: 6 faces, then "+10"
         night.pickGame(trivia)
         names.take(12).forEach { night.optIn(it.lowercase(), true) }
         refresh()
@@ -603,33 +607,18 @@ class TvScreensTest {
         save("30b-imp-start")
     }
 
-    /** Imposter's preview (D33): 4 s on the launcher starts it, a key stops it; the lobby plays it full screen. */
-    @Test fun `previews - launcher background after 4 s, lobby tutorial`() {
+    /** The lobby's How to play (D33): focused when the lobby opens, plays the tutorial over it. */
+    @Test fun `previews - lobby tutorial`() {
         joinFour()
         refresh()
         show()
         val imposter = Tutorials.of("imposter")!!
-        settle() // the list focuses its first game once laid out
-        compose.onNode(hasText("Imposter") and hasClickAction()).requestFocus()
-        settle(3_500)
-        compose.onNodeWithTag("launcher-howto").assertDoesNotExist()
-        settle(1_000)
-        compose.onNodeWithTag("launcher-howto").assertExists()
-        compose.onNodeWithText(imposter.beats[0].caption).assertExists()
-        save("60-launcher-preview") // (save waits 1.5 s: beat 1, cards up)
-        settle(imposter.beats[0].millis + 2_000 - 1_500 - 1_500)
-        save("60b-launcher-preview-beat-2")
-        compose.onNodeWithText(imposter.beats[1].caption).assertExists()
-
-        // Any key stops it, and the 4 s start again.
-        compose.onRoot().performKeyInput { pressKey(Key.DirectionUp) }
-        settle(600)
-        compose.onNodeWithTag("launcher-howto").assertDoesNotExist()
-        settle(4_000)
-        compose.onNodeWithTag("launcher-howto").assertExists()
-
+        settle()
+        // The launcher shows each game's moment of play instead of playing the tutorial (D34).
+        compose.onNodeWithTag("launcher-preview").assertExists()
         // OK picks the game; its lobby offers How to play, focused.
-        compose.onNode(hasText("Imposter") and hasClickAction()).requestFocus()
+        val at = games.indexOfFirst { it.id == "imposter" }
+        repeat(at) { compose.onRoot().performKeyInput { pressKey(Key.DirectionRight) } }
         compose.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
         settle()
         check(picked.last() == "imposter")
@@ -704,27 +693,24 @@ class TvScreensTest {
         }
     }
 
-    /** Left alone, the launcher tours the games: each preview ends by moving on to the next game. */
-    @Test fun `previews - the launcher tours every game`() {
+    /** Left alone, the launcher tours the games; any key stops the tour for a while. */
+    @Test fun `launcher - left alone, it tours the games`() {
         joinFour()
         refresh()
         show()
         settle()
-        val toured = games.filter { Tutorials.of(it.id) != null }
-        val (a, b) = toured[0] to toured[1]
-        compose.onNode(hasText(a.spec.title) and hasClickAction()).requestFocus()
-        settle(4_500)
-        compose.onNodeWithText(Tutorials.of(a.id)!!.beats[0].caption).assertExists()
-        // The whole preview, then the selection moves on and the next game's preview starts.
-        settle(Tutorials.of(a.id)!!.silentMillis + TOUR_DELAY_MS + 1_000)
-        compose.onNode(hasText(b.spec.title) and hasClickAction()).assertIsFocused()
-        compose.onNodeWithText(Tutorials.of(b.id)!!.beats[0].caption).assertExists()
+        fun selected() = compose.onNodeWithTag("sticker-selected").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription].first()
+        check(selected() == games[0].title)
+        settle(TOUR_IDLE_MS + 500)
+        check(selected() == games[1].title) { "the tour should move on, got ${selected()}" }
+        settle(TOUR_STEP_MS)
+        check(selected() == games[2].title)
         save("63-launcher-tour-next-game")
 
-        // A button press ends the tour: back to waiting 4 s on whatever is selected.
-        compose.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
-        settle(2_000)
-        compose.onNodeWithTag("launcher-howto").assertDoesNotExist()
+        // A button press stops it: the selection stays put until the launcher is left alone again.
+        compose.onRoot().performKeyInput { pressKey(Key.DirectionLeft) }
+        settle(TOUR_IDLE_MS - 1_000)
+        check(selected() == games[1].title)
     }
 
     /** Back from the lobby tutorial returns to the lobby as it was: nothing rebuilt, How to play still focused. */
@@ -769,6 +755,6 @@ class TvScreensTest {
         settle(100)
         check(closed == 1) { "Back in the lobby should close the game (closed=$closed)" }
         compose.onNodeWithTag("intro").assertDoesNotExist()
-        compose.onNodeWithTag("players-filter").assertExists() // the launcher, straight away
+        compose.onNodeWithTag("sticker-wall").assertExists() // the launcher, straight away
     }
 }

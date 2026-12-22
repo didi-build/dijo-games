@@ -496,6 +496,15 @@ Design "Wave 2b", approved:
   (`scripts/render-sounds.mjs`); the wall's moves and the sticker spring are pure and tested in core.
   The game page puts each character on a soft light so none disappears into a stage of its colour.
   How to play grows out of its button into a card over the live lobby and shrinks back on Back.
+- **Living previews (2026-12-22, owner's request):** the launcher's "moment of play" moves instead of
+  being a flat picture: characters bob, cards wobble, bubbles pop, and each game has its own touch
+  (Fake Out's spotlights sway and the magnifier searches; Heads Up's timer ticks; votes march along
+  Most Likely To's lines; Doodle Dash's pencil scribbles the drawing in; Quip Clash's hearts beat;
+  the message travels Mixed Signals' path; Trivia's right answer glows; Wavelength's needles swing).
+  It's designed in `docs/design/prototype.html` and rendered by `scripts/render-preview-loops.mjs`
+  as a 4.8 s seamless loop (animated WebP, about 1.2 MB a game), with the still picture as the
+  fallback when animations are off. The tutorial does not play on the launcher (tried, and
+  dropped: the owner wants it only behind How to play).
 - **Not yet restyled:** game screens (the next design round), tutorials' look and phone pages.
   Recorded narration never says an old game name (only the role "imposter"), so no re-recording. Design files: `docs/design/`; plan: `docs/redesign-plan.md`.
 

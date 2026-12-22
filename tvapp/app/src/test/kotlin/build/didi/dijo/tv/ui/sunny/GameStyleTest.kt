@@ -26,4 +26,22 @@ class GameStyleTest {
             assertTrue("$id hook too long", s.hook.split(' ').size <= 6)
         }
     }
+
+    /**
+     * The living preview loop is drawn in the still's place at the still's size, so they must
+     * match exactly (both come from the same blob in docs/design, by two render scripts).
+     */
+    @Test fun `each living preview loop is the size of its still`() {
+        val res = File("src/main/res")
+        GAME_STYLES.values.mapNotNull { it.art }.forEach { art ->
+            val still = File(res, "drawable-nodpi/preview_$art.png").readBytes()
+            val loop = File(res, "raw/preview_${art}_loop.webp").readBytes()
+            fun u32(b: ByteArray, at: Int) = (0..3).fold(0) { v, k -> (v shl 8) or (b[at + k].toInt() and 0xFF) }
+            fun u24le(b: ByteArray, at: Int) = (0..2).sumOf { k -> (b[at + k].toInt() and 0xFF) shl (8 * k) }
+            assertEquals("$art loop is not an animated WebP", "VP8X", String(loop, 12, 4))
+            val stillSize = u32(still, 16) to u32(still, 20)          // PNG IHDR width, height
+            val loopSize = u24le(loop, 24) + 1 to u24le(loop, 27) + 1 // WebP VP8X canvas
+            assertEquals("$art loop size", stillSize, loopSize)
+        }
+    }
 }

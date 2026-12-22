@@ -72,6 +72,7 @@ import build.didi.dijo.tv.ui.sunny.SunnyWordmark
 import build.didi.dijo.tv.ui.sunny.VibeChip
 import build.didi.dijo.tv.ui.sunny.artOf
 import build.didi.dijo.tv.ui.sunny.blobShape
+import build.didi.dijo.tv.ui.sunny.LivingPreview
 import build.didi.dijo.tv.ui.sunny.drop
 import build.didi.dijo.tv.ui.sunny.reducedMotion
 import build.didi.dijo.tv.ui.sunny.styleOf
@@ -257,7 +258,7 @@ private fun TitleSticker(title: String) = Box(
         .padding(horizontal = 14.u, vertical = 8.u),
 ) { SText(title, 22, display = true, weight = FontWeight.Black, maxLines = 2) }
 
-/** The selected game: its moment of play in a blob, its one-line logo, hook, vibes and player count. */
+/** The selected game: its moment of play (alive, looping) in a blob, its one-line logo, hook, vibes and player count. */
 @Composable
 private fun Hero(game: LoadedGame) {
     val style = styleOf(game)
@@ -268,7 +269,7 @@ private fun Hero(game: LoadedGame) {
                 val p = painterResource(art.preview)
                 val w = p.intrinsicSize.width / 1.5f
                 val h = p.intrinsicSize.height / 1.5f
-                Image(p, null, Modifier.absoluteOffset((360 - w / 2).u, (254 - h / 2).u).size(w.u, h.u).testTag("launcher-preview"))
+                LivingPreview(art.previewLoop, art.preview, Modifier.absoluteOffset((360 - w / 2).u, (254 - h / 2).u).size(w.u, h.u).testTag("launcher-preview"))
             }
             Column(Modifier.absoluteOffset(56.u, 452.u).width(600.u), verticalArrangement = Arrangement.spacedBy(12.u)) {
                 Box(Modifier.size(600.u, 150.u), contentAlignment = Alignment.BottomStart) {

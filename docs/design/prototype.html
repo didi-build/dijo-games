@@ -46,12 +46,39 @@ header p{margin:0;color:var(--soft);font-size:14px}
 .pbub{padding:4px 10px;border-radius:14px;background:#fff;border:3px solid #1B1530;font:900 15px Nunito,sans-serif;color:#1B1530;white-space:nowrap}
 .sweat{position:absolute;right:-6px;top:-2px}
 .crownp{position:absolute;left:50%;top:-34px;translate:-50% 0;rotate:-10deg}
-.mag{animation:magsway 3s ease-in-out infinite alternate}
+.mag{animation:magsway 2.4s ease-in-out infinite alternate}
 @keyframes magsway{from{translate:-24px 0;rotate:-8deg}to{translate:14px -6px;rotate:8deg}}
-.gneedle{width:10px;margin-left:-5px;border-radius:5px;background:var(--c);border:2.5px solid #1B1530;transform-origin:50% 100%;rotate:var(--a);animation:gw 2.6s ease-in-out infinite alternate}
+.gneedle{width:10px;margin-left:-5px;border-radius:5px;background:var(--c);border:2.5px solid #1B1530;transform-origin:50% 100%;rotate:var(--a);animation:gw 2.4s ease-in-out infinite alternate}
 .gtip{position:absolute;left:50%;top:-30px;translate:-50% 0;rotate:calc(-1 * var(--a));display:block;padding:2px;border-radius:50%;background:#fff;border:2.5px solid #1B1530}
 @keyframes gw{from{rotate:calc(var(--a) - 4deg)}to{rotate:calc(var(--a) + 4deg)}}
 .hearts{font:900 26px Nunito,sans-serif;color:#FF5D73;-webkit-text-stroke:1.5px #1B1530}
+/* Living previews (D34): every motion repeats within 4.8 s, so the TV's rendered loop is seamless. */
+#cast .pcard{animation:wob 2.4s ease-in-out infinite}
+@keyframes wob{0%,100%{transform:rotate(-1.6deg)}50%{transform:translateY(-3px) rotate(1.6deg)}}
+#cast .pbub{animation:chat 2.4s ease-out infinite;transform-origin:30% 100%}
+@keyframes chat{0%,62%,100%{transform:scale(1)}72%{transform:scale(1.16) rotate(-4deg)}82%{transform:scale(.95) rotate(2deg)}90%{transform:scale(1.03)}}
+#cast .march{animation:march .6s linear infinite}
+@keyframes march{to{stroke-dashoffset:-12}}
+#cast .beam{transform-box:fill-box;transform-origin:50% 0;animation:beam 2.4s ease-in-out infinite alternate}
+@keyframes beam{from{rotate:-6deg}to{rotate:6deg}}
+#cast .sweat{animation:drip 1.2s ease-in infinite}
+@keyframes drip{0%{translate:0 -2px;opacity:0}20%{opacity:1}100%{translate:3px 12px;opacity:0}}
+#cast .shake{animation:shake 2.4s ease-in-out infinite}
+@keyframes shake{0%,70%,100%{transform:rotate(0)}75%{transform:rotate(-7deg)}80%{transform:rotate(6deg)}85%{transform:rotate(-4deg)}90%{transform:rotate(2deg)}}
+#cast .pulse{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.12)}}
+#cast .crownp{animation:crown 1.2s ease-in-out infinite alternate}
+@keyframes crown{from{rotate:-16deg;translate:-50% 0}to{rotate:-4deg;translate:-50% -5px}}
+#cast .scribble{animation:scribble .3s ease-in-out infinite alternate}
+@keyframes scribble{from{rotate:8deg;translate:-3px 2px}to{rotate:30deg;translate:3px -2px}}
+#cast .beat{animation:beat 1.2s ease-in-out infinite;display:inline-block}
+@keyframes beat{0%,40%,100%{transform:scale(1)}15%{transform:scale(1.3)}28%{transform:scale(.95)}}
+#cast .rise{position:absolute;top:0;animation:floatup 2.4s ease-out infinite;opacity:0}
+@keyframes floatup{0%{translate:0 0;opacity:0}15%{opacity:1}100%{translate:var(--fx,0) -34px;opacity:0}}
+#cast .glow{animation:wob 2.4s ease-in-out infinite,glow 1.2s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 4px 0 #1B1530,0 0 0 7px rgba(255,255,255,.6)}}
+#cast .tick{transform-origin:50% 50%;animation:tick 4.8s steps(48) infinite}
+@keyframes tick{to{rotate:360deg}}
 .cast .mscn{position:absolute;left:50%;top:-80px;width:704px;height:664px;transform-origin:top center;transform:translateX(-50%) scale(.64)}
 .cast .mscn .pp{animation:none}
 .who{display:flex;flex-direction:column;align-items:center;gap:10px;animation:bob 2.4s ease-in-out infinite}
@@ -225,7 +252,7 @@ header p{margin:0;color:var(--soft);font-size:14px}
 @keyframes sweep{from{transform:translateX(0) rotate(-10deg)}to{transform:translateX(480px) rotate(10deg)}}
 .needle{transform-origin:50% 100%;animation:needle 4s ease-in-out infinite alternate}
 @keyframes needle{from{transform:rotate(-60deg)}to{transform:rotate(60deg)}}
-.draw path{stroke-dasharray:900;stroke-dashoffset:900;animation:draw 4s ease-in-out infinite}
+.draw path{stroke-dasharray:900;stroke-dashoffset:900;animation:draw 4.8s ease-in-out infinite}
 @keyframes draw{60%,100%{stroke-dashoffset:0}}
 .blink{animation:blink 1.2s steps(2) infinite}
 @keyframes blink{50%{opacity:.25}}
@@ -260,7 +287,7 @@ header p{margin:0;color:var(--soft);font-size:14px}
 .side .qs,.side .vs,.side .bk,.side .pvb{min-height:36px;font-size:14px}
 .side button[aria-pressed=true]{background:#C6F36B;color:#1B1530;box-shadow:0 4px 0 #7FA62E}
 .note{margin:0;text-align:center;color:var(--soft);font-size:13px}
-@media(prefers-reduced-motion:reduce){#confetti i{animation:none!important}.qrc{animation:none!important}.mqi,.strip,.phn{animation:none!important}.who,.tile .st{animation:none!important}.tile.on .st{transform:scale(1.15)}.view{transition:none}}
+@media(prefers-reduced-motion:reduce){#cast *{animation:none!important}#confetti i{animation:none!important}.qrc{animation:none!important}.mqi,.strip,.phn{animation:none!important}.who,.tile .st{animation:none!important}.tile.on .st{transform:scale(1.15)}.view{transition:none}}
 </style>
 <main>
   <header><h1>dijo launcher prototype</h1><p>Sound starts on your first key press or tap · Arrow keys or the remote to move · Enter for OK (opens the game page) · Esc for Back</p></header>
@@ -418,7 +445,7 @@ const SCENES={
    props:`<div class="prop" id="crown" style="left:110px;top:300px;transition:left .6s cubic-bezier(.3,1.5,.5,1),top .6s cubic-bezier(.3,1.5,.5,1)"><svg viewBox="0 0 24 24" width="64" height="64" style="transform:translate(-50%,0) rotate(-8deg)"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="#FFD23F" stroke="#1B1530" stroke-width="1.6" stroke-linejoin="round"/></svg></div>`,
    pos:[[150,600],[230,420],[352,370],[474,420],[554,600]]}),
  DoodleDash:g=>({bg:`<div class="bgp" style="background:${g.c}"></div><div class="prop" style="left:250px;top:110px;width:360px;height:250px;background:#fff;border:4px solid #1B1530;border-radius:12px;box-shadow:0 8px 0 #2A9E4F;transform:rotate(-2deg)"><svg class="draw" viewBox="0 0 400 280" width="400" height="280"><path d="M80 200c20-90 80-120 130-100s60 80 20 110-110 10-90-40 120-60 170-20" fill="none" stroke="#1B1530" stroke-width="7" stroke-linecap="round"/></svg></div>`,
-   props:`<div class="prop" style="left:150px;top:300px"><svg viewBox="0 0 24 26" width="70" height="76"><path d="M9 2h6M12 2v3" stroke="#1B1530" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="15" r="9" fill="#FFFFFF" stroke="#1B1530" stroke-width="2.2"/><path d="M12 15V10" stroke="#3FCB6B" stroke-width="2.4" stroke-linecap="round" class="needle" style="transform-origin:12px 15px;animation-duration:1.5s"/></svg></div>`,
+   props:`<div class="prop" style="left:150px;top:300px"><svg viewBox="0 0 24 26" width="70" height="76"><path d="M9 2h6M12 2v3" stroke="#1B1530" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="15" r="9" fill="#FFFFFF" stroke="#1B1530" stroke-width="2.2"/><path d="M12 15V10" stroke="#3FCB6B" stroke-width="2.4" stroke-linecap="round" class="needle" style="transform-origin:12px 15px;animation-duration:1.2s"/></svg></div>`,
    pos:[[110,600],[230,600],[352,600],[474,600],[594,600]],extra:i=>i===0?`<div style="position:absolute;top:-10px;right:-22px;transform:rotate(20deg)"><svg viewBox="0 0 24 24" width="40" height="40"><path d="M4 20l1-5L15.5 4.5a2.1 2.1 0 0 1 3 3L8 18z" fill="#FFD23F" stroke="#1B1530" stroke-width="1.8" stroke-linejoin="round"/></svg></div>`:''}),
  QuipClash:g=>({bg:`<div class="bgp" style="background:linear-gradient(100deg, ${g.c} 0 49.6%, #FFD23F 50% 100%)"></div>`,
    props:`<div class="prop" style="left:300px;top:250px;width:104px;height:104px;border-radius:50%;background:#1B1530;color:#FFD23F;display:flex;align-items:center;justify-content:center;font:400 46px 'Luckiest Guy',cursive;transform:rotate(-8deg);box-shadow:0 6px 0 rgba(0,0,0,.25)">VS</div>`,
@@ -449,37 +476,38 @@ function renderBlock(g){
 }
 // Launcher previews: one clear moment of play per game, drawn for the 520x340 blob.
 const pf=(i,x,y,sz=64,extra='',hue)=>`<div class="pv pfc" style="left:${x}px;top:${y}px;width:${sz}px;animation-delay:${-i*.4}s">${FACES[PEOPLE[i].f].replace('<svg ',`<svg style="width:${sz}px;height:${sz}px;display:block${PEOPLE[i].hue?`;filter:hue-rotate(${PEOPLE[i].hue}deg)`:''}" `)}${extra}</div>`;
-const card=(t,x,y,r=0,st='')=>`<div class="pv pcard" style="left:${x}px;top:${y}px;rotate:${r}deg;${st}">${t}</div>`;
-const bub=(t,x,y,st='')=>`<div class="pv pbub" style="left:${x}px;top:${y}px;${st}">${t}</div>`;
+let pvN=0;const stag=()=>`animation-delay:${-(pvN++%6)*.4}s;`;
+const card=(t,x,y,r=0,st='',cl='')=>`<div class="pv pcard ${cl}" style="left:${x}px;top:${y}px;rotate:${r}deg;${stag()}${st}">${t}</div>`;
+const bub=(t,x,y,st='')=>`<div class="pv pbub" style="left:${x}px;top:${y}px;${stag()}${st}">${t}</div>`;
 const PV={
- FakeOut:g=>({bg:'#2C2350',h:`<svg class="pv" style="left:0;top:0" width="520" height="340">${[102,202,302,402].map(x=>`<path d="M${x-14} 0H${x+14}L${x+60} 300H${x-60}Z" fill="#FFF4D6" opacity=".14"/>`).join('')}<ellipse cx="252" cy="300" rx="230" ry="34" fill="#4DA3FF" opacity=".35"/></svg>`
-   +[0,1,2,3].map(i=>card(i===2?'???':'Turkey',62+i*100,96,[-4,3,-3,4][i],i===2?'background:#2A1016;color:#FF8A99;border-color:#FF5D73':'')).join('')
+ FakeOut:g=>({bg:'#2C2350',h:`<svg class="pv" style="left:0;top:0" width="520" height="340">${[102,202,302,402].map(x=>`<path class="beam" style="animation-delay:${-x/100*.6}s" d="M${x-14} 0H${x+14}L${x+60} 300H${x-60}Z" fill="#FFF4D6" opacity=".14"/>`).join('')}<ellipse cx="252" cy="300" rx="230" ry="34" fill="#4DA3FF" opacity=".35"/></svg>`
+   +[0,1,2,3].map(i=>card(i===2?'???':'Turkey',62+i*100,96,[-4,3,-3,4][i],i===2?'background:#2A1016;color:#FF8A99;border-color:#FF5D73':'',i===2?'shake':'')).join('')
    +[0,1,2,3].map(i=>pf(i,70+i*100,176,64,i===2?'<svg class="sweat" viewBox="0 0 12 16" width="14" height="19"><path d="M6 1C4 6 1 8 1 11a5 5 0 0 0 10 0c0-3-3-5-5-10z" fill="#8FD3FF" stroke="#1B1530" stroke-width="1.5"/></svg>':'')).join('')
    +`<div class="pv mag" style="left:262px;top:150px"><svg viewBox="0 0 48 48" width="96" height="96"><path d="M30 30l13 13" stroke="#1B1530" stroke-width="7" stroke-linecap="round"/><circle cx="20" cy="20" r="15" fill="rgba(255,255,255,.25)" stroke="#fff" stroke-width="4"/></svg></div>`
    +card('Who doesn’t know the word?',140,24,0,'font-size:14px;background:#FFD23F')}),
  HeadsUp:g=>({bg:g.c,h:card('PENGUIN',62,58,-6,'font-size:20px;padding:8px 14px')+pf(0,78,118,96)+bub('Is it… me?',40,226,'background:#FFF4D6')
    +[1,2,3].map((i,k)=>pf(i,250+k*84,170,64)+bub(['Flap!','Waddle!','Fish!'][k],240+k*84,118)).join('')
-   +`<div class="pv" style="left:392px;top:54px;width:62px;height:62px;border-radius:50%;background:conic-gradient(#1B1530 0 70%,#fff 70%);border:4px solid #1B1530;display:flex;align-items:center;justify-content:center"><span style="width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font:900 14px Nunito,sans-serif">0:42</span></div>`}),
+   +`<div class="pv" style="left:392px;top:54px;width:62px;height:62px;border-radius:50%;background:conic-gradient(#1B1530 0 70%,#fff 70%);border:4px solid #1B1530;display:flex;align-items:center;justify-content:center"><span style="width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font:900 14px Nunito,sans-serif">0:42</span><i class="tick" style="position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(#FF5D73 0 4%,transparent 4%)"></i></div>`}),
  MostLikely:g=>({bg:'radial-gradient(circle at 50% 70%, #E4FBB0, #C6F36B 70%)',h:card('Most likely to… <b style="font-family:Pacifico,cursive;font-weight:400">cry at a movie</b>',96,24,-2,'font-size:17px;padding:8px 16px')
    +pf(0,60,196,62)+pf(1,214,150,78,'<svg class="crownp" viewBox="0 0 24 24" width="48" height="48"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="#FFD23F" stroke="#1B1530" stroke-width="1.8" stroke-linejoin="round"/></svg>')+pf(2,330,196,62)+pf(3,410,186,62)
-   +`<svg class="pv" style="left:0;top:0" width="520" height="340"><g fill="none" stroke="#1B1530" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 10"><path d="M110 210Q160 170 210 190"/><path d="M340 210Q300 170 296 190"/><path d="M420 200Q350 130 296 175"/></g></svg>`
-   +card('3 votes',236,262,3,'background:#1B1530;color:#C6F36B;font-size:15px')}),
+   +`<svg class="pv" style="left:0;top:0" width="520" height="340"><g class="march" fill="none" stroke="#1B1530" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 10"><path d="M110 210Q160 170 210 190"/><path d="M340 210Q300 170 296 190"/><path d="M420 200Q350 130 296 175"/></g></svg>`
+   +card('<span class="beat">3 votes</span>',236,262,3,'background:#1B1530;color:#C6F36B;font-size:15px')}),
  DoodleDash:g=>({bg:g.c,h:`<div class="pv" style="left:150px;top:26px;width:230px;height:160px;background:#fff;border:4px solid #1B1530;border-radius:12px;box-shadow:0 6px 0 #2A9E4F;rotate:-2deg"><svg class="draw" viewBox="0 0 230 160" width="222" height="152"><path d="M60 120 C 50 70 70 50 90 60 L 95 35 L 110 55 Q 125 50 140 55 L 152 35 L 158 62 C 180 75 178 120 150 125 Q 110 135 60 120 M95 88 h1 M140 88 h1 M112 102 q 8 8 16 0" fill="none" stroke="#1B1530" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`
-   +pf(0,64,120,66,'<svg style="position:absolute;right:-24px;top:4px;rotate:20deg" viewBox="0 0 24 24" width="40" height="40"><path d="M4 20l1-5L15.5 4.5a2.1 2.1 0 0 1 3 3L8 18z" fill="#FFD23F" stroke="#1B1530" stroke-width="1.8" stroke-linejoin="round"/></svg>')
+   +pf(0,64,120,66,'<svg class="scribble" style="position:absolute;right:-24px;top:4px;rotate:20deg" viewBox="0 0 24 24" width="40" height="40"><path d="M4 20l1-5L15.5 4.5a2.1 2.1 0 0 1 3 3L8 18z" fill="#FFD23F" stroke="#1B1530" stroke-width="1.8" stroke-linejoin="round"/></svg>')
    +[1,2,3].map((i,k)=>pf(i,180+k*96,226,58)+bub(['A fox?','Cat!','Owl?'][k],166+k*96,194,k===1?'background:#C6F36B':'')).join('')
-   +`<div class="pv" style="left:404px;top:36px"><svg viewBox="0 0 24 26" width="58" height="62"><path d="M9 2h6M12 2v3" stroke="#1B1530" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="15" r="9" fill="#FFFFFF" stroke="#1B1530" stroke-width="2.2"/><path d="M12 15V10" stroke="#3FCB6B" stroke-width="2.4" stroke-linecap="round" class="needle" style="transform-origin:12px 15px;animation-duration:1.5s"/></svg></div>`}),
+   +`<div class="pv" style="left:404px;top:36px"><svg viewBox="0 0 24 26" width="58" height="62"><path d="M9 2h6M12 2v3" stroke="#1B1530" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="15" r="9" fill="#FFFFFF" stroke="#1B1530" stroke-width="2.2"/><path d="M12 15V10" stroke="#3FCB6B" stroke-width="2.4" stroke-linecap="round" class="needle" style="transform-origin:12px 15px;animation-duration:1.2s"/></svg></div>`}),
  QuipClash:g=>({bg:`linear-gradient(100deg, ${g.c} 0 49.6%, #FFD23F 50% 100%)`,h:card('Worst pizza topping?',150,22,-2,'font-size:18px')
    +card('Regret',70,96,-5,'font-size:22px;padding:12px 18px')+card('Socks',320,96,4,'font-size:22px;padding:12px 18px')
-   +`<div class="pv" style="left:224px;top:96px;width:66px;height:66px;border-radius:50%;background:#1B1530;color:#FFD23F;display:flex;align-items:center;justify-content:center;font:400 30px 'Luckiest Guy',cursive;rotate:-8deg">VS</div>`
-   +`<div class="pv hearts" style="left:84px;top:164px">♥ ♥</div><div class="pv hearts" style="left:350px;top:164px">♥</div>`
+   +`<div class="pv" style="left:224px;top:96px;width:66px;height:66px;border-radius:50%;background:#1B1530;color:#FFD23F;display:flex;align-items:center;justify-content:center;font:400 30px 'Luckiest Guy',cursive;rotate:-8deg"><span class="pulse" style="display:inline-block">VS</span></div>`
+   +`<div class="pv hearts" style="left:84px;top:164px"><span class="beat">♥</span> <span class="beat" style="animation-delay:-.3s">♥</span><span class="rise" style="left:6px;--fx:-14px">♥</span><span class="rise" style="left:34px;--fx:12px;animation-delay:-1.2s">♥</span></div><div class="pv hearts" style="left:350px;top:164px"><span class="beat" style="animation-delay:-.6s">♥</span><span class="rise" style="left:0;--fx:10px;animation-delay:-.6s">♥</span></div>`
    +pf(0,60,210,60)+pf(1,140,224,60)+pf(2,320,224,60)+pf(3,400,210,60)}),
- MixedSignals:g=>({bg:g.c,h:`<svg class="pv" style="left:0;top:0" width="520" height="340"><path d="M70 120C120 40 170 40 200 120S280 230 320 140S420 40 460 130" fill="none" stroke="#1B1530" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/></svg>`
+ MixedSignals:g=>({bg:g.c,h:`<svg class="pv" style="left:0;top:0" width="520" height="340"><path class="march" d="M70 120C120 40 170 40 200 120S280 230 320 140S420 40 460 130" fill="none" stroke="#1B1530" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round"/></svg>`
    +card('A rocket',48,84,-5,'font-size:16px')+pf(0,60,150,70)
    +`<div class="pv pcard" style="left:160px;top:36px;rotate:4deg;padding:6px"><svg viewBox="0 0 80 60" width="80" height="60"><path d="M20 45 L40 10 L60 45 Z M30 45 l-6 10 M50 45 l6 10" fill="none" stroke="#1B1530" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg></div>`+pf(1,170,200,70)
    +card('A carrot?',252,120,-3,'font-size:16px')+pf(2,286,186,70)
    +`<div class="pv pcard" style="left:366px;top:70px;rotate:-4deg;padding:6px"><svg viewBox="0 0 80 60" width="80" height="60"><path d="M15 15 L65 30 L15 45 Z M65 30 l8 -8 M65 30 l10 0 M65 30 l8 8" fill="none" stroke="#E0782A" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg></div>`+pf(3,394,160,70)}),
  Trivia:g=>({bg:'#1B1530',h:card('Which planet is the red one?',110,20,-1,'font-size:18px')
-   +['A  Venus','B  Mars','C  Jupiter','D  Saturn'].map((t,k)=>card(t,120+(k%2)*150,78+Math.floor(k/2)*56,0,`font-size:16px;width:136px;${k===1?'background:#C6F36B':'background:#5EEAD4'}`)).join('')
+   +['A  Venus','B  Mars','C  Jupiter','D  Saturn'].map((t,k)=>card(t,120+(k%2)*150,78+Math.floor(k/2)*56,0,`font-size:16px;width:136px;${k===1?'background:#C6F36B':'background:#5EEAD4'}`,k===1?'glow':'')).join('')
    +[0,1,2,3].map(i=>pf(i,86+i*94,224,58)+bub(['B!','B!','D?','B!'][i],80+i*94,194,i===2?'':'background:#C6F36B')).join('')}),
  Wavelength:g=>({bg:g.c,h:`<svg class="pv" style="left:0;top:0" width="520" height="340"><path d="M90 320a170 170 0 0 1 340 0z" fill="#fff" stroke="#1B1530" stroke-width="4"/><path d="M260 320L205 168A170 170 0 0 1 315 168Z" fill="#FFD23F" opacity=".8"/><path d="M260 320L246 151A170 170 0 0 1 274 151Z" fill="#FF5D73"/></svg>`
    +[[0,-28,'#FF8FC7'],[1,6,'#4DA3FF'],[2,30,'#5EEAD4']].map(([i,ang,col],k)=>`<div class="pv gneedle" style="left:255px;top:186px;height:134px;--a:${ang}deg;--c:${col};animation-delay:${-k*.7}s"><span class="gtip">${FACES[PEOPLE[i].f].replace('<svg ','<svg style="width:30px;height:30px;display:block" ')}</span></div>`).join('')

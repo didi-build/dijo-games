@@ -140,8 +140,8 @@ start a game from the driver's phone.
   theme with the owner, as was done for the launcher, then build them and retire the night tokens.
 - **C2. Tutorials:** restyle the scene player's cast and props to match; the new titles in the scenes.
 - **C3. Phone pages:** the same colours, stickers and fonts on the phones.
-- **C4. Animated previews:** bring back the moving parts of the launcher vignettes (drawing in
-  Compose, like the tutorial scenes) in place of the static images.
+- **C4. Animated previews:** done for the launcher (2026-12-22): each vignette is a rendered
+  seamless loop (D34 "Living previews"). The game page's stage props are still static.
 
 ## Risks
 

@@ -491,6 +491,11 @@ Design "Wave 2b", approved:
   A vertical "Not in yet? Scan to join" card peeks from behind the stage; a slanted "N READY TO
   PLAY" banner sits over a full-width ticker "*Name* starts it from their phone". How to play opens
   as a pop-up over the live lobby.
+- **As built (2026-12-22):** logos, previews and each game's stage scene are images rendered from
+  `docs/design` (`scripts/render-stickers.mjs`); the UI sounds are rendered from the prototype's synth
+  (`scripts/render-sounds.mjs`); the wall's moves and the sticker spring are pure and tested in core.
+  The game page puts each character on a soft light so none disappears into a stage of its colour.
+  How to play grows out of its button into a card over the live lobby and shrinks back on Back.
 - **Not yet restyled:** game screens (the next design round), tutorials' look and phone pages.
   Recorded narration never says an old game name (only the role "imposter"), so no re-recording. Design files: `docs/design/`; plan: `docs/redesign-plan.md`.
 

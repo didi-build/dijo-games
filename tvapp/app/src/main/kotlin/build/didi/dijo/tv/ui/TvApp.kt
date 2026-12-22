@@ -38,6 +38,11 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.geometry.Rect
+import build.didi.dijo.tv.sound.LocalUiSounds
+import build.didi.dijo.tv.ui.sunny.GrowCard
+import build.didi.dijo.tv.ui.sunny.reducedMotion
+import build.didi.dijo.tv.ui.sunny.styleOf
 import build.didi.dijo.tv.core.game.LoadedGame
 import build.didi.dijo.tv.core.game.night.Character
 import build.didi.dijo.tv.core.game.night.Phase
@@ -94,9 +99,13 @@ fun TvApp(
                 var watching by remember(g.game.id) { mutableStateOf(false) }
                 // The tutorial lies over the lobby rather than replacing it, so Back (or its end)
                 // returns to the lobby just as it was: no one pops in again, focus is still on How to play.
-                LobbyScreen(g, joinUrl, joinAddress, onHowToPlay = tutorial?.let { { watching = true } }, onBack = actions.onClose)
-                if (watching && tutorial != null) {
-                    TutorialScreen(g.game, tutorial, onDone = { watching = false }, onVoice = actions.onVoice)
+                val sounds = LocalUiSounds.current
+                LobbyScreen(g, joinUrl, joinAddress, onHowToPlay = tutorial?.let { { sounds?.open(); watching = true } }, onBack = { sounds?.back(); actions.onClose() })
+                // How to play grows out of its button into a card over the live lobby (D34).
+                if (tutorial != null) GrowCard(
+                    open = watching, from = HOW_TO_PLAY_BUTTON, to = HOW_TO_PLAY_CARD, color = styleOf(g.game).color, still = reducedMotion(),
+                ) {
+                    TutorialScreen(g.game, tutorial, onDone = { sounds?.close(); watching = false }, onVoice = actions.onVoice)
                 }
             }
             g.phase == Phase.ROUND && g.round != null -> RoundScreen(g, g.round!!, now)
@@ -202,3 +211,7 @@ private fun Intro(onDone: () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize(
         ) { crew.forEach { Avatar(it, 66.dp) } }
     }
 }
+
+/** Where the game page's How to play button sits, and the card it grows into (design units). */
+private val HOW_TO_PLAY_BUTTON = Rect(160f, 590f, 518f, 656f)
+private val HOW_TO_PLAY_CARD = Rect(150f, 60f, 1130f, 660f)

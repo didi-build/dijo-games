@@ -489,8 +489,8 @@ Design "Wave 2b", approved:
   A vertical "Not in yet? Scan to join" card peeks from behind the stage; a slanted "N READY TO
   PLAY" banner sits over a full-width ticker "*Name* starts it from their phone". How to play opens
   as a pop-up over the live lobby.
-- **Not yet restyled:** game screens, tutorials' look and phone pages (after Christmas, by
-  self-update). Design files: `docs/design/`; plan: `docs/redesign-plan.md`.
+- **Not yet restyled:** game screens (the next design round), tutorials' look and phone pages.
+  Recorded narration never says an old game name (only the role "imposter"), so no re-recording. Design files: `docs/design/`; plan: `docs/redesign-plan.md`.
 
 ## Proposed (awaiting approval)
 

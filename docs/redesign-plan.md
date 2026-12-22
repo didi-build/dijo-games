@@ -1,9 +1,8 @@
 # Redesign build plan: "Sunshine arcade"
 
 Written 2026-12-22. The design is locked (D34). This plan turns it into releases the owner tests
-on the TV. **Gift date: 2026-12-25.** Self-update (D27) means anything not ready by then can ship
-afterwards without touching the TV by hand, so the plan puts the two screens people see first
-(launcher, game page) before Christmas and everything else after.
+on the TV. The TV is already with its owner and updates itself (D27), so there is no freeze or
+deadline: each release ships when it's ready and tested.
 
 The locked design lives in `docs/design/`:
 
@@ -16,13 +15,13 @@ The locked design lives in `docs/design/`:
 ## Order
 
 ```
- A1 Theme + fonts ─┬─► A3 Launcher ──► A4 Sounds ──► Release A (target Dec 23)
+ A1 Theme + fonts ─┬─► A3 Launcher ──► A4 Sounds ──► Release A
  A2 Sticker art  ──┘                                     │
                                                          ▼
-                              B1 Game page ──► B2 How to play pop-up ──► Release B (target Dec 24)
+                              B1 Game page ──► B2 How to play pop-up ──► Release B
                                                                               │
-                                              Freeze Dec 24 evening ◄─────────┘
- After Christmas, by self-update:  C1 game screens · C2 tutorials · C3 phone pages · C4 animated previews
+ Next design round: C1 game screens ◄─────────────────────────────────────────┘
+ Then: C2 tutorials · C3 phone pages · C4 animated previews
 ```
 
 A1 and A2 can run in parallel. Each release is one push to `main` (auto-release, versionCode +1)
@@ -33,9 +32,11 @@ after `:core:test :app:testDebugUnitTest :app:assembleDebug` and `check-apk-asse
 - Repository rules in `CLAUDE.md` hold: release key only from secrets, versionCode only goes up,
   answers never reach the TV's shared state, join addresses come from `LanAddress`, every phone page
   and game ships in the APK.
-- **Renames are display-only.** Fake Out, Doodle Dash and Mixed Signals change the title shown
-  everywhere (the `# Title` in `games/*.md`, logos, tutorial titles). Game ids, file names, voice
-  clips (`voice/imposter-*.mp3`…), question memory and the role word "imposter" stay as they are.
+- **Renames are display-only (first pass).** Fake Out, Doodle Dash and Mixed Signals change the
+  title shown everywhere (the `# Title` in `games/*.md`, logos, tutorial titles). Game ids, file
+  names and question memory stay as they are. Any recorded narration that says an old game name is
+  re-recorded (`docs/tutorials.md`); checked 2026-12-22: none does, the narration only uses
+  "imposter" as the role, which stays.
 - Motion, navigation and layout numbers come from `prototype.html`, not from memory. Where the
   prototype and this plan disagree, the prototype wins; note it in the PR.
 - Pure logic (navigation order, spring physics, who stands on the stage) lives in `core` with unit
@@ -44,7 +45,7 @@ after `:core:test :app:testDebugUnitTest :app:assembleDebug` and `check-apk-asse
 
 ---
 
-## Release A: the look and the launcher (target Dec 23)
+## Release A: the look and the launcher
 
 ### A1. Theme and fonts
 - **What:** a light "Sunshine arcade" token set beside the current night tokens: cream ground
@@ -54,6 +55,7 @@ after `:core:test :app:testDebugUnitTest :app:assembleDebug` and `check-apk-asse
 - **Why first:** every other task draws with these.
 - **Constraint:** game screens (rounds, reveals, results) keep the night theme until C1, so don't
   repoint the existing `Dijo.*` tokens; add `Sunny.*` (or similar) and use it in the launcher and lobby.
+  Game screens get their own design round next (C1), then move over.
 - **Done when:** tokens and fonts compile and are used by A3; `check-apk-assets` lists the fonts.
 
 ### A2. Sticker art as images
@@ -98,7 +100,7 @@ from the couch, mute on/off, scan the pill's QR with a phone.
 
 ---
 
-## Release B: the game page (target Dec 24)
+## Release B: the game page
 
 ### B1. Game page (lobby)
 - **What:** rebuild `LobbyScreen` to the prototype:
@@ -128,9 +130,10 @@ start a game from the driver's phone.
 
 ---
 
-## After Christmas (by self-update)
+## Next
 
-- **C1. Game screens:** rounds, reveals and results in the sunny theme, then retire the night tokens.
+- **C1. Game screens (the next design round):** design rounds, reveals and results in the sunny
+  theme with the owner, as was done for the launcher, then build them and retire the night tokens.
 - **C2. Tutorials:** restyle the scene player's cast and props to match; the new titles in the scenes.
 - **C3. Phone pages:** the same colours, stickers and fonts on the phones.
 - **C4. Animated previews:** bring back the moving parts of the launcher vignettes (drawing in
@@ -138,8 +141,6 @@ start a game from the driver's phone.
 
 ## Risks
 
-- **Time.** Two releases in two days is tight. If Release A slips, ship it on the 24th and keep
-  the current lobby for Christmas; B follows by self-update.
 - **Fonts on the TV.** Twelve logo fonts are only needed inside the images (A2), not at runtime;
   the screens themselves use Nunito and Inter. Only bundle what the screens draw as text.
 - **Performance.** The spring runs for one sticker at a time; the confetti is 14 small views. Check

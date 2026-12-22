@@ -69,19 +69,4 @@ class LauncherLookTest {
         repeat(3) { compose.onRoot().performKeyInput { pressKey(Key.DirectionRight) } }
         save("launcher-catalog-4")
     }
-
-    /** Each game's tutorial playing in the hero's blob, partway through its second beat. */
-    @Test fun `each game's tutorial in the blob`() {
-        val here = listOf(Member("ama", "Ama", Character("iris", "cat", "happy"), connected = true))
-        compose.mainClock.autoAdvance = false
-        compose.setContent {
-            LauncherScreen(catalog, here, "http://192.168.1.24:8090/", true, UpdateUi("Check for updates", null), {}, {}, {}, {})
-        }
-        catalog.forEachIndexed { i, g ->
-            if (i > 0) compose.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
-            val first = build.didi.dijo.tv.core.tutorial.Tutorials.of(g.id)!!.beats[0].millis
-            compose.mainClock.advanceTimeBy(PREVIEW_DELAY_MS + first)
-            save("launcher-playing-${g.id}")
-        }
-    }
 }

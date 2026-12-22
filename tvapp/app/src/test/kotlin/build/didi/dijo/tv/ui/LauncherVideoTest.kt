@@ -4,9 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithTag
 import build.didi.dijo.tv.core.game.GameLibrary
 import build.didi.dijo.tv.core.game.night.Character
 import build.didi.dijo.tv.core.game.night.Member
@@ -21,9 +19,9 @@ import java.io.File
 
 /**
  * Not a check: records the launcher's tour over the catalog as video frames, to see each game's
- * hover as the TV shows it (the still picture, then its tutorial playing silently in the blob). Runs only when asked:
+ * hover (the hero and its sticker) as the TV shows it. Runs only when asked:
  * `tvapp/scripts/launcher-video.sh`, which cuts it into one clip per game. Writes JPEG frames at
- * 31.25 fps plus `events.txt` (when each game was selected, in catalog order, and the end).
+ * 31.25 fps plus `events.txt` (when each game was selected, in catalog order).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -55,18 +53,13 @@ class LauncherVideoTest {
                 bmp.recycle()
             }
         }
-        // Each game shows its still picture, then plays its tutorial in the blob; then the tour
-        // moves on. Shoot until the selection has gone round the whole catalog.
-        fun selected() = compose.onNodeWithTag("sticker-selected").fetchSemanticsNode()
-            .config[SemanticsProperties.ContentDescription].first()
-        val events = StringBuilder()
-        for (i in catalog.indices) {
+        // The tour waits TOUR_IDLE_MS on the first game, then moves on every TOUR_STEP_MS.
+        val events = StringBuilder("select 0 ${catalog[0].id}\n")
+        shoot(TOUR_IDLE_MS)
+        for (i in 1 until catalog.size) {
             events.append("select ${frame * FRAME_MS} ${catalog[i].id}\n")
-            val next = catalog[(i + 1) % catalog.size].title
-            var guard = 120_000L
-            do { shoot(FRAME_MS * 8); guard -= FRAME_MS * 8; check(guard > 0) { "the tour never left ${catalog[i].id}" } } while (selected() != next)
+            shoot(TOUR_STEP_MS)
         }
-        events.append("end ${frame * FRAME_MS} -\n")
         File(out, "events.txt").writeText(events.toString())
     }
 

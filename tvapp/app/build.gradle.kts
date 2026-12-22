@@ -132,6 +132,9 @@ tasks.withType<Test>().configureEach {
     providers.gradleProperty("tutorialVideo").orNull?.let { systemProperty("tutorialVideo", it) }
     systemProperty("voiceDir", providers.gradleProperty("voiceDir").orNull ?: file("src/main/assets/voice").path)
     systemProperty("videoDir", layout.buildDirectory.dir("tutorial-video").get().asFile.path)
+    // LauncherVideoTest, run on demand by tvapp/scripts/launcher-video.sh: -PlauncherVideo
+    providers.gradleProperty("launcherVideo").orNull?.let { systemProperty("launcherVideo", it) }
+    systemProperty("launcherVideoDir", layout.buildDirectory.dir("launcher-video").get().asFile.path)
 }
 
 /**

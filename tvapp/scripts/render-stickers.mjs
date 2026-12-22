@@ -34,10 +34,27 @@ const logos = JSON.parse(readFileSync(join(root, 'docs/design/logos/logos.json')
 for (const [key, name] of ART) {
   for (const layout of ['stacked', 'line']) {
     const html = logos[key][layout].replaceAll('${s}', String(SIZE[layout])).replaceAll('${t}', '0');
-    await page.setContent(`<!doctype html><link href="${FONTS}" rel="stylesheet"><style>html,body{margin:0;background:transparent}#l{display:inline-block;padding:4px}</style><div id="l">${html}</div>`);
+    await page.setContent(`<!doctype html><link href="${FONTS}" rel="stylesheet"><style>html,body{margin:0;background:transparent}#l{display:inline-block;padding:40px}</style><div id="l">${html}</div>`);
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(150);
-    await page.locator('#l').screenshot({ path: join(out, `logo_${name}_${layout}.png`), omitBackground: true });
+    // Crop to what's actually drawn (the sticker, its die-cut edge and shadow), not its margins,
+    // so screens can align the visible logo to a column: find the opaque pixels, then re-shoot.
+    const box = await page.locator('#l').boundingBox();
+    const shot = await page.locator('#l').screenshot({ omitBackground: true });
+    const bb = await page.evaluate(async (src) => {
+      const img = new Image(); img.src = src; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data;
+      let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0;
+      for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 8) {
+        if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y;
+      }
+      return { x0, y0, x1, y1, w: c.width };
+    }, 'data:image/png;base64,' + shot.toString('base64'));
+    const k = bb.w / box.width;  // image px per CSS px
+    await page.screenshot({ path: join(out, `logo_${name}_${layout}.png`), omitBackground: true,
+      clip: { x: box.x + bb.x0 / k - 2, y: box.y + bb.y0 / k - 2, width: (bb.x1 - bb.x0) / k + 4, height: (bb.y1 - bb.y0) / k + 4 } });
   }
 }
 

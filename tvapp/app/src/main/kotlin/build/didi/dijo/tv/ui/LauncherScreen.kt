@@ -1,6 +1,11 @@
 package build.didi.dijo.tv.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -84,6 +89,8 @@ import build.didi.dijo.tv.ui.preview.ScenePicture
 import build.didi.dijo.tv.ui.preview.StageFrame
 import build.didi.dijo.tv.ui.preview.rememberBeatClock
 import build.didi.dijo.tv.ui.sunny.drop
+import build.didi.dijo.tv.ui.sunny.swirlReveal
+import androidx.compose.ui.graphics.graphicsLayer
 import build.didi.dijo.tv.ui.sunny.reducedMotion
 import build.didi.dijo.tv.ui.sunny.styleOf
 import build.didi.dijo.tv.ui.sunny.u
@@ -319,14 +326,27 @@ private fun Hero(game: LoadedGame) {
 private fun PreviewBlob(tutorial: Tutorial?, run: Int, onEnd: () -> Unit) {
     var last by remember { mutableStateOf(tutorial) }
     if (tutorial != null) last = tutorial
-    AnimatedVisibility(tutorial != null, enter = fadeIn(tween(700)), exit = fadeOut(tween(300))) {
+    val still = reducedMotion()
+    AnimatedVisibility(
+        tutorial != null,
+        enter = if (still) fadeIn(tween(400)) else EnterTransition.None,
+        exit = if (still) fadeOut(tween(250)) else ExitTransition.None,
+    ) {
         val t = last ?: return@AnimatedVisibility
         val clock = key(run) { rememberBeatClock(t, loop = false, onEnd = onEnd) }
+        // It swirls in over the still picture (and quickly back out when a button is pressed).
+        val swirl by transition.animateFloat(
+            transitionSpec = { if (targetState == EnterExitState.Visible) tween(SWIRL_IN_MS, easing = FastOutSlowInEasing) else tween(SWIRL_OUT_MS) },
+            label = "swirl",
+        ) { if (still || it == EnterExitState.Visible) 1f else 0f }
         Box(
             Modifier.absoluteOffset(100.u, 84.u).size(520.u, 340.u).rotate(-2f)
+                .swirlReveal { swirl }
                 .drop(Sunny.Ink, HeroBlob, 8.u).clip(HeroBlob).background(PREVIEW_BG)
                 .border(4.u, Sunny.Ink, HeroBlob).testTag("launcher-playing"),
         ) {
+            // The scene inside twists into place as the swirl opens.
+            Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = -70f * (1f - swirl); val k = 0.7f + 0.3f * swirl; scaleX = k; scaleY = k }) {
             ScenePicture(clock, PREVIEW_FRAME, Modifier.fillMaxSize())
             Box(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth()
@@ -340,9 +360,14 @@ private fun PreviewBlob(tutorial: Tutorial?, run: Int, onEnd: () -> Unit) {
                     textAlign = TextAlign.Center, maxLines = 2,
                 )
             }
+            }
         }
     }
 }
+
+/** How long the preview takes to swirl in, and back out. */
+private const val SWIRL_IN_MS = 1_100
+private const val SWIRL_OUT_MS = 350
 
 /** Where the tutorial's stage sits in the blob: centred, the cast above the subtitle. */
 private val PREVIEW_FRAME = StageFrame(centreX = 0.5f, top = 0.07f, height = 0.86f)

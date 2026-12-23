@@ -137,7 +137,9 @@ data class StageFrame(val centreX: Float, val top: Float, val height: Float) {
 @Composable
 fun ScenePicture(clock: BeatClock, frame: StageFrame, modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer(cacheSize = 96)
+    val liveClock = build.didi.dijo.tv.ui.LocalLiveClock.current
     Canvas(modifier) {
+        val live = liveClock?.value
         val k = size.height * frame.height / StagePainter.HEIGHT
         translate(size.width * frame.centreX - StagePainter.CENTRE * k, size.height * frame.top) {
             scale(k, k, pivot = Offset.Zero) {
@@ -152,7 +154,7 @@ fun ScenePicture(clock: BeatClock, frame: StageFrame, modifier: Modifier = Modif
                 }
                 val cues = clock.cues
                 val poseBefore = clock.previous?.beat?.scene?.pose ?: Pose()
-                with(StagePainter(measurer, clock.beat.scene, clock.elapsed, clock.beat.millis, cues?.let { c -> c::at }, poseBefore = poseBefore, now = clock.total)) { paint() }
+                with(StagePainter(measurer, clock.beat.scene, clock.elapsed, clock.beat.millis, cues?.let { c -> c::at }, poseBefore = poseBefore, now = clock.total, live = live)) { paint() }
             }
         }
     }

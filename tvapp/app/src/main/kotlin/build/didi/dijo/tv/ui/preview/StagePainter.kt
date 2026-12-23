@@ -66,6 +66,7 @@ import build.didi.dijo.tv.ui.Dijo
 import build.didi.dijo.tv.ui.Icons
 import build.didi.dijo.tv.ui.drawCharacter
 import build.didi.dijo.tv.ui.optionColor
+import build.didi.dijo.tv.ui.sunny.Sunny
 import build.didi.dijo.tv.ui.svgPath
 import kotlin.math.PI
 import kotlin.math.abs
@@ -93,6 +94,8 @@ internal class StagePainter(
     private val poseBefore: Pose = Pose(),
     /** Time on one clock for the whole tutorial, so the cast's idle motion never jumps at a cut. */
     private val now: Long = t,
+    /** The living characters' clock (D35): faces blink, grin and glint; null when animations are off. */
+    private val live: Long? = null,
 ) {
     /** Opacity applied to whatever is being drawn (a part fading in or out). */
     private var a = 1f
@@ -162,7 +165,7 @@ internal class StagePainter(
             is Bubble -> pop(pIn, Offset(xOf(p.who), SLOT)) { bubble(p) }
             is Badge -> pop(pIn, Offset(xOf(p.who), SLOT - 50)) { badge(xOf(p.who), SLOT - 50, p.text, p.tone) }
             is Card -> pop(pIn, Offset(xOf(p.who), SLOT - 70)) { card(p) }
-            is Peek -> pop(pIn, Offset(xOf(p.who), SLOT)) { phone(xOf(p.who)) { cx, cy -> label(p.text, cx, cy, 22f, Dijo.Ink, maxWidth = 108f) } }
+            is Peek -> pop(pIn, Offset(xOf(p.who), SLOT)) { phone(xOf(p.who)) { cx, cy -> label(p.text, cx, cy, 22f, INK, maxWidth = 96f) } }
             is Typing -> pop(pIn, Offset(xOf(p.who), SLOT)) { typing(xOf(p.who), i) }
             is Tick -> pop(pIn, Offset(xOf(p.who), SLOT - 40)) { tick(xOf(p.who), SLOT - 40) }
             is Crown -> crown(p.who, pIn)
@@ -197,7 +200,7 @@ internal class StagePainter(
         Cast.entries.forEach { who ->
             val x = xOf(who)
             val dim = dimOf(who)
-            drawOval(Color.Black.copy(alpha = 0.35f * dim), topLeft = Offset(x - 80, FEET - 8), size = Size(160f, 26f))
+            drawOval(INK.copy(alpha = 0.22f * dim), topLeft = Offset(x - 80, FEET - 8), size = Size(160f, 26f))
             val forward = blend(if (poseBefore.forward == who) 1.12f else 1f, if (pose.forward == who) 1.12f else 1f)
             // Always alive: a gentle idle bob and breath, each in their own rhythm; a livelier bounce
             // when the pose says so (talking it over), blended in and out rather than switched.
@@ -214,7 +217,7 @@ internal class StagePainter(
                 scale(forward, forward * stretch * breath, Offset(x, FEET))
             }) {
                 translate(x - BODY / 2, FEET - BODY) {
-                    drawCharacter(who.character, BODY, face = pose.faces[who] ?: who.character.face, alpha = dim)
+                    drawCharacter(who.character, BODY, face = pose.faces[who] ?: who.character.face, alpha = dim, time = live, seed = who.ordinal + 1, outline = true)
                 }
             }
         }
@@ -234,27 +237,26 @@ internal class StagePainter(
                 addRoundRect(androidx.compose.ui.geometry.RoundRect(x - w / 2, top, x + w / 2, top + h, CornerRadius(22f)))
                 moveTo(x - 16, top + h - 1); lineTo(x - 4, SLOT); lineTo(x + 14, top + h - 1); close()
             }
-            drawPath(body, Dijo.Ink.copy(alpha = if (p.struck) 0.75f else 1f), alpha = a)
-            drawText(layout, color = if (p.struck) Dijo.Bad else Dijo.IrisInk, topLeft = Offset(x - layout.size.width / 2f, top + 15), alpha = a)
+            stickerPath(body, Color.White, alpha = a * (if (p.struck) 0.8f else 1f))
+            drawText(layout, color = if (p.struck) Sunny.Red else INK, topLeft = Offset(x - layout.size.width / 2f, top + 15), alpha = a)
         }
     }
 
     private fun DrawScope.badge(cx: Float, cy: Float, text: String, tone: Tone) {
-        val layout = measure(text, 40f, color = if (tone == Tone.PLAIN) Dijo.IrisInk else INK_DARK)
+        val layout = measure(text, 40f, color = if (tone == Tone.BAD) Color.White else INK)
         val w = maxOf(72f, layout.size.width + 36f)
-        drawRoundRect(toneColor(tone), Offset(cx - w / 2, cy - 36), Size(w, 72f), CornerRadius(36f), alpha = a)
+        stickerRect(Offset(cx - w / 2, cy - 36), Size(w, 72f), 36f, toneColor(tone))
         drawText(layout, topLeft = Offset(cx - layout.size.width / 2f, cy - layout.size.height / 2f), alpha = a)
     }
 
     private fun DrawScope.card(p: Card) {
         val x = xOf(p.who)
         val bad = p.tone == Tone.BAD
-        val main = measure(p.text, if (p.text.length > 12) 26f else 40f, color = if (bad) Dijo.Bad else Dijo.IrisInk, maxWidth = 190f)
-        val note = p.note?.let { measure(it, 20f, color = Color(0xFFFFB3BC), font = Dijo.Body, weight = FontWeight.SemiBold, maxWidth = 190f) }
+        val main = measure(p.text, if (p.text.length > 12) 26f else 40f, color = if (bad) Color.White else INK, maxWidth = 190f)
+        val note = p.note?.let { measure(it, 20f, color = if (bad) Color.White else Sunny.InkSoft, font = Dijo.Body, weight = FontWeight.Bold, maxWidth = 190f) }
         val h = maxOf(104f, main.size.height + (note?.size?.height ?: 0) + 34f)
         val top = SLOT - 20 - h
-        drawRoundRect(if (bad) Color(0xFF2A1016) else Dijo.Ink, Offset(x - 105, top), Size(210f, h), CornerRadius(18f), alpha = a)
-        if (bad) drawRoundRect(Dijo.Bad, Offset(x - 105, top), Size(210f, h), CornerRadius(18f), alpha = a, style = Stroke(4f))
+        stickerRect(Offset(x - 105, top), Size(210f, h), 18f, if (bad) Sunny.Red else Color.White)
         val textTop = top + (h - main.size.height - (note?.size?.height ?: 0)) / 2
         drawText(main, topLeft = Offset(x - main.size.width / 2f, textTop), alpha = a)
         note?.let { drawText(it, topLeft = Offset(x - it.size.width / 2f, textTop + main.size.height), alpha = a) }
@@ -263,9 +265,9 @@ internal class StagePainter(
     /** A phone held up over a head; [content] draws on its screen, centred at (cx, cy). */
     private fun DrawScope.phone(x: Float, content: DrawScope.(Float, Float) -> Unit) {
         val top = SLOT - 170
-        drawRoundRect(Color(0xFF111622), Offset(x - 62, top), Size(124f, 160f), CornerRadius(20f), alpha = a)
-        drawRoundRect(Dijo.InkSoft, Offset(x - 62, top), Size(124f, 160f), CornerRadius(20f), alpha = a, style = Stroke(4f))
-        drawRoundRect(Dijo.Mute, Offset(x - 14, top + 144), Size(28f, 6f), CornerRadius(3f), alpha = a)
+        stickerRect(Offset(x - 62, top), Size(124f, 160f), 20f, INK)
+        drawRoundRect(Color.White, Offset(x - 52, top + 12), Size(104f, 124f), CornerRadius(10f), alpha = a)
+        drawRoundRect(Color.White, Offset(x - 14, top + 144), Size(28f, 6f), CornerRadius(3f), alpha = a)
         content(x, top + 72)
     }
 
@@ -275,17 +277,19 @@ internal class StagePainter(
             addRoundRect(androidx.compose.ui.geometry.RoundRect(x - 70, top, x + 70, top + 70, CornerRadius(35f)))
             moveTo(x - 14, top + 69); lineTo(x - 4, SLOT - 8); lineTo(x + 12, top + 69); close()
         }
-        drawPath(body, Dijo.Ink, alpha = a)
+        stickerPath(body, Color.White)
         repeat(3) { k ->
             val lift = ((sin((since(i) / 600.0 - k * 0.18) * 2 * PI).toFloat() + 1) / 2) * 10
-            drawCircle(Dijo.Mute, 10f, Offset(x - 32 + k * 32, top + 35 - lift), alpha = a)
+            drawCircle(Sunny.InkMute, 10f, Offset(x - 32 + k * 32, top + 35 - lift), alpha = a)
         }
     }
 
     private fun DrawScope.tick(cx: Float, cy: Float) {
-        drawCircle(Dijo.Ok, 36f, Offset(cx, cy), alpha = a)
+        drawCircle(INK, 36f, Offset(cx, cy + 6), alpha = a)
+        drawCircle(Sunny.Lime, 36f, Offset(cx, cy), alpha = a)
+        drawCircle(INK, 36f, Offset(cx, cy), alpha = a, style = Stroke(5f))
         val check = Path().apply { moveTo(cx - 16, cy + 1); lineTo(cx - 4, cy + 13); lineTo(cx + 17, cy - 11) }
-        drawPath(check, INK_DARK, alpha = a, style = Stroke(9f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(check, INK, alpha = a, style = Stroke(9f, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 
     private fun DrawScope.crown(who: Cast, p: Float) {
@@ -295,17 +299,19 @@ internal class StagePainter(
         val drop = (1f - easeOut(p)) * -120f
         withTransform({ translate(x - 54, base - 92 + drop); scale(4.5f, 4.5f, Offset.Zero) }) {
             drawPath(svgPath(Icons.CROWN), GOLD, alpha = a)
+            drawPath(svgPath(Icons.CROWN), INK, alpha = a, style = Stroke(1.1f, join = StrokeJoin.Round))
         }
     }
 
     private fun DrawScope.trophy(p: Trophy) {
         val x = xOf(p.who)
         withTransform({ translate(x - 36, SLOT - 160); scale(3f, 3f, Offset.Zero) }) {
-            drawPath(svgPath(Icons.TROPHY), GOLD, alpha = a, style = Stroke(2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(svgPath(Icons.TROPHY), INK, alpha = a, style = Stroke(3.4f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(svgPath(Icons.TROPHY), GOLD, alpha = a, style = Stroke(2.0f, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
-        val layout = measure(p.label, 26f, color = INK_DARK, maxWidth = 260f)
+        val layout = measure(p.label, 26f, color = INK, maxWidth = 260f)
         val w = layout.size.width + 30f
-        drawRoundRect(GOLD, Offset(x - w / 2, SLOT - 76), Size(w, 50f), CornerRadius(25f), alpha = a)
+        stickerRect(Offset(x - w / 2, SLOT - 76), Size(w, 50f), 25f, GOLD, edge = 4f, shadow = 5f)
         drawText(layout, topLeft = Offset(x - layout.size.width / 2f, SLOT - 51 - layout.size.height / 2f), alpha = a)
     }
 
@@ -314,8 +320,8 @@ internal class StagePainter(
     private fun DrawScope.bar(p: Bar, grow: Float) {
         val x = xOf(p.who)
         val h = barHeight(p.points) * easeOut(grow)
-        drawRoundRect(castColor(p.who), Offset(x - 56, SLOT - 20 - h), Size(112f, h), CornerRadius(14f), alpha = 0.92f * a)
-        if (grow > 0.6f) label("${p.points}", x, SLOT - 20 - h + 30, 38f, INK_DARK)
+        if (h > 1f) stickerRect(Offset(x - 56, SLOT - 20 - h), Size(112f, h), 14f, castColor(p.who))
+        if (grow > 0.6f) label("${p.points}", x, SLOT - 20 - h + 30, 38f, INK)
     }
 
     private fun DrawScope.picks(p: Picks, i: Int) {
@@ -333,8 +339,8 @@ internal class StagePainter(
                 scale(easeOutBack(pk), easeOutBack(pk), Offset(x, SLOT - 60))
                 translate(0f, -lift - k * 4f)
             }) {
-                drawRoundRect(if (chosen && choose > 0f) castColor(p.who) else Dijo.Ink, Offset(x - 105, SLOT - 130), Size(210f, 76f), CornerRadius(16f), alpha = alpha)
-                label(w, x, SLOT - 92, 30f, Dijo.IrisInk, alpha = alpha)
+                stickerRect(Offset(x - 105, SLOT - 130), Size(210f, 76f), 16f, if (chosen && choose > 0f) castColor(p.who) else Color.White, alpha = alpha)
+                label(w, x, SLOT - 92, 30f, INK, alpha = alpha)
             }
         }
     }
@@ -355,9 +361,10 @@ internal class StagePainter(
         val e = easeInOut(k)
         val pos = Offset(from.x + (to.x - from.x) * e, from.y + (to.y - from.y) * e - sin(e * PI).toFloat() * 120)
         rotate(e * 260f, pos) {
-            drawRoundRect(Dijo.Ink, pos - Offset(34f, 22f), Size(68f, 44f), CornerRadius(6f), alpha = 1f - e * 0.3f)
-            drawLine(Dijo.Mute, pos - Offset(20f, 6f), pos + Offset(18f, -6f), 4f, alpha = 1f - e * 0.3f)
-            drawLine(Dijo.Mute, pos - Offset(20f, -6f), pos + Offset(8f, 6f), 4f, alpha = 1f - e * 0.3f)
+            drawRoundRect(Color.White, pos - Offset(34f, 22f), Size(68f, 44f), CornerRadius(6f), alpha = 1f - e * 0.3f)
+            drawRoundRect(INK, pos - Offset(34f, 22f), Size(68f, 44f), CornerRadius(6f), alpha = 1f - e * 0.3f, style = Stroke(3.5f))
+            drawLine(Sunny.InkMute, pos - Offset(20f, 6f), pos + Offset(18f, -6f), 4f, alpha = 1f - e * 0.3f)
+            drawLine(Sunny.InkMute, pos - Offset(20f, -6f), pos + Offset(8f, 6f), 4f, alpha = 1f - e * 0.3f)
         }
     }
 
@@ -367,38 +374,39 @@ internal class StagePainter(
         val shake = if (ballot && landed.isNotEmpty()) (sin(t / 30.0) * 6).toFloat() else 0f
         translate(shake, 0f) {
             if (ballot) {
-                drawRoundRect(Color(0xFF2A3346), Offset(CENTRE - 130, BOWL_Y - 40), Size(260f, 170f), CornerRadius(18f), alpha = a)
-                drawRoundRect(Dijo.InkSoft, Offset(CENTRE - 130, BOWL_Y - 40), Size(260f, 170f), CornerRadius(18f), alpha = a, style = Stroke(5f))
-                drawRoundRect(Color(0xFF06080C), Offset(CENTRE - 70, BOWL_Y - 20), Size(140f, 16f), CornerRadius(8f), alpha = a)
-                label("VOTES", CENTRE, BOWL_Y + 70, 30f, Dijo.InkSoft, font = Dijo.Body, weight = FontWeight.SemiBold)
+                stickerRect(Offset(CENTRE - 130, BOWL_Y - 40), Size(260f, 170f), 18f, Color.White)
+                drawRoundRect(INK, Offset(CENTRE - 70, BOWL_Y - 20), Size(140f, 16f), CornerRadius(8f), alpha = a)
+                label("VOTES", CENTRE, BOWL_Y + 70, 30f, INK)
             } else {
                 val body = Path().apply {
                     moveTo(CENTRE - 170, BOWL_Y); quadraticTo(CENTRE, BOWL_Y + 250, CENTRE + 170, BOWL_Y); close()
                 }
-                drawPath(body, Dijo.Iris.copy(alpha = 0.35f), alpha = a)
-                drawPath(body, Dijo.Iris, alpha = a, style = Stroke(6f))
-                drawOval(Dijo.Iris, Offset(CENTRE - 170, BOWL_Y - 18), Size(340f, 36f), alpha = a, style = Stroke(6f))
+                stickerPath(body, Color.White.copy(alpha = 0.85f), edge = 6f)
+                drawOval(Color.White, Offset(CENTRE - 170, BOWL_Y - 18), Size(340f, 36f), alpha = a)
+                drawOval(INK, Offset(CENTRE - 170, BOWL_Y - 18), Size(340f, 36f), alpha = a, style = Stroke(6f))
             }
         }
     }
 
     private fun DrawScope.title(text: String) {
-        val layout = measure(text, 34f, color = Dijo.Ink)
-        val w = layout.size.width + 60f
-        drawRoundRect(Dijo.GlowBlue.copy(alpha = 0.18f), Offset(CENTRE - w / 2, 58f), Size(w, 70f), CornerRadius(35f), alpha = a)
-        drawRoundRect(Dijo.GlowBlue, Offset(CENTRE - w / 2, 58f), Size(w, 70f), CornerRadius(35f), alpha = a, style = Stroke(3f))
-        drawText(layout, topLeft = Offset(CENTRE - layout.size.width / 2f, 93f - layout.size.height / 2f), alpha = a)
+        val layout = measure(text, 36f, color = Color.White)
+        val w = layout.size.width + 64f
+        rotate(-2f, Offset(CENTRE, 93f)) {
+            drawRect(INK.copy(alpha = 0.3f), Offset(CENTRE - w / 2 + 8, 66f), Size(w, 72f), alpha = a)
+            drawRect(INK, Offset(CENTRE - w / 2, 58f), Size(w, 72f), alpha = a)
+            drawText(layout, topLeft = Offset(CENTRE - layout.size.width / 2f, 94f - layout.size.height / 2f), alpha = a)
+        }
     }
 
     private fun DrawScope.prompt(text: String) {
-        val layout = measure(text, 46f, color = Dijo.IrisInk, maxWidth = 820f)
+        val layout = measure(text, 46f, color = INK, maxWidth = 820f)
         val h = layout.size.height + 70f
-        drawRoundRect(Dijo.Ink, Offset(CENTRE - 460, 70f), Size(920f, h), CornerRadius(28f), alpha = a)
+        stickerRect(Offset(CENTRE - 460, 70f), Size(920f, h), 28f, Color.White)
         drawText(layout, topLeft = Offset(CENTRE - layout.size.width / 2f, 105f), alpha = a)
     }
 
     private fun DrawScope.chips(p: Chips, i: Int) {
-        val layouts = p.labels.map { measure(it, 30f, color = Dijo.Ink) }
+        val layouts = p.labels.map { measure(it, 30f, color = INK) }
         val widths = layouts.map { it.size.width + 52f }
         var x = CENTRE - (widths.sum() + 18f * (widths.size - 1)) / 2
         val offAt = 250L + p.labels.size * 160L + 900L
@@ -408,8 +416,7 @@ internal class StagePainter(
                 val off = k in p.off && since(i) > offAt
                 val alpha = (pk * 2).coerceAtMost(1f) * (if (off) 0.32f else 1f)
                 val y = 120f + (1f - easeOut(pk)) * 60f
-                drawRoundRect(if (off) Dijo.Surface2 else optionColor(k).copy(alpha = 0.25f), Offset(x, y - 34), Size(widths[k], 68f), CornerRadius(34f), alpha = alpha)
-                drawRoundRect(optionColor(k), Offset(x, y - 34), Size(widths[k], 68f), CornerRadius(34f), alpha = alpha, style = Stroke(3f))
+                stickerRect(Offset(x, y - 34), Size(widths[k], 68f), 34f, if (off) Color.White else optionColor(k), alpha = alpha, edge = 4f, shadow = 5f)
                 drawText(layout, topLeft = Offset(x + 26, y - layout.size.height / 2f), alpha = alpha)
             }
             x += widths[k] + 18f
@@ -419,7 +426,7 @@ internal class StagePainter(
     private fun DrawScope.question(p: Question, i: Int) {
         val pIn = progress(i, 450)
         val reveal = if (p.right == null) 0f else ((t - revealAt(i, 500, 1_200)).toFloat() / 400f).coerceIn(0f, 1f)
-        val head = measure(p.text, 40f, color = Dijo.Ink, maxWidth = 1100f)
+        val head = measure(p.text, 40f, color = INK, maxWidth = 1100f)
         drawText(head, topLeft = Offset(CENTRE - head.size.width / 2f, 50f + (1f - easeOut(pIn)) * 40), alpha = a)
         p.answers.forEachIndexed { k, text ->
             val pk = if (i < scene.carried) 1f else ((since(i) - 200 - k * 120).toFloat() / 400f).coerceIn(0f, 1f)
@@ -429,12 +436,12 @@ internal class StagePainter(
             val left = CENTRE - 370 + col * 380f
             val top = 140f + row * 86f
             val alpha = (pk * 2).coerceAtMost(1f) * (if (p.right != null && k != p.right) 1f - 0.7f * reveal else 1f)
-            drawRoundRect(optionColor(k), Offset(left, top), Size(360f, 72f), CornerRadius(18f), alpha = alpha)
-            if (k == p.right && reveal > 0f) drawRoundRect(Dijo.Ink, Offset(left - 6, top - 6), Size(372f, 84f), CornerRadius(22f), alpha = reveal, style = Stroke(6f))
+            if (k == p.right && reveal > 0f) drawRoundRect(Sunny.Lime, Offset(left - 10, top - 10), Size(380f, 92f), CornerRadius(26f), alpha = reveal)
+            stickerRect(Offset(left, top), Size(360f, 72f), 18f, optionColor(k), alpha = alpha, edge = 4f, shadow = 5f)
             withTransform({ translate(left + 18, top + 18); scale(1.5f, 1.5f, Offset.Zero) }) {
-                drawPath(svgPath(CharacterArt.OPTION_SHAPES[k % CharacterArt.OPTION_SHAPES.size]), Dijo.IrisInk, alpha = alpha)
+                drawPath(svgPath(CharacterArt.OPTION_SHAPES[k % CharacterArt.OPTION_SHAPES.size]), INK, alpha = alpha)
             }
-            val layout = measure(text, 32f, color = Dijo.IrisInk)
+            val layout = measure(text, 32f, color = INK)
             drawText(layout, topLeft = Offset(left + 70, top + 36 - layout.size.height / 2f), alpha = alpha)
         }
     }
@@ -443,17 +450,20 @@ internal class StagePainter(
         val run = (beatMillis - startOf(i) - 300).coerceAtLeast(1)
         val left = 1f - (since(i).toFloat() / run).coerceIn(0f, 1f)
         val c = Offset(1340f, 120f)
-        drawCircle(Dijo.Surface2, 62f, c, alpha = a, style = Stroke(12f))
-        drawArc(if (left < 0.3f) Dijo.Bad else Dijo.Ink, -90f, 360f * left, false, c - Offset(62f, 62f), Size(124f, 124f), alpha = a, style = Stroke(12f, cap = StrokeCap.Round))
-        label("${(p.seconds * left).roundToInt().coerceAtLeast(1)}", c.x, c.y, 44f, Dijo.Ink)
+        drawCircle(INK, 76f, c + Offset(0f, 7f), alpha = a)
+        drawCircle(Color.White, 76f, c, alpha = a)
+        drawCircle(INK, 76f, c, alpha = a, style = Stroke(5f))
+        drawCircle(INK.copy(alpha = 0.12f), 58f, c, alpha = a, style = Stroke(12f))
+        drawArc(if (left < 0.3f) Sunny.Red else INK, -90f, 360f * left, false, c - Offset(58f, 58f), Size(116f, 116f), alpha = a, style = Stroke(12f, cap = StrokeCap.Round))
+        label("${(p.seconds * left).roundToInt().coerceAtLeast(1)}", c.x, c.y, 44f, INK)
     }
 
     private fun DrawScope.counter(p: Counter, i: Int) {
         val n = ((since(i) - 400) / 800L + 1).toInt().coerceIn(0, p.upTo)
         val bump = if (n > 0) 1f + 0.25f * (1f - ((since(i) - 400 - (n - 1) * 800L).toFloat() / 250f).coerceIn(0f, 1f)) else 1f
         val x = 550f
-        label(p.label.uppercase(), x, 110f, 30f, Dijo.Ok, font = Dijo.Body, weight = FontWeight.SemiBold)
-        scale(bump, bump, Offset(x, 210f)) { label("$n", x, 210f, 120f, Dijo.Ink) }
+        label(p.label.uppercase(), x, 110f, 30f, INK, font = Dijo.Body, weight = FontWeight.Black)
+        scale(bump, bump, Offset(x, 210f)) { label("$n", x, 210f, 120f, INK) }
     }
 
     private fun DrawScope.arrows(p: Arrows, i: Int) {
@@ -476,20 +486,23 @@ internal class StagePainter(
                     quadraticTo((from + to) / 2, 120f - abs(who.ordinal - p.to.ordinal) * 20f, end.x, end.y)
                 }
             }
+            trimmed(path, easeOut(pk), INK, 17f)
             trimmed(path, easeOut(pk), castColor(who), 10f)
-            if (pk >= 1f) drawCircle(castColor(who), 14f, end, alpha = a)
+            if (pk >= 1f) { drawCircle(castColor(who), 15f, end, alpha = a); drawCircle(INK, 15f, end, alpha = a, style = Stroke(4f)) }
         }
     }
 
     private fun scaleX(at: Float) = 400f + at * 800f
 
     private fun DrawScope.scaleBar(p: Scale) {
+        drawRoundRect(INK, Offset(400f, SCALE_Y - 14 + 6), Size(800f, 28f), CornerRadius(14f), alpha = a)
         drawRoundRect(
-            Brush.horizontalGradient(listOf(Dijo.GlowBlue, Color(0xFFFF7A5C)), startX = 400f, endX = 1200f),
+            Brush.horizontalGradient(listOf(COLD, HOT), startX = 400f, endX = 1200f),
             Offset(400f, SCALE_Y - 14), Size(800f, 28f), CornerRadius(14f), alpha = a,
         )
-        label(p.left, 400f, SCALE_Y + 52, 30f, Dijo.GlowBlue)
-        label(p.right, 1200f, SCALE_Y + 52, 30f, Color(0xFFFF7A5C))
+        drawRoundRect(INK, Offset(400f, SCALE_Y - 14), Size(800f, 28f), CornerRadius(14f), alpha = a, style = Stroke(5f))
+        label(p.left, 400f, SCALE_Y + 52, 30f, INK)
+        label(p.right, 1200f, SCALE_Y + 52, 30f, INK)
     }
 
     private fun DrawScope.target(p: Target, pIn: Float) {
@@ -497,15 +510,16 @@ internal class StagePainter(
         if (seenBy == null) {
             val x = scaleX(p.at)
             val h = 90f * easeOutBack(pIn)
-            drawRoundRect(Dijo.Ink.copy(alpha = 0.28f), Offset(x - 50, SCALE_Y - h / 2), Size(100f, h), CornerRadius(10f), alpha = a)
-            drawRoundRect(Dijo.Ink, Offset(x - 5, SCALE_Y - h / 2), Size(10f, h), CornerRadius(5f), alpha = a)
+            drawRoundRect(Color.White.copy(alpha = 0.6f), Offset(x - 50, SCALE_Y - h / 2), Size(100f, h), CornerRadius(10f), alpha = a)
+            drawRoundRect(INK, Offset(x - 50, SCALE_Y - h / 2), Size(100f, h), CornerRadius(10f), alpha = a, style = Stroke(4f))
+            drawRoundRect(INK, Offset(x - 5, SCALE_Y - h / 2), Size(10f, h), CornerRadius(5f), alpha = a)
         } else {
             pop(pIn, Offset(xOf(seenBy), SLOT)) {
                 phone(xOf(seenBy)) { cx, cy ->
-                    drawRoundRect(Brush.horizontalGradient(listOf(Dijo.GlowBlue, Color(0xFFFF7A5C)), startX = cx - 48, endX = cx + 48), Offset(cx - 48, cy - 6), Size(96f, 12f), CornerRadius(6f), alpha = a)
+                    drawRoundRect(Brush.horizontalGradient(listOf(COLD, HOT), startX = cx - 48, endX = cx + 48), Offset(cx - 48, cy - 6), Size(96f, 12f), CornerRadius(6f), alpha = a)
                     val tx = cx - 48 + p.at * 96
-                    drawRoundRect(Dijo.Ink, Offset(tx - 9, cy - 30), Size(18f, 60f), CornerRadius(6f), alpha = a)
-                    label("target", cx, cy + 52, 20f, Dijo.InkSoft, font = Dijo.Body, weight = FontWeight.SemiBold)
+                    drawRoundRect(INK, Offset(tx - 9, cy - 30), Size(18f, 60f), CornerRadius(6f), alpha = a)
+                    label("target", cx, cy + 46, 20f, Sunny.InkSoft, font = Dijo.Body, weight = FontWeight.Bold)
                 }
             }
         }
@@ -514,8 +528,9 @@ internal class StagePainter(
     private fun DrawScope.pin(p: Pin, i: Int) {
         val k = if (i < scene.carried) 1f else easeInOut(progress(i, 900))
         val x = scaleX(0.5f + (p.at - 0.5f) * k + (if (k < 1f) sin(k * PI * 2).toFloat() * 0.04f else 0f))
-        drawLine(castColor(p.who), Offset(x, SCALE_Y - 70), Offset(x, SCALE_Y), 6f, alpha = a)
+        drawLine(INK, Offset(x, SCALE_Y - 70), Offset(x, SCALE_Y), 7f, alpha = a)
         drawCircle(castColor(p.who), 24f, Offset(x, SCALE_Y - 82), alpha = a)
+        drawCircle(INK, 24f, Offset(x, SCALE_Y - 82), alpha = a, style = Stroke(5f))
     }
 
     /** Where card [k] of [n] sits in a row (centre x, width). */
@@ -534,11 +549,11 @@ internal class StagePainter(
             val (cx, w) = cardSlot(k, n)
             val y = ANSWERS_Y + (1f - easeOut(pk)) * 50
             val alpha = (pk * 2).coerceAtMost(1f)
-            drawRoundRect(Dijo.Ink, Offset(cx - w / 2, y - 70), Size(w, 140f), CornerRadius(20f), alpha = alpha)
-            label(text, cx, y, 32f, Dijo.IrisInk, maxWidth = w - 30, alpha = alpha)
+            stickerRect(Offset(cx - w / 2, y - 70), Size(w, 140f), 20f, Color.White, alpha = alpha)
+            label(text, cx, y, 32f, INK, maxWidth = w - 30, alpha = alpha)
             val author = p.authors?.getOrNull(k)
             if (author != null && who > 0f) {
-                translate(cx + w / 2 - 44, y - 104) { scale(easeOutBack(who), easeOutBack(who), Offset(30f, 30f)) { drawCharacter(author.character, 60f) } }
+                translate(cx + w / 2 - 44, y - 104) { scale(easeOutBack(who), easeOutBack(who), Offset(30f, 30f)) { drawCharacter(author.character, 60f, outline = true) } }
             }
         }
     }
@@ -554,7 +569,7 @@ internal class StagePainter(
         val from = Offset(xOf(p.who), SLOT)
         val pos = Offset(from.x + (end.x - from.x) * k, from.y + (end.y - from.y) * k - sin(k * PI).toFloat() * 80)
         drawCircle(castColor(p.who), 17f, pos)
-        drawCircle(Dijo.Bg, 17f, pos, style = Stroke(3f))
+        drawCircle(INK, 17f, pos, style = Stroke(4f))
     }
 
     private fun DrawScope.sketch(p: Sketch, i: Int) {
@@ -588,12 +603,12 @@ internal class StagePainter(
                 paper(cx - w / 2, top, w, 148f, alpha)
                 doodle(link.doodle!!, Offset(cx - w / 2 + 2, top), (w - 4) / 400f, if (i < scene.carried) 1f else pk, strokeWidth = 5f, alpha = alpha)
             } else {
-                drawRoundRect(Dijo.Ink, Offset(cx - w / 2, top), Size(w, 148f), CornerRadius(18f), alpha = alpha)
-                label(link.text.orEmpty(), cx, top + 74, 27f, Dijo.IrisInk, maxWidth = w - 24, alpha = alpha)
+                stickerRect(Offset(cx - w / 2, top), Size(w, 148f), 18f, Color.White, alpha = alpha)
+                label(link.text.orEmpty(), cx, top + 74, 27f, INK, maxWidth = w - 24, alpha = alpha)
             }
-            if (k in votes) drawRoundRect(Dijo.Ok, Offset(cx - w / 2 - 6, top - 6), Size(w + 12, 160f), CornerRadius(22f), alpha = alpha, style = Stroke(6f))
-            translate(cx - 22, top + 160) { drawCharacter(link.who.character, 44f, alpha = alpha) }
-            if (k < n - 1) label("›", cx + w / 2 + 17, CHAIN_Y, 44f, Dijo.Mute, alpha = alpha)
+            if (k in votes) drawRoundRect(Sunny.Lime, Offset(cx - w / 2 - 10, top - 10), Size(w + 20, 168f), CornerRadius(24f), alpha = alpha, style = Stroke(8f))
+            translate(cx - 22, top + 160) { drawCharacter(link.who.character, 44f, alpha = alpha, outline = true) }
+            if (k < n - 1) label("›", cx + w / 2 + 17, CHAIN_Y, 44f, INK, alpha = alpha)
         }
     }
 
@@ -601,10 +616,11 @@ internal class StagePainter(
         val k = progress(i, 300)
         val c = p.over?.let { Offset(xOf(it) + 190, SLOT - 220) } ?: Offset(CENTRE, 180f)
         val s = 1.7f - 0.7f * easeOut(k)
-        val layout = measure(p.text, 42f, color = Dijo.Ok)
+        val layout = measure(p.text, 42f, color = Sunny.Red)
         val w = layout.size.width + 44f
         withTransform({ rotate(-10f, c); scale(s, s, c) }) {
-            drawRoundRect(Dijo.Ok, c - Offset(w / 2, 44f), Size(w, 88f), CornerRadius(14f), alpha = a, style = Stroke(6f))
+            drawRoundRect(Color.White.copy(alpha = 0.92f), c - Offset(w / 2, 44f), Size(w, 88f), CornerRadius(14f), alpha = a)
+            drawRoundRect(Sunny.Red, c - Offset(w / 2, 44f), Size(w, 88f), CornerRadius(14f), alpha = a, style = Stroke(7f))
             drawText(layout, topLeft = c - Offset(layout.size.width / 2f, layout.size.height / 2f), alpha = a)
         }
     }
@@ -612,7 +628,7 @@ internal class StagePainter(
     // ---- drawing helpers ----
 
     private fun DrawScope.paper(left: Float, top: Float, w: Float, h: Float, alpha: Float = a) {
-        drawRoundRect(PAPER, Offset(left, top), Size(w, h), CornerRadius(14f), alpha = alpha)
+        stickerRect(Offset(left, top), Size(w, h), 14f, Color.White, alpha = alpha, edge = 4f, shadow = 6f)
     }
 
     /** Draws a doodle's first [k] (0 to 1) of strokes onto a 400 x 300 page at [at], scaled by [s]. */
@@ -644,10 +660,24 @@ internal class StagePainter(
 
     private fun DrawScope.rise(p: Float, block: DrawScope.() -> Unit) = translate(0f, (1f - easeOut(p)) * 40f) { block() }
 
+    /** A sunny sticker: an ink drop below, the fill, an ink edge. */
+    private fun DrawScope.stickerRect(topLeft: Offset, size: Size, radius: Float, fill: Color, alpha: Float = a, edge: Float = 5f, shadow: Float = 8f) {
+        drawRoundRect(INK, topLeft + Offset(0f, shadow), size, CornerRadius(radius), alpha = alpha)
+        drawRoundRect(fill, topLeft, size, CornerRadius(radius), alpha = alpha)
+        drawRoundRect(INK, topLeft, size, CornerRadius(radius), alpha = alpha, style = Stroke(edge))
+    }
+
+    /** [stickerRect] for any shape (a speech bubble with its tail). */
+    private fun DrawScope.stickerPath(path: Path, fill: Color, alpha: Float = a, edge: Float = 5f, shadow: Float = 8f) {
+        translate(0f, shadow) { drawPath(path, INK, alpha = alpha) }
+        drawPath(path, fill, alpha = alpha)
+        drawPath(path, INK, alpha = alpha, style = Stroke(edge, join = StrokeJoin.Round))
+    }
+
     private fun DrawScope.measure(
         text: String,
         size: Float,
-        color: Color = Dijo.Ink,
+        color: Color = INK,
         maxWidth: Float = 1400f,
         font: FontFamily = Dijo.Display,
         weight: FontWeight = FontWeight.Black,
@@ -682,14 +712,16 @@ internal class StagePainter(
         fun xOf(who: Cast) = 425f + who.ordinal * 250f
         fun castColor(who: Cast) = Color(CharacterArt.color(who.character.color))
 
-        private val GOLD = Color(0xFFFFC233)
-        private val PAPER = Color(0xFFF4F1EA)
-        private val INK_DARK = Color(0xFF0B0A1F)
+        private val GOLD = Sunny.Sun
+        private val INK = Sunny.Ink
+        private val INK_DARK = Sunny.Ink
+        private val COLD = Color(0xFF4DA3FF)
+        private val HOT = Color(0xFFFF6B7F)
 
         private fun toneColor(t: Tone) = when (t) {
-            Tone.PLAIN -> Dijo.Ink
-            Tone.GOOD -> Dijo.Ok
-            Tone.BAD -> Dijo.Bad
+            Tone.PLAIN -> Color.White
+            Tone.GOOD -> Sunny.Lime
+            Tone.BAD -> Sunny.Red
             Tone.GOLD -> GOLD
         }
 

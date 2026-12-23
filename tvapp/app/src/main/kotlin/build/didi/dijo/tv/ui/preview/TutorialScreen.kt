@@ -39,6 +39,15 @@ import build.didi.dijo.tv.ui.Icons
 import build.didi.dijo.tv.ui.StrokeIcon
 import build.didi.dijo.tv.ui.Wordmark
 import build.didi.dijo.tv.ui.lookOf
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Size
+import build.didi.dijo.tv.ui.sunny.GameStage
+import build.didi.dijo.tv.ui.sunny.SText
+import build.didi.dijo.tv.ui.sunny.Sunny
+import build.didi.dijo.tv.ui.sunny.drop
+import build.didi.dijo.tv.ui.sunny.u
+import build.didi.dijo.tv.ui.sunny.us
 
 /**
  * The lobby's "How to play" (D33): the game's scenes full screen, the caption large (and read
@@ -54,45 +63,46 @@ fun TutorialScreen(game: LoadedGame, tutorial: Tutorial, onDone: () -> Unit, onV
         onDispose { narrator?.stop(); onVoice(false) }
     }
     val clock = rememberBeatClock(tutorial, loop = false, narrator = narrator, onEnd = onDone)
-    val look = lookOf(game)
-    Box(
-        Modifier.fillMaxSize().testTag("tutorial").background(Dijo.Bg).drawBehind {
-            drawRect(Brush.radialGradient(listOf(look.color.copy(alpha = 0.20f), Color.Transparent), center = Offset(size.width * 0.5f, size.height * 0.4f), radius = size.width * 0.5f))
-        },
-    ) {
+    // The game's own stage (D35): its colour and stripes, its logo sticker; the cast act it out
+    // above a cream panel with the caption, the phones' side and how to skip.
+    GameStage(game, Modifier.testTag("tutorial")) {
         ScenePicture(clock, StageFrame.Tutorial, Modifier.fillMaxSize())
-        Row(Modifier.fillMaxWidth().padding(horizontal = 36.dp, vertical = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-            Wordmark()
-            Spacer(Modifier.weight(1f))
-            Eyebrow("${game.title} · How to play", look.color)
-        }
+        Box(
+            Modifier.align(Alignment.TopEnd).padding(top = 22.u, end = 28.u).rotate(3f)
+                .drop(Sunny.Ink, RoundedCornerShape(50), 4.u).background(Color.White, RoundedCornerShape(50)).border(3.5.u, Sunny.Ink, RoundedCornerShape(50))
+                .padding(horizontal = 16.u, vertical = 4.u),
+        ) { SText("How to play", 26, weight = FontWeight.Black) }
+        val edge = 5.u
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Dijo.Bg.copy(alpha = 0.92f), Dijo.Bg)))
-                .padding(start = 72.dp, end = 72.dp, top = 28.dp, bottom = 22.dp),
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(PANEL.u).background(Sunny.Cream)
+                .drawBehind { drawRect(Sunny.Ink, size = Size(size.width, edge.toPx())) }
+                .padding(start = 60.u, end = 60.u, top = 18.u, bottom = 14.u),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.u),
         ) {
-            BeatBars(clock, look.color, Modifier.widthIn(max = 380.dp).fillMaxWidth())
+            BeatBars(clock, Sunny.Ink, Modifier.widthIn(max = 460.u).fillMaxWidth())
             Text(
                 clock.beat.caption, Modifier.testTag("tutorial-caption"),
-                color = Dijo.Ink, fontFamily = Dijo.Display, fontWeight = FontWeight.Black, fontSize = 32.sp, lineHeight = 36.sp,
+                color = Sunny.Ink, fontFamily = Dijo.Display, fontWeight = FontWeight.Black, fontSize = 44.us, lineHeight = 48.us,
                 textAlign = TextAlign.Center, maxLines = 2,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                StrokeIcon(Icons.PHONE, 17.dp, Dijo.Ok)
-                Spacer(Modifier.width(8.dp))
-                Body(clock.beat.phone, 15.sp, color = Color(0xFF9FF3E4), maxLines = 1, bold = true)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.clip(RoundedCornerShape(5.dp)).background(Dijo.Surface2).padding(horizontal = 7.dp, vertical = 2.dp)) {
-                    Body("Back", 11.sp, color = Dijo.Ink, bold = true, maxLines = 1)
+                StrokeIcon(Icons.PHONE, 26.u, Sunny.InkSoft)
+                Spacer(Modifier.width(8.u))
+                SText(clock.beat.phone, 24, color = Sunny.InkSoft, weight = FontWeight.ExtraBold)
+                Spacer(Modifier.width(22.u))
+                Box(Modifier.background(Sunny.Ink, RoundedCornerShape(6.u)).padding(horizontal = 8.u, vertical = 1.u)) {
+                    SText("Back", 18, color = Color.White, weight = FontWeight.Black)
                 }
-                Spacer(Modifier.width(6.dp))
-                Body("Skip", 11.sp, maxLines = 1)
+                Spacer(Modifier.width(6.u))
+                SText("to skip", 18, color = Sunny.InkMute, weight = FontWeight.Bold)
             }
         }
     }
 }
+
+/** The cream panel under the scene, in design units. */
+private const val PANEL = 214
 
 /** One bar per beat: done ones full, the current one filling. */
 @Composable
@@ -101,7 +111,7 @@ fun BeatBars(clock: BeatClock, color: Color, modifier: Modifier = Modifier) {
     Layout(
         content = {
             repeat(n) { k ->
-                Box(Modifier.height(3.dp).clip(RoundedCornerShape(50)).background(Dijo.Ink.copy(alpha = 0.18f)).drawBehind {
+                Box(Modifier.height(5.dp).clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.16f)).drawBehind {
                     val filled = when {
                         k < clock.index -> 1f
                         k == clock.index -> clock.fraction
@@ -111,12 +121,12 @@ fun BeatBars(clock: BeatClock, color: Color, modifier: Modifier = Modifier) {
                 })
             }
         },
-        modifier = modifier.height(3.dp),
+        modifier = modifier.height(5.dp),
     ) { measurables, constraints ->
         val gap = 5.dp.roundToPx()
         val w = ((constraints.maxWidth - gap * (n - 1)) / n).coerceAtLeast(1)
-        val placeables = measurables.map { it.measure(androidx.compose.ui.unit.Constraints.fixed(w, 3.dp.roundToPx())) }
-        layout(constraints.maxWidth, 3.dp.roundToPx()) {
+        val placeables = measurables.map { it.measure(androidx.compose.ui.unit.Constraints.fixed(w, 5.dp.roundToPx())) }
+        layout(constraints.maxWidth, 5.dp.roundToPx()) {
             placeables.forEachIndexed { k, p -> p.place(k * (w + gap), 0) }
         }
     }

@@ -65,7 +65,10 @@ fun TutorialScreen(game: LoadedGame, tutorial: Tutorial, onDone: () -> Unit, onV
     val clock = rememberBeatClock(tutorial, loop = false, narrator = narrator, onEnd = onDone)
     // The game's own stage (D35): its colour and stripes, its logo sticker; the cast act it out
     // above a cream panel with the caption and the phones' side; how to skip sits bottom left.
-    GameStage(game, Modifier.testTag("tutorial")) {
+    val live = build.didi.dijo.tv.ui.LocalLiveClock.current
+    GameStage(game, Modifier.testTag("tutorial"), drift = live) {
+        // Behind the scene: the game's motifs drifting up the sides, and the stripes sliding slowly.
+        TutorialBackdrop(game.id, live, Modifier.fillMaxSize())
         ScenePicture(clock, StageFrame.Tutorial, Modifier.fillMaxSize())
         Box(
             Modifier.align(Alignment.TopEnd).padding(top = 22.u, end = 28.u).rotate(3f)

@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,16 +61,21 @@ import kotlin.math.ceil
 /** Where the players' strip starts: everything above it is the stage. */
 const val STRIP_TOP = 608
 
-/** The page: the game's colour and stripes, its logo sticker top left, then [content]. */
+/**
+ * The page: the game's colour and stripes, its logo sticker top left, then [content]. With a
+ * [drift] clock the stripes slide slowly sideways (the tutorial's stage); without, they stand still.
+ */
 @Composable
-fun GameStage(game: LoadedGame, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+fun GameStage(game: LoadedGame, modifier: Modifier = Modifier, drift: State<Long>? = null, content: @Composable BoxScope.() -> Unit) {
     val style = styleOf(game)
     DesignPage(modifier.fillMaxSize().background(style.color).testTag("game-stage")) {
         val stripe = 40.u
         Box(Modifier.fillMaxSize().drawBehind {
             val w = stripe.toPx()
+            // One stripe pair every STRIPE_DRIFT_MS: slow enough to feel like a gentle conveyor.
+            val shift = drift?.value?.let { (it % STRIPE_DRIFT_MS) / STRIPE_DRIFT_MS.toFloat() * w * 2 } ?: 0f
             rotate(-35f, Offset(size.width / 2, size.height / 2)) {
-                var x = -size.width
+                var x = -size.width + shift
                 while (x < size.width * 2) { drawRect(Color.White.copy(alpha = 0.18f), Offset(x, -size.height), Size(w, size.height * 3)); x += w * 2 }
             }
         })
@@ -81,6 +87,9 @@ fun GameStage(game: LoadedGame, modifier: Modifier = Modifier, content: @Composa
         content()
     }
 }
+
+/** How long the drifting stripes take to move on by one stripe pair. */
+private const val STRIPE_DRIFT_MS = 6_000L
 
 /** The prompt on the black slanted banner at the top. Long prompts step down a size. */
 @Composable

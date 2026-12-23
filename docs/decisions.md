@@ -543,7 +543,9 @@ Design "Wave 2b", approved:
   look is gone from every game screen and from the leave and update cards. The tutorials (C2) play
   on the game's own stage too: its colour, stripes and logo sticker, the props as ink-edged stickers,
   the cast outlined and alive, the caption in a cream panel, "Back to skip" on its own line at the
-  card's bottom left. Their words, scenes and voice are unchanged. The game page's stage moves as
+  card's bottom left. Their words, scenes and voice are unchanged. Behind the cast the tutorial's stage moves gently:
+  its stripes slide slowly and a few faint motifs of the game drift up its sides (question marks,
+  arrows, crowns, squiggles, speech bubbles, paper slips, stars, dial arcs). The game page's stage moves as
   the design's scenes do (Fake Out's magnifier, Heads Up's arrows, the Most Likely To crown hopping
   over the players, Doodle Dash's scribble and timer, the Mixed Signals slip, Wavelength's needle),
   plus a slow pulse round Quip Clash's VS and chase lights on Trivia's marquee; still when the TV's

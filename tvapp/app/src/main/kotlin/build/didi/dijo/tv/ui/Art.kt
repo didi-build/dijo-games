@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import build.didi.dijo.tv.core.game.night.CharacterMotion
+import build.didi.dijo.tv.ui.sunny.Sunny
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -68,11 +69,13 @@ fun Avatar(
     part: AvatarPart = AvatarPart.ALL,
     ink: Color = Dijo.IrisInk,
     label: String? = null,
+    /** An ink edge round the body, as in the designs, so a character never vanishes into a stage of its own colour. */
+    outline: Boolean = true,
 ) {
     val semantics = if (label != null) Modifier.semantics { contentDescription = label } else Modifier
     val clock = LocalLiveClock.current
     val seed = remember(character, label) { (label ?: "").hashCode() * 31 + character.hashCode() }
-    Canvas(modifier.size(size).then(semantics)) { drawCharacter(character, this.size.width, part = part, ink = ink, time = clock?.value, seed = seed) }
+    Canvas(modifier.size(size).then(semantics)) { drawCharacter(character, this.size.width, part = part, ink = ink, time = clock?.value, seed = seed, outline = outline) }
 }
 
 private val boundsCache = HashMap<String, androidx.compose.ui.geometry.Rect>()
@@ -101,13 +104,18 @@ internal fun DrawScope.drawCharacter(
     alpha: Float = 1f,
     time: Long? = null,
     seed: Int = 0,
+    outline: Boolean = false,
 ) {
     val f = CharacterArt.face(face)
     scale(size / 100f, pivot = Offset.Zero) {
         val base = Offset(50f, 100f)
         val body = if (time != null && part == AvatarPart.ALL) CharacterMotion.body(f.body, time, seed) else CharacterMotion.Pose.REST
         posed(body, base) {
-            if (part != AvatarPart.FACE) drawPath(path(CharacterArt.body(character.shape)), Color(CharacterArt.color(character.color)), alpha)
+            if (part != AvatarPart.FACE) {
+                val shape = path(CharacterArt.body(character.shape))
+                drawPath(shape, Color(CharacterArt.color(character.color)), alpha)
+                if (outline) drawPath(shape, Sunny.Ink, alpha, style = Stroke(width = 4f, join = StrokeJoin.Round))
+            }
             if (part == AvatarPart.SHAPE) return@posed
             for (p in f.parts) {
                 val b = boundsOf(p.d)

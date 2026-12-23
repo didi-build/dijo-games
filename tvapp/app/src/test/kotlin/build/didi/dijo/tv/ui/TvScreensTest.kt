@@ -178,15 +178,16 @@ class TvScreensTest {
         now += 6_000
         refresh()
         save("5-guess-open")
-        compose.onNodeWithText("2 of 3").assertExists()
+        compose.onNodeWithTag("game-stage").assertExists()
+        compose.onAllNodesWithText("✓").assertCountEquals(2) // two ticks in the players' strip
 
         night.answer("kwesi", pick(1))
         night.reveal("kwesi")
         night.react("sam", "🎉")
         refresh()
-        compose.onNodeWithText("Answer revealed").assertExists()
+        compose.onNodeWithText("It's ", substring = true).assertExists() // the banner says the answer
+        compose.onNodeWithTag("answer-right").assertExists()
         save("6-guess-reveal")
-        compose.onNodeWithText("Kwesi, Ama").assertExists() // who picked Saturn
 
         // Round 3 is a poll: skip ahead to it and reveal the split.
         night.next("kwesi"); night.reveal("kwesi"); night.next("kwesi")
@@ -250,21 +251,20 @@ class TvScreensTest {
         refresh()
         show()
         save("12b-ml-input")
-        compose.onNodeWithText("Before round 1 · Most Likely To").assertExists()
-        compose.onNodeWithText("2 of 6").assertExists()
+        compose.onNodeWithText("Everyone writes", substring = true).assertExists()
+        compose.onAllNodesWithText("Written ✓").assertCountEquals(2)
         night.reveal("ama") // the driver closes the writing early: round 1 opens
         fun vote(who: String, whom: String) = night.answer(who, Json.parseToJsonElement("""{"choice":"$whom"}"""))
         vote("ama", "kojo"); vote("leo", "kojo"); vote("maya", "kojo")
         refresh()
         save("13-ml-voting")
-        compose.onNodeWithText("Who's most likely to…".uppercase()).assertExists()
-        compose.onNodeWithText("cry at a TV advert").assertExists()
+        compose.onNodeWithText("Who's most likely to cry at a TV advert?").assertExists()
 
         vote("sam", "maya"); vote("kwesi", "kwesi"); vote("kojo", "maya")
         night.reveal("ama")
         refresh()
         save("14-ml-reveal")
-        compose.onNodeWithText("The room has spoken").assertExists()
+        compose.onNodeWithText("The room has spoken", substring = true).assertExists()
         compose.onNodeWithText("Kwesi picked Kwesi. Respect.").assertExists()
 
         // Round 2 ends in a tie; then straight to the verdicts.
@@ -273,7 +273,7 @@ class TvScreensTest {
         night.reveal("ama")
         refresh()
         save("15-ml-tie")
-        compose.onNodeWithText("Leo & Sam").assertExists()
+        compose.onNodeWithText("The room has spoken: Leo & Sam!").assertExists()
         night.end("ama")
         refresh()
         save("16-ml-verdicts")
@@ -310,8 +310,8 @@ class TvScreensTest {
         text("maya", "I don't really like music"); text("sam", "So what's your credit score?")
         refresh()
         save("19-quip-vote")
-        compose.onNodeWithText("Round 1 of 5 · Quip Clash · vote").assertExists()
-        compose.onNodeWithText("Which answer wins?".uppercase()).assertExists()
+        compose.onNodeWithTag("banner").assertExists()
+        compose.onNodeWithText("Vote on your phone", substring = true).assertExists()
         val vote = night.session!!.play as build.didi.dijo.tv.core.game.block.QuipVotePlay
         val kids = vote.entries.indexOfFirst { it.author == "kwesi" }
         val mum = vote.entries.indexOfFirst { it.author == "ama" }
@@ -320,8 +320,7 @@ class TvScreensTest {
         night.reveal("ama")
         refresh()
         save("20-quip-reveal")
-        compose.onNodeWithText("Who wrote what").assertExists()
-        compose.onNodeWithText("Kwesi takes the round · 1 point per vote").assertExists()
+        compose.onNodeWithText("Kwesi takes the round!").assertExists()
         night.end("ama")
         refresh()
         save("21-quip-results")
@@ -369,7 +368,7 @@ class TvScreensTest {
         night.reveal("ama")
         refresh()
         save("25-madlib-reveal")
-        compose.onNodeWithText("Ama takes the round · 1 point per vote").assertExists()
+        compose.onNodeWithText("Ama takes the round!").assertExists()
 
         startGame("split-the-room")
         val dilemmas = mapOf("ama" to "shave your head", "kwesi" to "eat a live spider", "leo" to "move to Antarctica", "maya" to "never use your phone")
@@ -556,7 +555,7 @@ class TvScreensTest {
         night.start("ama")
         refresh()
         save("48-trivia-question")
-        compose.onNodeWithText("Round 1 of 10 · Trivia").assertExists()
+        compose.onNodeWithTag("banner").assertExists()
         repeat(10) {
             val q = night.session!!.play!!.content as build.didi.dijo.tv.core.game.block.GuessContent
             night.answer("ama", Json.parseToJsonElement("""{"choice":${q.correct}}"""))

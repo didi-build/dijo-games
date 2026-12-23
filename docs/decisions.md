@@ -532,6 +532,9 @@ Design "Wave 2b", approved:
   ten expressions are locked: Happy, Wink, Wow, Cool, Sleepy, Woozy, Silly, Kiss, Suspicious,
   Pleading. Players who chose Tired become Sleepy, Weary becomes Suspicious, and the phones'
   picker keeps in step.
+- **As built (C1a, C1b):** characters now have the designs' ink outline everywhere on the TV, so none
+  vanishes into a stage of its own colour. The game screens are moved over game by game; a round is
+  drawn in one look from start to reveal (Trivia, Most Likely To and Quip Clash first).
 - **Reactions (locked):** watchers' emoji float up from the bottom right like video-call reactions:
   the emoji big first, a small tag with the sender's face and name underneath, a gentle rise and
   fade, no pop.

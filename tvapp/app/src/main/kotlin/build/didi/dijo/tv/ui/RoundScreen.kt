@@ -70,6 +70,8 @@ import build.didi.dijo.tv.core.game.tv.TvRound
  */
 @Composable
 fun RoundScreen(g: TvGame, r: TvRound, now: Long) {
+    // Rounds already on the Breakout game screens (D35) draw there, from start to reveal.
+    if (isSunnyRound(r)) { SunnyRoundScreen(g, r, now); return }
     val look = lookOf(g.game)
     val names = (g.players + g.watchers + g.undecided).associateBy { it.id }
     Column(

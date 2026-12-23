@@ -135,6 +135,9 @@ tasks.withType<Test>().configureEach {
     // LauncherVideoTest, run on demand by tvapp/scripts/launcher-video.sh: -PlauncherVideo
     providers.gradleProperty("launcherVideo").orNull?.let { systemProperty("launcherVideo", it) }
     systemProperty("launcherVideoDir", layout.buildDirectory.dir("launcher-video").get().asFile.path)
+    // LobbyVideoTest, run on demand by tvapp/scripts/lobby-video.sh: -PlobbyVideo
+    providers.gradleProperty("lobbyVideo").orNull?.let { systemProperty("lobbyVideo", it) }
+    systemProperty("lobbyVideoDir", layout.buildDirectory.dir("lobby-video").get().asFile.path)
 }
 
 /**

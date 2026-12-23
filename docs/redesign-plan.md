@@ -154,7 +154,8 @@ start a game from the driver's phone.
   Built 2026-12-23: the game's stage, sticker props, the living outlined cast, a cream caption panel.
 - **C3. Phone pages:** the same colours, stickers and fonts on the phones.
 - **C4. Animated previews:** done for the launcher (2026-12-22): each vignette is a rendered
-  seamless loop (D34 "Living previews"). The game page's stage props are still static.
+  seamless loop (D34 "Living previews"). The game page's stages move too (2026-12-23): the
+  still is rendered without its moving props, which the app draws moving over it (`StageMotion`).
 
 ## Risks
 

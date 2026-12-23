@@ -146,6 +146,14 @@ private fun Stage(g: TvGame, stageArt: Int?, color: Color, still: Boolean) {
     val people = g.players
     val spots = stageSpots(g.game.id, people.map { it.id })
     val size = when { people.size > 12 -> 54; people.size > 8 -> 62; else -> 76 }
+    // The scene's moving parts, over the still and under the people.
+    if (stageArt != null) {
+        val heads = spots.map { (x, y) -> Offset(352 + (x - STAGE_X - 352) / SCENE_K, (y - size - 52 - STAGE_Y) / SCENE_K) }
+        StageMotion(
+            g.game.id, LocalLiveClock.current, heads,
+            Modifier.zIndex(1.5f).absoluteOffset(STAGE_X.u, STAGE_Y.u).size(STAGE_W.u, STAGE_H.u).clip(RoundedCornerShape(44.u)),
+        )
+    }
     people.forEachIndexed { i, m ->
         key(m.id) {
             val (x, y) = spots[i]

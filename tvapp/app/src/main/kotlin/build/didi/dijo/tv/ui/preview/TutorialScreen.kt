@@ -64,7 +64,7 @@ fun TutorialScreen(game: LoadedGame, tutorial: Tutorial, onDone: () -> Unit, onV
     }
     val clock = rememberBeatClock(tutorial, loop = false, narrator = narrator, onEnd = onDone)
     // The game's own stage (D35): its colour and stripes, its logo sticker; the cast act it out
-    // above a cream panel with the caption, the phones' side and how to skip.
+    // above a cream panel with the caption and the phones' side; how to skip sits bottom left.
     GameStage(game, Modifier.testTag("tutorial")) {
         ScenePicture(clock, StageFrame.Tutorial, Modifier.fillMaxSize())
         Box(
@@ -76,7 +76,7 @@ fun TutorialScreen(game: LoadedGame, tutorial: Tutorial, onDone: () -> Unit, onV
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(PANEL.u).background(Sunny.Cream)
                 .drawBehind { drawRect(Sunny.Ink, size = Size(size.width, edge.toPx())) }
-                .padding(start = 60.u, end = 60.u, top = 18.u, bottom = 14.u),
+                .padding(start = 60.u, end = 60.u, top = 18.u, bottom = 50.u),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.u),
         ) {
@@ -90,19 +90,21 @@ fun TutorialScreen(game: LoadedGame, tutorial: Tutorial, onDone: () -> Unit, onV
                 StrokeIcon(Icons.PHONE, 26.u, Sunny.InkSoft)
                 Spacer(Modifier.width(8.u))
                 SText(clock.beat.phone, 24, color = Sunny.InkSoft, weight = FontWeight.ExtraBold)
-                Spacer(Modifier.width(22.u))
-                Box(Modifier.background(Sunny.Ink, RoundedCornerShape(6.u)).padding(horizontal = 8.u, vertical = 1.u)) {
-                    SText("Back", 18, color = Color.White, weight = FontWeight.Black)
-                }
-                Spacer(Modifier.width(6.u))
-                SText("to skip", 18, color = Sunny.InkMute, weight = FontWeight.Bold)
             }
+        }
+        // How to skip, on its own at the card's bottom left.
+        Row(Modifier.align(Alignment.BottomStart).padding(start = 28.u, bottom = 14.u), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.background(Sunny.Ink, RoundedCornerShape(6.u)).padding(horizontal = 8.u, vertical = 1.u)) {
+                SText("Back", 18, color = Color.White, weight = FontWeight.Black)
+            }
+            Spacer(Modifier.width(6.u))
+            SText("to skip", 18, color = Sunny.InkMute, weight = FontWeight.Bold)
         }
     }
 }
 
 /** The cream panel under the scene, in design units. */
-private const val PANEL = 214
+private const val PANEL = 244
 
 /** One bar per beat: done ones full, the current one filling. */
 @Composable

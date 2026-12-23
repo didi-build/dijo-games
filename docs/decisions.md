@@ -535,7 +535,12 @@ Design "Wave 2b", approved:
 - **Reactions (locked):** watchers' emoji float up from the bottom right like video-call reactions:
   the emoji big first, a small tag with the sender's face and name underneath, a gentle rise and
   fade, no pop.
-- **Next:** reveals, scores between rounds and final results, in the same style.
+- **Reveals (locked 2026-12-23):** the banner says what happened; the right answer gets a lime
+  highlight and a tick while wrong ones fade; who voted for what shows as little faces; points land
+  as "+N" chips in the players' strip; the round's star breaks in from the edge (a CAUGHT! or
+  WINNER stamp where it fits); no timer, the hint says who moves on. Design:
+  `docs/design/game-screens/reveals.html`.
+- **Next:** the final results (and Most Likely To's verdicts), in the same style.
 
 ## Proposed (awaiting approval)
 

@@ -151,6 +151,7 @@ start a game from the driver's phone.
   - **C1e. Final results:** the Drop in (springs, rosettes, the banner, the points badge), ties and
     Most Likely To's votes. Then retire the night tokens from the game screens.
 - **C2. Tutorials:** restyle the scene player's cast and props to match; the new titles in the scenes.
+  Built 2026-12-23: the game's stage, sticker props, the living outlined cast, a cream caption panel.
 - **C3. Phone pages:** the same colours, stickers and fonts on the phones.
 - **C4. Animated previews:** done for the launcher (2026-12-22): each vignette is a rendered
   seamless loop (D34 "Living previews"). The game page's stage props are still static.

@@ -540,7 +540,9 @@ Design "Wave 2b", approved:
   per-round verdict list is replaced by the Drop in, ranked by votes; each round's verdict was
   already shown at its reveal. Doot's other round types (poll, Hivemind, Fib Finder, Mad Libs,
   Split the Room) use the same pieces, so a game written in Markdown looks like the rest; the night
-  look is gone from every game screen and from the leave and update cards (the tutorials follow in C2).
+  look is gone from every game screen and from the leave and update cards. The tutorials (C2) play
+  on the game's own stage too: its colour, stripes and logo sticker, the props as ink-edged stickers,
+  the cast outlined and alive, the caption in a cream panel. Their words, scenes and voice are unchanged.
 - **Reactions (locked):** watchers' emoji float up from the bottom right like video-call reactions:
   the emoji big first, a small tag with the sender's face and name underneath, a gentle rise and
   fade, no pop.

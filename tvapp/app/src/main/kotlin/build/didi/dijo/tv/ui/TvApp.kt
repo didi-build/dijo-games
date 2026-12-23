@@ -127,8 +127,7 @@ private fun TvAppBody(
                 val playAgain = remember { FocusRequester() }
                 LaunchedEffect(Unit) { runCatching { playAgain.requestFocus() } }
                 val verdicts = g.mostLikely?.takeIf { g.standings.all { it.second == 0 } }
-                if (verdicts != null) VerdictsScreen(g, verdicts, onPlayAgain = { actions.onPlayAgain(g.game) }, onBack = actions.onClose, playAgain = playAgain)
-                else ResultsScreen(g, onPlayAgain = { actions.onPlayAgain(g.game) }, onBack = actions.onClose, playAgain = playAgain)
+                FinalResultsScreen(g, verdicts, onPlayAgain = { actions.onPlayAgain(g.game) }, onBack = actions.onClose, playAgain = playAgain)
             }
         }
         if (g != null) ReactionsLayer(tv.reactions, tv.here.associateBy { it.id }, now)

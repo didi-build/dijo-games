@@ -146,7 +146,8 @@ start a game from the driver's phone.
     sticker, players' strip; Trivia, Most Likely To and Quip Clash moved onto it.
   - **C1c. The other playing screens:** Fake Out, Heads Up, Doodle Dash, Mixed Signals, Wavelength,
     each with its giant breakout piece.
-  - **C1d. Reveals** for all eight.
+  - **C1d. Reveals** for all eight: folded into C1b and C1c (each game moves over whole, reveal
+    included).
   - **C1e. Final results:** the Drop in (springs, rosettes, the banner, the points badge), ties and
     Most Likely To's votes. Then retire the night tokens from the game screens.
 - **C2. Tutorials:** restyle the scene player's cast and props to match; the new titles in the scenes.

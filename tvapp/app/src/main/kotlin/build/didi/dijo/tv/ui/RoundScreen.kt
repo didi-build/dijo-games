@@ -278,69 +278,6 @@ private fun Footer(g: TvGame, r: TvRound) = Row(verticalAlignment = Alignment.Ce
     }
 }
 
-/** The end of a game: the winner (if anyone scored), everyone's score, and what next. */
-@Composable
-fun ResultsScreen(g: TvGame, onPlayAgain: () -> Unit, onBack: () -> Unit, playAgain: FocusRequester) {
-    val best = g.standings.firstOrNull()?.second ?: 0
-    val winners = g.standings.filter { it.second == best && best > 0 }
-    val winner = winners.singleOrNull()
-    val rounds = g.rounds.count { it is GuessContent }
-    Column(
-        Modifier.fillMaxSize().background(Dijo.Bg).drawBehind {
-            drawRect(Brush.radialGradient(listOf(Color(0xFFFFB86B).copy(alpha = 0.16f), Color.Transparent), center = Offset(size.width * 0.25f, size.height * 0.4f), radius = size.width * 0.5f))
-        }.padding(horizontal = 42.dp, vertical = 30.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Wordmark(); Spacer(Modifier.width(12.dp)); Body("${g.game.title} · final results", 15.sp, maxLines = 1)
-        }
-        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.width(345.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (winner != null) {
-                    StrokeIcon(Icons.TROPHY, 63.dp, Color(0xFFFFB86B), width = 1.6f)
-                    Eyebrow("Winner", Color(0xFFFFB86B))
-                    Display(winner.first.name, 66.sp, maxLines = 1)
-                    Body(if (rounds > 0) "${winner.second} of $rounds right" else "${winner.second} point${if (winner.second == 1) "" else "s"}", 18.sp)
-                } else if (winners.size > 1) {
-                    StrokeIcon(Icons.TROPHY, 63.dp, Color(0xFFFFB86B), width = 1.6f)
-                    Eyebrow("It's a tie", Color(0xFFFFB86B))
-                    Display(winners.joinToString(" & ") { it.first.name }, 48.sp, maxLines = 2)
-                    Body(if (rounds > 0) "$best of $rounds right each" else "$best point${if (best == 1) "" else "s"} each", 18.sp)
-                } else {
-                    Display("That's a wrap", 56.sp)
-                    Body("Thanks for playing.", 18.sp)
-                }
-            }
-            Spacer(Modifier.width(36.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                g.standings.take(6).forEachIndexed { i, (m, pts) ->
-                    val top = winners.any { it.first.id == m.id }
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp))
-                            .background(if (top) Color(0xFFFFB86B).copy(alpha = 0.14f) else Dijo.Surface)
-                            .border(if (top) 2.dp else 1.dp, if (top) Color(0xFFFFB86B) else Dijo.Line, RoundedCornerShape(15.dp))
-                            .padding(horizontal = 18.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("${i + 1}", Modifier.width(26.dp), color = Dijo.Mute, fontFamily = Dijo.Display, fontWeight = FontWeight.Black, fontSize = 20.sp)
-                        Avatar(m.character, 36.dp, label = m.name)
-                        Spacer(Modifier.width(14.dp))
-                        Display(m.name, 24.sp, Modifier.weight(1f), maxLines = 1, weight = FontWeight.ExtraBold)
-                        Display("$pts", 25.sp, maxLines = 1)
-                    }
-                }
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            TvButton("Play again", onPlayAgain, Modifier.focusRequester(playAgain), accent = Dijo.Ink)
-            TvButton("Back to games", onBack, primary = false)
-            Spacer(Modifier.weight(1f))
-            Body("Play again asks everyone in or watch again", 14.sp, color = Dijo.Mute, maxLines = 1)
-        }
-    }
-}
-
-/** Watchers' reactions floating up the right edge (D22), each with its character and name. */
 /**
  * Watchers' reactions (D22, D35): each emoji floats up from the bottom right like a video call's
  * reactions, big first, with a small tag underneath saying who sent it, swaying gently as it rises

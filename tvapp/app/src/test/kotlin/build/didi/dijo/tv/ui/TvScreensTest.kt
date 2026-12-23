@@ -207,6 +207,7 @@ class TvScreensTest {
 
         night.end("kwesi")
         refresh()
+        settle(6_000) // everyone drops in, then the winner's banner
         save("9-results")
         compose.onNodeWithText("Play again").assertExists()
         compose.onRoot().performKeyInput { pressKey(Key.DirectionCenter) } // "Play again" has focus
@@ -276,9 +277,11 @@ class TvScreensTest {
         compose.onNodeWithText("The room has spoken: Leo & Sam!").assertExists()
         night.end("ama")
         refresh()
+        settle(6_000) // everyone drops in, then the winner's banner
         save("16-ml-verdicts")
-        compose.onNodeWithText("Most called out tonight".uppercase()).assertExists()
-        compose.onNodeWithText("Leo & Sam (tie)").assertExists()
+        compose.onNodeWithText("Most called out is…").assertExists()
+        compose.onNodeWithTag("winner-banner").assertExists()
+        compose.onAllNodesWithText("vote", substring = true).onFirst().assertExists() // votes, not points
     }
 
     /** Wave 2a: Hivemind (typing, the hive's answer) and Quip Clash (anonymous vote, who wrote what). */
@@ -323,8 +326,9 @@ class TvScreensTest {
         compose.onNodeWithText("Kwesi takes the round!").assertExists()
         night.end("ama")
         refresh()
+        settle(6_000) // everyone drops in, then the winner's banner
         save("21-quip-results")
-        compose.onNodeWithText("3 points").assertExists() // not "3 of 0 right"
+        compose.onNodeWithText("★ 3 pts").assertExists() // not "3 of 0 right"
     }
 
     /** Wave 2b: Fib Finder, Mad Libs and Split the Room, from the vote to the reveal. */
@@ -564,8 +568,9 @@ class TvScreensTest {
             night.reveal("ama"); night.next("ama")
         }
         refresh()
+        settle(6_000) // everyone drops in, then the winner's banner
         save("49-trivia-results")
-        compose.onNodeWithText("10 of 10 right").assertExists()
+        compose.onNodeWithText("★ 10 of 10 right").assertExists()
     }
 
     /** Screens the prototype walkthrough needs that the other tests don't stop on. */

@@ -532,7 +532,7 @@ class TvScreensTest {
         repeat(2) { night.answer("ama", js("""{"next":true}""")) }
         refresh()
         save("44-tel-show")
-        compose.onNodeWithText("Ama's chain".uppercase()).assertExists()
+        compose.onNodeWithText("Ama's chain").assertExists()
         repeat(3) { night.answer("ama", js("""{"next":true}""")) }
         listOf("kwesi", "leo", "maya").forEach { night.answer(it, js("""{"vote":1}""")) }
         refresh()

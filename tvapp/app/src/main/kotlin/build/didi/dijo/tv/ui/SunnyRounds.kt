@@ -68,7 +68,7 @@ import build.didi.dijo.tv.ui.sunny.us
  * Likely To's votes, Quip Clash's writing and voting, and the secret prompts both start with. Each
  * is drawn here from start to reveal, so no round changes look halfway through.
  */
-fun isSunnyRound(r: TvRound): Boolean = isSunnyTurn(r) || when (r.content) {
+fun isSunnyRound(r: TvRound): Boolean = isSunnyTurn(r) || isSunnyDrawing(r) || when (r.content) {
     is GuessContent, is InputContent, is MostLikelyContent, is QuipWriteContent, is QuipVoteContent -> true
     else -> false
 }
@@ -83,6 +83,12 @@ fun SunnyRoundScreen(g: TvGame, r: TvRound, now: Long) {
             SunnyTurnBody(g, r, names)
             if (r.state == RoundState.OPEN) r.deadline?.let { d -> r.timerSeconds?.let { TimerSticker(d, it, now, style.color) } }
             PlayerStrip(g.players.map { p -> p to (turnMark(r, p) ?: StripMark.Plain) }, turnHint(r, names, g.driver).orEmpty())
+            return@GameStage
+        }
+        if (isSunnyDrawing(r)) {
+            SunnyDrawingBody(g, r, names)
+            if (r.state == RoundState.OPEN) r.deadline?.let { d -> r.timerSeconds?.let { TimerSticker(d, it, now, style.color) } }
+            PlayerStrip(g.players.map { p -> p to (drawingMark(r, p) ?: StripMark.Plain) }, drawingHint(r, names, g.driver).orEmpty())
             return@GameStage
         }
         when (val c = r.content) {
@@ -180,7 +186,7 @@ private fun BoxScope.WritingRound(prompt: String, players: List<Member>, r: TvRo
 }
 
 @Composable
-private fun PersonCard(p: Member, size: Int, tilt: Float, faded: Boolean = false, tag: String? = null, modifier: Modifier = Modifier) {
+internal fun PersonCard(p: Member, size: Int, tilt: Float, faded: Boolean = false, tag: String? = null, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(22.u)
     Column(
         modifier.rotate(tilt).alpha(if (faded) 0.55f else 1f).drop(Sunny.Ink, shape, 7.u).background(Color.White, shape).border(5.u, Sunny.Ink, shape)

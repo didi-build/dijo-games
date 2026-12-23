@@ -48,7 +48,7 @@
     const color = COLORS[c.color] || COLORS.iris;
     const aria = label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"';
     return `<svg class="avatar" ${aria} width="${size}" height="${size}" viewBox="0 0 100 100">` +
-      (body ? `<path d="${body}" fill="${color}"/>` : '') +
+      (body ? `<path d="${body}" fill="${color}" stroke="${ink}" stroke-width="4" stroke-linejoin="round"/>` : '') +
       (face.whites ? `<path d="${face.whites}" fill="#fff" stroke="${ink}" stroke-width="3"/>` : '') +
       (face.fill ? `<path d="${face.fill}" fill="${ink}"/>` : '') +
       (face.tongue ? `<path d="${face.tongue}" fill="#ff5d8f"/>` : '') +
@@ -64,10 +64,17 @@
   const optionShape = (i, size) =>
     `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="#0b0a1f"><path d="${OPTION_SHAPES[i % OPTION_SHAPES.length]}"/></svg>`;
 
+  // Each game's colour (the TV's GameStyle, D34): a phone in a game takes it. Others get the sun.
+  const GAME_COLORS = {
+    'imposter': '#4DA3FF', 'heads-up': '#FF6B5B', 'most-likely-to': '#C6F36B', 'pictionary': '#3FCB6B',
+    'quip-clash': '#FF8FC7', 'telestrations': '#FFB86B', 'trivia': '#5EEAD4', 'wavelength': '#8E8CFF',
+  };
+  const gameColor = (id) => GAME_COLORS[id] || '#FFD23F';
+
   window.dijoAvatar = {
     COLORS, COLOR_NAMES,
     SHAPES: Object.keys(BODIES),
     FACES: Object.keys(FACES),
-    avatar, optionColor, optionShape, migrate,
+    avatar, optionColor, optionShape, migrate, gameColor,
   };
 })();

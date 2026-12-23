@@ -548,6 +548,10 @@ Design "Wave 2b", approved:
   over the players, Doodle Dash's scribble and timer, the Mixed Signals slip, Wavelength's needle),
   plus a slow pulse round Quip Clash's VS and chase lights on Trivia's marquee; still when the TV's
   animations are off.
+  The phone pages (C3) wear the same look: cream outside a game, the game's own colour and stripes
+  inside one (its colour kept in step with the TV's by a test), white cards with an ink edge and a
+  drop, pill buttons in the player's colour, the driver's controls on a sun-yellow card, points on a
+  lime sticker shadow, and characters with their ink outline.
 - **Reactions (locked):** watchers' emoji float up from the bottom right like video-call reactions:
   the emoji big first, a small tag with the sender's face and name underneath, a gentle rise and
   fade, no pop.

@@ -1,5 +1,6 @@
 package build.didi.dijo.tv.ui.sunny
 
+import androidx.compose.ui.graphics.toArgb
 import build.didi.dijo.tv.core.game.GameLibrary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -17,6 +18,15 @@ class GameStyleTest {
 
     @Test fun `every catalog game has its sticker art`() {
         catalog.forEach { g -> assertTrue("${g.id} has no sticker art", artOf(styleOf(g)) != null) }
+    }
+
+    /** The phones take each game's colour in a game (C3): avatar.js keeps the same colours. */
+    @Test fun `the phones use the same game colours`() {
+        val js = File(System.getProperty("phoneDir") ?: "../phone", "avatar.js").readText()
+        GAME_STYLES.forEach { (id, s) ->
+            val hex = "#%06X".format(s.color.toArgb() and 0xFFFFFF)
+            assertTrue("avatar.js colour for $id should be $hex", "'$id': '$hex'" in js)
+        }
     }
 
     @Test fun `three one-word vibes and a short hook each`() {

@@ -92,6 +92,15 @@
     document.documentElement.style.setProperty('--me', A.COLORS[c] || A.COLORS.iris);
   }
 
+  /** In a game the page takes the game's colour and stripes, as the TV does (D35); else cream. */
+  function setGameColor(g) {
+    document.body.classList.toggle('in-game', !!g);
+    const c = g ? A.gameColor(g.id) : '#fff4d6';
+    document.documentElement.style.setProperty('--game', g ? c : '#ffd23f');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', c);
+  }
+
   // ---- screens ----
   function render() {
     if (screen === 'join' && picker) return; // picking a character: keep its live state
@@ -104,6 +113,7 @@
     setMyColor();
     const g = state.game;
     const you = state.you;
+    setGameColor(you && g);
     if (!you && joining) { app.innerHTML = '<p class="pad soft">Joining…</p>'; return; }
     if (!you) return showJoin();
     let name, html;
@@ -215,8 +225,8 @@
     if (q.kind === 'guess') {
       const right = mine === rv.correct;
       const icon = right
-        ? '<svg class="result-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#5eead4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>'
-        : '<svg class="result-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#ff7a8a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9 9l6 6M15 9l-6 6"/></svg>';
+        ? '<svg class="result-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#1b1530" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" fill="#c6f36b"/><path d="M7.5 12.5l3 3 6-6.5" stroke-width="2.4"/></svg>'
+        : '<svg class="result-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#1b1530" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" fill="#ff5d73"/><path d="M9 9l6 6M15 9l-6 6" stroke="#fff" stroke-width="2.4"/></svg>';
       const title = right ? 'Nice one! +1' : mine === null ? 'No answer this time' : 'Not this time';
       const said = mine === null ? '' : `You said <b>${esc(q.options[mine])}</b>. `;
       return `<div class="stack center grow" style="justify-content:center;gap:14px">${icon}<h1>${title}</h1>
@@ -229,13 +239,13 @@
       const n = rv.pickedBy[i].length;
       const pct = total ? Math.round((n / total) * 100) : 0;
       return `<div class="stack" style="gap:4px"><div class="row" style="justify-content:space-between"><b>${esc(label)}</b><span class="mute">${pct}%</span></div>
-        <div style="height:12px;border-radius:99px;background:rgba(255,255,255,.08)"><div style="height:12px;width:${pct}%;border-radius:99px;background:${A.optionColor(i)}"></div></div></div>`;
+        <div style="height:16px;border-radius:99px;background:#fff;border:2.5px solid var(--ink);overflow:hidden"><div style="height:100%;width:${pct}%;background:${A.optionColor(i)}"></div></div></div>`;
     }).join('');
     return `<div class="stack grow" style="justify-content:center;gap:14px"><h1>The room has spoken</h1><p class="soft">${text}</p>${bars}</div>`;
   }
 
   // ---- "most likely to" (Wave 1): the options are the players; no points ----
-  const CROWN = '<svg class="crown" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#c6f36b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>';
+  const CROWN = '<svg class="crown" aria-hidden="true" viewBox="0 0 24 24" fill="#ffd23f" stroke="#1b1530" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>';
 
   function mostLikely(g, r) {
     const q = r.question;
@@ -661,7 +671,7 @@
   function paint() {
     const { ctx, strokes } = pad;
     ctx.setTransform(2, 0, 0, 2, 0, 0);
-    ctx.fillStyle = '#f6f3ea';
+    ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, PAGE_W, PAGE_H);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     for (const st of strokes) {
@@ -805,8 +815,8 @@
     const ownEntry = rv.entries.find((e) => e.author === state.you.id);
     const fooled = ownEntry ? ownEntry.voters : [];
     const pts = (found ? 2 : 0) + fooled.length;
-    const tick = '<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5eead4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>';
-    const cross = '<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ff7a8a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9 9l6 6M15 9l-6 6"/></svg>';
+    const tick = '<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1b1530" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" fill="#c6f36b"/><path d="M7.5 12.5l3 3 6-6.5" stroke-width="2.6"/></svg>';
+    const cross = '<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1b1530" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" fill="#ff5d73"/><path d="M9 9l6 6M15 9l-6 6" stroke="#fff" stroke-width="2.6"/></svg>';
     const truthRow = `<div class="card row" style="text-align:left">${found ? tick : cross}<span class="grow">${found ? 'You found the truth' : mine === null ? "You didn't pick" : `You picked <b>${esc(rv.entries[mine].text)}</b>${rv.entries[mine].author ? ` (${esc(nameOf(rv.entries[mine].author))}'s fake)` : ''}`}</span>${found ? '<b style="color:var(--mint)">+2</b>' : ''}</div>`;
     const fakeRow = ownEntry ? `<div class="card row" style="text-align:left"><span class="row" style="gap:4px">${fooled.map((id) => av((person(id) || {}).character, 30, nameOf(id))).join('')}</span><span class="grow">Your fake <b>${esc(ownEntry.text)}</b> ${fooled.length ? `fooled ${listNames(fooled)}` : 'fooled nobody'}</span>${fooled.length ? `<b style="color:var(--me)">+${fooled.length}</b>` : ''}</div>` : '';
     return roundHead(r) + `<div class="stack center grow" style="justify-content:center;gap:12px"><p class="eyebrow" style="color:var(--mint)">The real answer</p><h1>${esc(truth.text)}</h1>
@@ -851,7 +861,7 @@
 
   function verdicts(g) {
     const top1 = g.calledOut[0];
-    const crown = top1 ? `<section class="card row" style="border-color:#c6f36b">${av((person(top1.id) || {}).character, 56)}<div class="grow"><p class="eyebrow" style="color:#c6f36b">Most called out</p><h2>${esc(nameOf(top1.id))}</h2></div><b class="pts">${top1.votes}</b></section>` : '';
+    const crown = top1 ? `<section class="card row" style="background:var(--lime)">${av((person(top1.id) || {}).character, 56)}<div class="grow"><p class="eyebrow">Most called out</p><h2>${esc(nameOf(top1.id))}</h2></div><b class="pts">${top1.votes}</b></section>` : '';
     const rows = g.verdicts.map((v) => `<li>${v.winners.length ? v.winners.map((id) => av((person(id) || {}).character, 32, nameOf(id))).join('') : ''}<span class="grow"><span class="mute">${esc(v.prompt)}</span><br><b>${v.winners.length ? listNames(v.winners) + (v.winners.length > 1 ? ' (tie)' : '') : 'Nobody'}</b></span></li>`).join('');
     return crown + `<section class="card"><ol class="board verdicts">${rows}</ol></section>`;
   }
@@ -936,7 +946,7 @@
     }).join('');
     fEl.innerHTML = [-2, -1, 0, 1, 2].map((k) => {
       const pos = k * STEP + (axis === 'x' ? d : 0);
-      const ink = Math.abs(pos) < STEP / 2 ? '#0b0a1f' : '#f4f7fa';
+      const ink = '#0b0a1f';
       return `<div style="transform:translateX(${pos}px) scale(${1 - 0.32 * near(pos)});opacity:${1 - 0.3 * near(pos)}">${A.avatar({ face: faces[wrap(picker.face + k, faces.length)] }, 130, 'face', ink)}</div>`;
     }).join('');
     document.querySelectorAll('.swatch').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.color === picker.color)));

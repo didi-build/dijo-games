@@ -528,8 +528,9 @@ Design "Wave 2b", approved:
 - **Expressions:** Tired is removed (too close to Sleepy, which takes its mouth and yawn). Pleading
   is redrawn as 🥺 (big glossy eyes, brows tilted up, a slow side-to-side lean; brows lift and the
   frown quivers with it). Weary is replaced by 🤨 "Suspicious" (one brow arched, eyes glancing
-  sideways, a skewed mouth). **Still open:** Pleading's eye shines and Suspicious, pending the
-  owner's look. Players who chose Tired become Sleepy, Weary becomes Suspicious, and the phones'
+  sideways, a skewed mouth). Pleading's eye shines barely change size and tremble slightly. All
+  ten expressions are locked: Happy, Wink, Wow, Cool, Sleepy, Woozy, Silly, Kiss, Suspicious,
+  Pleading. Players who chose Tired become Sleepy, Weary becomes Suspicious, and the phones'
   picker keeps in step.
 - **Reactions (locked):** watchers' emoji float up from the bottom right like video-call reactions:
   the emoji big first, a small tag with the sender's face and name underneath, a gentle rise and

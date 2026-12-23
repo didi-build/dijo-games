@@ -44,7 +44,7 @@ sealed interface PhoneMessage {
 
         private fun character(o: JsonObject): Character? {
             fun s(k: String) = (o[k] as? JsonPrimitive)?.takeIf { it.isString }?.content
-            return Character(s("color") ?: return null, s("shape") ?: return null, s("face") ?: return null)
+            return Character(s("color") ?: return null, s("shape") ?: return null, s("face") ?: return null).migrated()
         }
     }
 }

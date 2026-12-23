@@ -3,6 +3,10 @@ package build.didi.dijo.tv.ui
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -68,5 +72,27 @@ class LauncherLookTest {
         save("launcher-catalog-1")
         repeat(3) { compose.onRoot().performKeyInput { pressKey(Key.DirectionRight) } }
         save("launcher-catalog-4")
+    }
+
+    /** Every expression, alive (D35): drawn at two moments so the motion can be checked. */
+    @Test fun `the ten expressions alive`() {
+        val faces = build.didi.dijo.tv.core.game.night.Character.FACES
+        val shapes = listOf("cat", "square", "ghost", "round", "drop")
+        val colours = listOf("iris", "sky", "mint", "mango", "bubblegum", "lime")
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            LiveCharacters {
+                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFFFFF4D6))) {
+                    faces.chunked(5).forEachIndexed { r, row ->
+                        androidx.compose.foundation.layout.Row {
+                            row.forEachIndexed { i, f -> Avatar(Character(colours[(r * 5 + i) % 6], shapes[i], f), 170.dp, androidx.compose.ui.Modifier.padding(10.dp), label = f) }
+                        }
+                    }
+                }
+            }
+        }
+        save("faces-a")
+        compose.mainClock.advanceTimeBy(1_300)
+        save("faces-b")
     }
 }

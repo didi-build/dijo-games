@@ -33,6 +33,7 @@
     set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* private mode: memory only */ } },
   };
   let me = store.get(); // { name, character } once joined
+  if (me && me.character) me.character = window.dijoAvatar.migrate(me.character); // a face retired in D35
   let state = null;
   let clockOffset = 0;
   let screen = '';

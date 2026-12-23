@@ -78,6 +78,20 @@ fun TvApp(
     update: UpdateUi,
     actions: TvActions,
     intro: Boolean = false,
+) = LiveCharacters { TvAppBody(tv, games, joinUrl, joinAddress, now, musicOn, update, actions, intro) }
+
+/** The app's screens, with every character on them alive (D35). */
+@Composable
+private fun TvAppBody(
+    tv: TvState,
+    games: List<LoadedGame>,
+    joinUrl: String?,
+    joinAddress: String?,
+    now: Long,
+    musicOn: Boolean,
+    update: UpdateUi,
+    actions: TvActions,
+    intro: Boolean,
 ) {
     var showUpdate by remember { mutableStateOf(false) }
     var confirmLeave by remember { mutableStateOf(false) }

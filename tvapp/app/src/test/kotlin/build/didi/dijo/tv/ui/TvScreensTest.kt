@@ -217,7 +217,7 @@ class TvScreensTest {
     @Test fun `a crowded night - launcher and lobby`() {
         val names = listOf("Ama", "Kwesi", "Leo", "Maya", "Sam", "Efua", "Kojo", "Nana", "Zoe", "Ben", "Abena", "Yaw", "Ivy", "Tom", "Esi", "Kofi")
         names.forEachIndexed { i, n ->
-            night.join(n, Character(Character.COLORS[i % 6], Character.SHAPES[i % 5], Character.FACES[i % 11]))
+            night.join(n, Character(Character.COLORS[i % 6], Character.SHAPES[i % 5], Character.FACES[i % Character.FACES.size]))
         }
         refresh()
         show()

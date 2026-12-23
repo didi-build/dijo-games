@@ -25,26 +25,31 @@
     wink: { fill: dot(36, 52, 6), stroke: 'M58 53Q64 47 70 53' + smile },
     wow: { fill: eyes + dot(50, 73, 7) },
     cool: { fill: 'M25 45H47V52A8 8 0 0 1 39 60H33A8 8 0 0 1 25 52ZM53 45H75V52A8 8 0 0 1 67 60H61A8 8 0 0 1 53 52Z', stroke: 'M47 48H53M42 72Q53 77 61 69' },
-    sleepy: { stroke: 'M30 54Q36 59 42 54M58 54Q64 59 70 54M45 71H55' },
+    sleepy: { stroke: 'M30 54Q36 59 42 54M58 54Q64 59 70 54M44 74H56' },
     woozy: { fill: dot(35, 50, 7), stroke: 'M58 51Q64 56 70 49M36 72Q41 66 46 72T56 72T66 69' },
     silly: { fill: 'M34 64H66Q66 81 50 81Q34 81 34 64Z', tongue: 'M43 72Q43 86 50 86Q57 86 57 72Z', stroke: 'M31 45L41 51L31 57M69 45L59 51L69 57' },
     kiss: { fill: eyes, stroke: 'M49 64Q57 67 50 70Q57 73 49 76' },
-    weary: { fill: 'M37 77Q50 62 63 77Q50 71 37 77Z', stroke: 'M30 48L41 53M70 48L59 53M28 40L38 44M72 40L62 44' },
-    tired: { fill: 'M29 51H43Q36 58 29 51ZM57 51H71Q64 58 57 51Z', stroke: 'M30 61Q36 65 42 61M58 61Q64 65 70 61M44 74H56' },
-    pleading: { fill: dot(36, 52, 9) + dot(64, 52, 9), shine: dot(39, 48, 3) + dot(67, 48, 3), stroke: 'M27 37Q33 33 40 36M60 36Q67 33 73 37M44 74Q50 69 56 74' },
+    suspicious: { fill: dot(35, 51, 6) + dot(65, 52, 5), stroke: 'M25 30Q33 22 43 31M58 41H74M40 75L60 72' },
+    pleading: { whites: dot(34, 54, 14) + dot(66, 54, 14), fill: dot(35, 55, 10) + dot(65, 55, 10), shine: dot(38, 50, 4) + dot(68, 50, 4) + dot(31, 59, 2) + dot(61, 59, 2), stroke: 'M24 38Q32 36 40 29M60 29Q68 36 76 38M44 79Q50 75 56 79' },
   };
+
+  // Faces taken out in D35, and what a phone that still remembers one gets instead.
+  const RETIRED = { tired: 'sleepy', weary: 'suspicious' };
+  /** The same character with a retired face swapped for its replacement. */
+  const migrate = (ch) => (ch && RETIRED[ch.face] ? Object.assign({}, ch, { face: RETIRED[ch.face] }) : ch);
 
   /** SVG markup for a character. part: 'all' | 'shape' | 'face'. */
   function avatar(ch, size, part, ink, label) {
     part = part || 'all';
     ink = ink || '#0b0a1f';
     const c = ch || {};
-    const face = part === 'shape' ? {} : (FACES[c.face] || FACES.happy);
+    const face = part === 'shape' ? {} : (FACES[RETIRED[c.face] || c.face] || FACES.happy);
     const body = part === 'face' ? '' : (BODIES[c.shape] || BODIES.round);
     const color = COLORS[c.color] || COLORS.iris;
     const aria = label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"';
     return `<svg class="avatar" ${aria} width="${size}" height="${size}" viewBox="0 0 100 100">` +
       (body ? `<path d="${body}" fill="${color}"/>` : '') +
+      (face.whites ? `<path d="${face.whites}" fill="#fff" stroke="${ink}" stroke-width="3"/>` : '') +
       (face.fill ? `<path d="${face.fill}" fill="${ink}"/>` : '') +
       (face.tongue ? `<path d="${face.tongue}" fill="#ff5d8f"/>` : '') +
       (face.shine ? `<path d="${face.shine}" fill="#fff"/>` : '') +
@@ -63,6 +68,6 @@
     COLORS, COLOR_NAMES,
     SHAPES: Object.keys(BODIES),
     FACES: Object.keys(FACES),
-    avatar, optionColor, optionShape,
+    avatar, optionColor, optionShape, migrate,
   };
 })();

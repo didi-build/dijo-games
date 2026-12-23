@@ -3,6 +3,16 @@ package build.didi.dijo.tv.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import build.didi.dijo.tv.core.game.night.CharacterMotion
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.State
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -33,7 +43,23 @@ private fun path(d: String) = svgPath(d)
 
 enum class AvatarPart { ALL, SHAPE, FACE }
 
-/** A player's character (D23), drawn from [CharacterArt] like the phones draw it. */
+/**
+ * The time characters are alive on (D35): one frame clock for the whole screen, read only while
+ * drawing, so every character can move without recomposing anything. Null holds them still (the
+ * TV's animations are off, or a screen that hasn't provided one).
+ */
+val LocalLiveClock = compositionLocalOf<State<Long>?> { null }
+
+/** Provides [LocalLiveClock] to [content], ticking every frame unless animations are off. */
+@Composable
+fun LiveCharacters(content: @Composable () -> Unit) {
+    val still = build.didi.dijo.tv.ui.sunny.reducedMotion()
+    val clock = remember { mutableLongStateOf(0L) }
+    if (!still) LaunchedEffect(Unit) { val start = withFrameMillis { it }; while (true) withFrameMillis { clock.longValue = it - start } }
+    CompositionLocalProvider(LocalLiveClock provides if (still) null else clock, content = content)
+}
+
+/** A player's character (D23), drawn from [CharacterArt] like the phones draw it, alive when there's a [LocalLiveClock]. */
 @Composable
 fun Avatar(
     character: Character,
@@ -44,10 +70,28 @@ fun Avatar(
     label: String? = null,
 ) {
     val semantics = if (label != null) Modifier.semantics { contentDescription = label } else Modifier
-    Canvas(modifier.size(size).then(semantics)) { drawCharacter(character, this.size.width, part = part, ink = ink) }
+    val clock = LocalLiveClock.current
+    val seed = remember(character, label) { (label ?: "").hashCode() * 31 + character.hashCode() }
+    Canvas(modifier.size(size).then(semantics)) { drawCharacter(character, this.size.width, part = part, ink = ink, time = clock?.value, seed = seed) }
 }
 
-/** Draws [character] at the origin, [size] px across ([face] overrides its face). */
+private val boundsCache = HashMap<String, androidx.compose.ui.geometry.Rect>()
+private fun boundsOf(d: String) = synchronized(boundsCache) { boundsCache.getOrPut(d) { svgPath(d).getBounds() } }
+
+private inline fun DrawScope.posed(pose: CharacterMotion.Pose, pivot: Offset, block: DrawScope.() -> Unit) {
+    if (pose == CharacterMotion.Pose.REST) { block(); return }
+    withTransform({
+        translate(pose.dx, pose.dy)
+        rotate(pose.rot, pivot)
+        scale(pose.sx, pose.sy, pivot)
+    }, block)
+}
+
+/**
+ * Draws [character] at the origin, [size] px across ([face] overrides its face). With a [time]
+ * (ms) it's alive (D35): the body sways and breathes about its base and each face part moves as
+ * [CharacterMotion] says; without one it's drawn still, at rest.
+ */
 internal fun DrawScope.drawCharacter(
     character: Character,
     size: Float,
@@ -55,15 +99,52 @@ internal fun DrawScope.drawCharacter(
     ink: Color = Dijo.IrisInk,
     face: String = character.face,
     alpha: Float = 1f,
+    time: Long? = null,
+    seed: Int = 0,
 ) {
     val f = CharacterArt.face(face)
     scale(size / 100f, pivot = Offset.Zero) {
-        if (part != AvatarPart.FACE) drawPath(path(CharacterArt.body(character.shape)), Color(CharacterArt.color(character.color)), alpha)
-        if (part == AvatarPart.SHAPE) return@scale
-        if (f.fill.isNotEmpty()) drawPath(path(f.fill), ink, alpha)
-        if (f.tongue.isNotEmpty()) drawPath(path(f.tongue), Color(0xFFFF5D8F), alpha)
-        if (f.shine.isNotEmpty()) drawPath(path(f.shine), Color.White, alpha)
-        if (f.stroke.isNotEmpty()) drawPath(path(f.stroke), ink, alpha, style = Stroke(width = 5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        val base = Offset(50f, 100f)
+        val body = if (time != null && part == AvatarPart.ALL) CharacterMotion.body(f.body, time, seed) else CharacterMotion.Pose.REST
+        posed(body, base) {
+            if (part != AvatarPart.FACE) drawPath(path(CharacterArt.body(character.shape)), Color(CharacterArt.color(character.color)), alpha)
+            if (part == AvatarPart.SHAPE) return@posed
+            for (p in f.parts) {
+                val b = boundsOf(p.d)
+                val pivot = if (p.move == CharacterArt.Move.TONGUE) Offset(b.center.x, b.top) else b.center
+                val pose = if (time != null) CharacterMotion.part(p.move, time, seed) else CharacterMotion.Pose.REST
+                posed(pose, pivot) {
+                    val d = path(p.d)
+                    when (p.paint) {
+                        CharacterArt.Paint.INK -> drawPath(d, ink, alpha)
+                        CharacterArt.Paint.LINE -> drawPath(d, ink, alpha, style = Stroke(width = 5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                        CharacterArt.Paint.TONGUE -> drawPath(d, Color(0xFFFF5D8F), alpha)
+                        CharacterArt.Paint.SHINE -> drawPath(d, Color.White, alpha)
+                        CharacterArt.Paint.WHITE -> { drawPath(d, Color.White, alpha); drawPath(d, ink, alpha, style = Stroke(width = 3f)) }
+                    }
+                }
+            }
+            if (time != null) f.extra?.let { drawExtra(it, CharacterMotion.extra(it, time, seed), ink, alpha) }
+        }
+    }
+}
+
+/** The glint across the sunglasses, a floating z, or the kiss's heart. */
+private fun DrawScope.drawExtra(extra: CharacterArt.Extra, pose: CharacterMotion.Pose, ink: Color, alpha: Float) {
+    when (extra) {
+        CharacterArt.Extra.GLINT -> clipPath(path(CharacterArt.SHADES)) {
+            translate(pose.dx, 0f) {
+                drawPath(path("M14 36H26L18 70H6Z"), Color.White, alpha)
+                drawPath(path("M29 36H34L26 70H21Z"), Color.White.copy(alpha = 0.85f), alpha)
+            }
+        }
+        CharacterArt.Extra.ZZ -> posed(pose, Offset(71f, 23f)) {
+            drawPath(path(CharacterArt.ZZ), ink, alpha * pose.alpha, style = Stroke(width = 3f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+        CharacterArt.Extra.HEART -> posed(pose.copy(alpha = 1f), Offset(80f, 36f)) {
+            drawPath(path(CharacterArt.HEART), Color(0xFFFF5D73), alpha * pose.alpha)
+            drawPath(path(CharacterArt.HEART), ink, alpha * pose.alpha, style = Stroke(width = 1.5f))
+        }
     }
 }
 

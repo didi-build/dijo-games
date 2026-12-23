@@ -22,7 +22,7 @@ class CharacterArtTest {
         }
         CharacterArt.BODIES.forEach { (id, d) -> assertTrue("'$d'" in js, "avatar.js body $id differs") }
         CharacterArt.FACES.forEach { (id, f) ->
-            for (part in listOf(f.stroke, f.tongue).filter { it.isNotEmpty() && !it.startsWith("M58 53") }) {
+            for (part in f.parts.filter { it.paint == CharacterArt.Paint.LINE || it.paint == CharacterArt.Paint.TONGUE }.map { it.d }.filter { it.isNotEmpty() && !it.startsWith("M58 53") }) {
                 assertTrue(part in js, "avatar.js face $id differs: $part")
             }
         }

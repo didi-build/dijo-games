@@ -339,25 +339,35 @@ fun ResultsScreen(g: TvGame, onPlayAgain: () -> Unit, onBack: () -> Unit, playAg
 }
 
 /** Watchers' reactions floating up the right edge (D22), each with its character and name. */
+/**
+ * Watchers' reactions (D22, D35): each emoji floats up from the bottom right like a video call's
+ * reactions, big first, with a small tag underneath saying who sent it, swaying gently as it rises
+ * and fading out over 5 seconds.
+ */
 @Composable
 fun ReactionsLayer(reactions: List<Reaction>, names: Map<String, Member>, now: Long) = Box(Modifier.fillMaxSize()) {
     reactions.forEach { re ->
         val m = names[re.member] ?: return@forEach
         val t = ((now - re.at) / 5000f).coerceIn(0f, 1f)
         val eased = 1 - (1 - t) * (1 - t)
-        val alpha = when { t < 0.1f -> t / 0.1f; t > 0.8f -> (1 - t) / 0.2f; else -> 1f }
-        val lane = (re.seq % 3).toInt() * 22
-        Row(
-            Modifier.align(Alignment.BottomEnd).padding(end = (30 + lane).dp, bottom = 72.dp).offset(y = (-315 * eased).dp).alpha(alpha)
-                .clip(RoundedCornerShape(50)).background(Color(0xD90B0A1F)).border(1.dp, Dijo.Line, RoundedCornerShape(50))
-                .padding(start = 5.dp, top = 5.dp, end = 12.dp, bottom = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        val alpha = when { t < 0.12f -> t / 0.12f; t > 0.85f -> (1 - t) / 0.15f; else -> 1f }
+        val lane = (re.seq % 3).toInt() * 34
+        val sway = (kotlin.math.sin(t * 2 * Math.PI * 1.5) * 10).toFloat()
+        Column(
+            Modifier.align(Alignment.BottomEnd).padding(end = (36 + lane).dp, bottom = 80.dp)
+                .offset(x = sway.dp, y = (-330 * eased).dp).alpha(alpha),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Avatar(m.character, 26.dp)
-            Spacer(Modifier.width(8.dp))
-            Text(m.name, color = Dijo.Ink, fontFamily = Dijo.Body, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-            Spacer(Modifier.width(8.dp))
-            Text(re.emoji, fontSize = 22.sp)
+            Text(re.emoji, fontSize = 52.sp, lineHeight = 56.sp)
+            Row(
+                Modifier.clip(RoundedCornerShape(50)).background(Color.White).border(2.dp, Color(0xFF1B1530), RoundedCornerShape(50))
+                    .padding(start = 3.dp, top = 2.dp, end = 10.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Avatar(m.character, 18.dp)
+                Spacer(Modifier.width(5.dp))
+                Text(m.name, color = Color(0xFF1B1530), fontFamily = Dijo.Body, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, maxLines = 1)
+            }
         }
     }
 }

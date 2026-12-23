@@ -407,13 +407,14 @@ class TvScreensTest {
         night.answer("leo", js("""{"dial":${(target + 9).coerceAtMost(100)}}"""))
         refresh()
         save("29-wl-guess")
-        compose.onNodeWithText("Round 1 of 6 · Wavelength · guess").assertExists()
-        compose.onNodeWithText("\u201CA cup of tea\u201D").assertExists()
+        compose.onNodeWithText("Ama's clue: \u201CA cup of tea\u201D").assertExists()
+        compose.onNodeWithText("2 of 3 dials set").assertExists()
+        compose.onNodeWithText("+", substring = true).assertDoesNotExist() // nobody's dial shows before the reveal
         night.answer("maya", js("""{"dial":${if (target > 50) 5 else 95}}"""))
         night.reveal("ama")
         refresh()
         save("30-wl-reveal")
-        compose.onNodeWithText("The target").assertExists()
+        compose.onNodeWithText("Ama scores the average: +", substring = true).assertExists()
 
         // Imposter: clues one at a time, talk, vote, caught, steal.
         night.closeGame()
@@ -430,7 +431,7 @@ class TvScreensTest {
         say(); say()
         refresh()
         save("32-imp-talk")
-        compose.onNodeWithText("Talk it over").assertExists()
+        compose.onNodeWithText("Talk it over!").assertExists()
         repeat(2) { night.next("ama"); repeat(4) { say() } }
         night.next("ama")
         val others = listOf("ama", "kwesi", "leo", "maya").filter { it != imp }
@@ -442,6 +443,7 @@ class TvScreensTest {
         night.answer(imp, js("""{"choice":"${others[0]}"}"""))
         refresh()
         save("34-imp-caught")
+        compose.onNodeWithText("CAUGHT!").assertExists()
         compose.onNodeWithText("Turkey").assertDoesNotExist()
         night.answer(imp, js("""{"text":"turkey"}"""))
         night.reveal("ama")
@@ -472,7 +474,7 @@ class TvScreensTest {
         }
         refresh()
         save("38-hu-summary")
-        compose.onNodeWithText("Round over").assertExists()
+        compose.onNodeWithText("Leo got 5!").assertExists()
     }
 
     /** Wave 4 (D31): Pictionary and Telestrations. The word and the chains stay hidden until their reveal. */

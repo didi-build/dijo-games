@@ -68,7 +68,7 @@ import build.didi.dijo.tv.ui.sunny.us
  * Likely To's votes, Quip Clash's writing and voting, and the secret prompts both start with. Each
  * is drawn here from start to reveal, so no round changes look halfway through.
  */
-fun isSunnyRound(r: TvRound): Boolean = when (r.content) {
+fun isSunnyRound(r: TvRound): Boolean = isSunnyTurn(r) || when (r.content) {
     is GuessContent, is InputContent, is MostLikelyContent, is QuipWriteContent, is QuipVoteContent -> true
     else -> false
 }
@@ -79,6 +79,12 @@ fun SunnyRoundScreen(g: TvGame, r: TvRound, now: Long) {
     val names = (g.players + g.watchers + g.undecided).associateBy { it.id }
     val reveal = r.state == RoundState.REVEAL
     GameStage(g.game) {
+        if (isSunnyTurn(r)) {
+            SunnyTurnBody(g, r, names)
+            if (r.state == RoundState.OPEN) r.deadline?.let { d -> r.timerSeconds?.let { TimerSticker(d, it, now, style.color) } }
+            PlayerStrip(g.players.map { p -> p to (turnMark(r, p) ?: StripMark.Plain) }, turnHint(r, names, g.driver).orEmpty())
+            return@GameStage
+        }
         when (val c = r.content) {
             is GuessContent -> GuessRound(c, r, names)
             is InputContent -> WritingRound(if (c.count > 1) "Everyone writes ${c.count} secret prompts" else "Everyone writes a secret prompt", g.players, r)

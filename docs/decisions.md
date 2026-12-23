@@ -540,7 +540,18 @@ Design "Wave 2b", approved:
   as "+N" chips in the players' strip; the round's star breaks in from the edge (a CAUGHT! or
   WINNER stamp where it fits); no timer, the hint says who moves on. Design:
   `docs/design/game-screens/reveals.html`.
-- **Next:** the final results (and Most Likely To's verdicts), in the same style.
+- **Final results (locked 2026-12-23): "Drop in".** The fun is in the arrival, the end layout is
+  simple. "And the winner is…" waits at the top while everyone drops from the sky, last place
+  first, falling and bouncing with spring physics (squash and stretch); the winner drops last,
+  lands hardest and shakes the screen, and their name springs out of the screen in a big banner
+  ("…Kwesi!"). Size shows place: the winner big in the middle with a crown, 2nd and 3rd beside,
+  the rest small in a row; each wears a rosette (gold, silver, bronze, then plain) that pops on as
+  they land. Names sit on white tags with points in their own yellow "★ 11 pts" badge. Buttons
+  stay: Play again (focused) and Back to games. Tried and dropped: a standings list, podium with end
+  credits, race and climb scenes. Design: `docs/design/game-screens/results.html`.
+- **Defaults not yet shown to the owner:** a tie drops the winners together and the banner names
+  both ("…Leo & Ama!"); Most Likely To uses votes in place of points ("★ 5 votes", "Most called
+  out is… Kojo!").
 
 ## Proposed (awaiting approval)
 

@@ -22,4 +22,6 @@ the app's images (Release A, task A2).
   and players' strip.
 - **`game-screens/living-characters.html`**: every expression's face motion, and the playing
   screens with living characters and watchers' reactions floating up.
+- **`game-screens/reveals.html`**: each game's reveal.
+- **`game-screens/results.html`**: the final results "Drop in" (press Replay to watch it again).
 

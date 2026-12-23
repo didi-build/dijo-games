@@ -136,8 +136,19 @@ start a game from the driver's phone.
 
 ## Next
 
-- **C1. Game screens:** design round under way (D35). Locked: the Breakout playing screens, living
-  characters and reactions. Next: reveals, scores and results; then build them and retire the night tokens.
+- **C1. Game screens:** designed and locked (D35, `docs/design/game-screens/`). Build, one release each,
+  merged when CI is green:
+  - **C1a. Living characters:** the ten expressions in `CharacterArt` (Tired goes, Sleepy takes its
+    yawn, Weary becomes Suspicious, Pleading redrawn) with the phones' `avatar.js` in step and old
+    choices mapped; characters drawn from parts that sway, breathe and move their faces; reactions
+    restyled (big emoji, small name tag). Pure motion maths tested in core.
+  - **C1b. The game frame:** game colour and stripes, logo sticker, black slanted banner, timer
+    sticker, players' strip; Trivia, Most Likely To and Quip Clash moved onto it.
+  - **C1c. The other playing screens:** Fake Out, Heads Up, Doodle Dash, Mixed Signals, Wavelength,
+    each with its giant breakout piece.
+  - **C1d. Reveals** for all eight.
+  - **C1e. Final results:** the Drop in (springs, rosettes, the banner, the points badge), ties and
+    Most Likely To's votes. Then retire the night tokens from the game screens.
 - **C2. Tutorials:** restyle the scene player's cast and props to match; the new titles in the scenes.
 - **C3. Phone pages:** the same colours, stickers and fonts on the phones.
 - **C4. Animated previews:** done for the launcher (2026-12-22): each vignette is a rendered

@@ -63,6 +63,7 @@ import build.didi.dijo.tv.core.game.tv.TvGame
 import build.didi.dijo.tv.ui.sunny.Confetti
 import build.didi.dijo.tv.ui.sunny.GameStage
 import build.didi.dijo.tv.ui.sunny.SText
+import build.didi.dijo.tv.ui.sunny.SunnyButton
 import build.didi.dijo.tv.ui.sunny.STRIP_TOP
 import build.didi.dijo.tv.ui.sunny.Sunny
 import build.didi.dijo.tv.ui.sunny.drop
@@ -310,27 +311,9 @@ private fun BoxScope.ResultsBar(onPlayAgain: () -> Unit, onBack: () -> Unit, pla
             .drawBehind { drawRect(Sunny.Ink, size = Size(size.width, edge.toPx())) }.padding(horizontal = 50.u),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.u),
     ) {
-        BarButton("Play again", onPlayAgain, Modifier.focusRequester(playAgain))
-        BarButton("Back to games", onBack)
+        SunnyButton("Play again", onPlayAgain, Modifier.focusRequester(playAgain))
+        SunnyButton("Back to games", onBack)
         Spacer(Modifier.weight(1f))
         SText(hint, 18, color = Sunny.InkSoft, weight = FontWeight.ExtraBold)
-    }
-}
-
-@OptIn(ExperimentalTvMaterial3Api::class)
-@Composable
-private fun BarButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) = Surface(
-    onClick = onClick,
-    modifier = modifier,
-    shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
-    colors = ClickableSurfaceDefaults.colors(containerColor = Color.White, contentColor = Sunny.Ink, focusedContainerColor = Sunny.Ink, focusedContentColor = Color.White),
-    border = ClickableSurfaceDefaults.border(
-        border = Border(BorderStroke(4.u, Sunny.Ink)),
-        focusedBorder = Border(BorderStroke(5.u, Sunny.Sun), inset = (-4).u),
-    ),
-    scale = ClickableSurfaceDefaults.scale(focusedScale = 1.06f),
-) {
-    Box(Modifier.padding(horizontal = 28.u, vertical = 8.u)) {
-        Text(label, color = LocalContentColor.current, fontFamily = Dijo.Body, fontWeight = FontWeight.Black, fontSize = 24.us, maxLines = 1)
     }
 }

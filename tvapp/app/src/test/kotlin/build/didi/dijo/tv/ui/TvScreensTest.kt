@@ -296,12 +296,12 @@ class TvScreensTest {
         refresh()
         show()
         save("17-hive-typing")
-        compose.onNodeWithText("2 of 5").assertExists()
+        compose.onAllNodesWithText("Written ✓").assertCountEquals(2)
         text("leo", "Rubber bands"); text("maya", "rubber bands"); text("sam", "Takeaway menus")
         night.reveal("ama")
         refresh()
         save("18-hive-reveal")
-        compose.onNodeWithText("The hive has spoken").assertExists()
+        compose.onNodeWithText("The hive says", substring = true).assertExists()
         compose.onNodeWithText("Batteries").assertExists()
 
         night.closeGame()
@@ -348,15 +348,16 @@ class TvScreensTest {
         refresh()
         show()
         save("22-fib-vote")
-        compose.onNodeWithText("Which one is true?".uppercase()).assertExists()
+        compose.onNodeWithTag("banner").assertExists()
+        compose.onNodeWithText("Vote on your phone", substring = true).assertExists()
         val fib = night.session!!.play as build.didi.dijo.tv.core.game.block.FibVotePlay
         val goldfish = fib.entries.indexOfFirst { it.text == "goldfish" }
         send("ama", """{"choice":${fib.truthIndex}}"""); send("kwesi", """{"choice":$goldfish}"""); send("leo", """{"choice":$goldfish}"""); send("maya", """{"choice":${fib.truthIndex}}""")
         night.reveal("ama")
         refresh()
         save("23-fib-reveal")
-        compose.onNodeWithText("The truth").assertExists()
-        compose.onNodeWithText("guinea pig").assertExists()
+        compose.onNodeWithText("The truth: ", substring = true).assertExists()
+        compose.onNodeWithText("✓ guinea pig").assertExists() // the truth, ticked
 
         startGame("mad-libs")
         val words = mapOf("ama" to listOf("goose", "fish fingers", "moonwalk"), "kwesi" to listOf("grandma", "candles", "yodel"), "leo" to listOf("octopus", "samosas", "apologise"), "maya" to listOf("DJ", "rings", "crawl"))

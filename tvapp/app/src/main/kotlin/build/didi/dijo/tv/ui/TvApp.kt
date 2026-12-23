@@ -40,7 +40,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.geometry.Rect
 import build.didi.dijo.tv.sound.LocalUiSounds
+import build.didi.dijo.tv.ui.sunny.DesignPage
 import build.didi.dijo.tv.ui.sunny.GrowCard
+import build.didi.dijo.tv.ui.sunny.SText
+import build.didi.dijo.tv.ui.sunny.Sunny
+import build.didi.dijo.tv.ui.sunny.SunnyButton
+import build.didi.dijo.tv.ui.sunny.drop
+import build.didi.dijo.tv.ui.sunny.u
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import build.didi.dijo.tv.ui.sunny.reducedMotion
 import build.didi.dijo.tv.ui.sunny.styleOf
 import build.didi.dijo.tv.core.game.LoadedGame
@@ -141,19 +151,22 @@ private fun TvAppBody(
     }
 }
 
-/** A modal over the screen: D-pad can't wander behind it, Back closes it. */
+/** A modal over the screen, as a sunny card: D-pad can't wander behind it, Back closes it. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun Dialog(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     BackHandler(onBack = onDismiss)
-    Box(Modifier.fillMaxSize().background(Dijo.Bg.copy(alpha = 0.78f)), contentAlignment = Alignment.Center) {
-        Column(
-            Modifier.width(450.dp).clip(RoundedCornerShape(24.dp)).background(Dijo.Bg2).background(Dijo.Surface2)
-                .padding(horizontal = 32.dp, vertical = 28.dp)
-                .focusProperties { exit = { FocusRequester.Cancel } }
-                .focusGroup(),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) { content() }
+    Box(Modifier.fillMaxSize().background(Sunny.Ink.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
+        DesignPage {
+            val shape = RoundedCornerShape(26.u)
+            Column(
+                Modifier.align(Alignment.Center).width(560.u).rotate(-1f).drop(Sunny.Ink, shape, 8.u).background(Color.White, shape).border(5.u, Sunny.Ink, shape)
+                    .padding(horizontal = 36.u, vertical = 30.u)
+                    .focusProperties { exit = { FocusRequester.Cancel } }
+                    .focusGroup(),
+                verticalArrangement = Arrangement.spacedBy(12.u),
+            ) { content() }
+        }
     }
 }
 
@@ -161,12 +174,12 @@ private fun Dialog(onDismiss: () -> Unit, content: @Composable () -> Unit) {
 private fun LeaveConfirm(onLeave: () -> Unit, onStay: () -> Unit) = Dialog(onStay) {
     val stay = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { stay.requestFocus() } }
-    Display("Leave this game?", 30.sp)
-    Body("Everyone goes back to waiting for the next game. Scores from this one are lost.", 15.sp)
-    Spacer(Modifier.height(10.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        TvButton("Keep playing", onStay, Modifier.focusRequester(stay))
-        TvButton("Leave", onLeave, primary = false)
+    SText("Leave this game?", 40, display = true, weight = FontWeight.Black)
+    SText("Everyone goes back to waiting for the next game. Scores from this one are lost.", 20, maxLines = 3, weight = FontWeight.Bold, color = Sunny.InkSoft)
+    Spacer(Modifier.height(8.u))
+    Row(horizontalArrangement = Arrangement.spacedBy(16.u)) {
+        SunnyButton("Keep playing", onStay, Modifier.focusRequester(stay), size = 22)
+        SunnyButton("Leave", onLeave, size = 22)
     }
 }
 
@@ -174,14 +187,16 @@ private fun LeaveConfirm(onLeave: () -> Unit, onStay: () -> Unit) = Dialog(onSta
 private fun UpdatePanel(version: String, onInstall: () -> Unit, onDismiss: () -> Unit) = Dialog(onDismiss) {
     val install = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { install.requestFocus() } }
-    Eyebrow("Update ready", Dijo.Iris)
-    Display("dijo games $version is ready", 28.sp)
-    Body("Installing takes about a minute. dijo games closes and opens again by itself.", 15.sp)
-    Body("Android may ask you to confirm.", 12.sp, color = Dijo.Mute)
-    Spacer(Modifier.height(10.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        TvButton("Install", onInstall, Modifier.focusRequester(install))
-        TvButton("Not now", onDismiss, primary = false)
+    Box(Modifier.background(Sunny.Lime, RoundedCornerShape(50)).border(3.u, Sunny.Ink, RoundedCornerShape(50)).padding(horizontal = 14.u, vertical = 2.u)) {
+        SText("Update ready", 18, weight = FontWeight.Black)
+    }
+    SText("dijo games $version is ready", 34, display = true, weight = FontWeight.Black, maxLines = 2)
+    SText("Installing takes about a minute. dijo games closes and opens again by itself.", 20, maxLines = 3, weight = FontWeight.Bold, color = Sunny.InkSoft)
+    SText("Android may ask you to confirm.", 16, weight = FontWeight.Bold, color = Sunny.InkMute)
+    Spacer(Modifier.height(8.u))
+    Row(horizontalArrangement = Arrangement.spacedBy(16.u)) {
+        SunnyButton("Install", onInstall, Modifier.focusRequester(install), size = 22)
+        SunnyButton("Not now", onDismiss, size = 22)
     }
 }
 

@@ -33,6 +33,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.tv.material3.Text
 import build.didi.dijo.tv.core.game.block.ChoicePlay
 import build.didi.dijo.tv.core.game.block.Entry
+import build.didi.dijo.tv.core.game.block.FibVoteContent
+import build.didi.dijo.tv.core.game.block.FillWriteContent
+import build.didi.dijo.tv.core.game.block.HivemindContent
+import build.didi.dijo.tv.core.game.block.PollContent
+import build.didi.dijo.tv.core.game.block.SplitVoteContent
 import build.didi.dijo.tv.core.game.block.GuessContent
 import build.didi.dijo.tv.core.game.block.InputContent
 import build.didi.dijo.tv.core.game.block.MostLikelyContent
@@ -64,15 +69,10 @@ import build.didi.dijo.tv.ui.sunny.u
 import build.didi.dijo.tv.ui.sunny.us
 
 /**
- * The rounds already moved to the Breakout game screens (D35, C1b): Trivia's questions, Most
- * Likely To's votes, Quip Clash's writing and voting, and the secret prompts both start with. Each
- * is drawn here from start to reveal, so no round changes look halfway through.
+ * A round on the Breakout game screens (D35). Each game's round is drawn in one look from start to
+ * reveal: the turn games (SunnyTurns.kt), the drawing games (SunnyDrawing.kt), the other Doot
+ * round types (SunnyTyping.kt), and Trivia, Most Likely To and Quip Clash here.
  */
-fun isSunnyRound(r: TvRound): Boolean = isSunnyTurn(r) || isSunnyDrawing(r) || when (r.content) {
-    is GuessContent, is InputContent, is MostLikelyContent, is QuipWriteContent, is QuipVoteContent -> true
-    else -> false
-}
-
 @Composable
 fun SunnyRoundScreen(g: TvGame, r: TvRound, now: Long) {
     val style = styleOf(g.game)
@@ -85,7 +85,9 @@ fun SunnyRoundScreen(g: TvGame, r: TvRound, now: Long) {
             PlayerStrip(g.players.map { p -> p to (turnMark(r, p) ?: StripMark.Plain) }, turnHint(r, names, g.driver).orEmpty())
             return@GameStage
         }
-        if (isSunnyDrawing(r)) {
+        if (isSunnyTyping(r)) {
+            SunnyTypingBody(g, r, names)
+        } else if (isSunnyDrawing(r)) {
             SunnyDrawingBody(g, r, names)
             if (r.state == RoundState.OPEN) r.deadline?.let { d -> r.timerSeconds?.let { TimerSticker(d, it, now, style.color) } }
             PlayerStrip(g.players.map { p -> p to (drawingMark(r, p) ?: StripMark.Plain) }, drawingHint(r, names, g.driver).orEmpty())
@@ -101,7 +103,7 @@ fun SunnyRoundScreen(g: TvGame, r: TvRound, now: Long) {
         }
         if (r.state == RoundState.OPEN) r.deadline?.let { d -> r.timerSeconds?.let { TimerSticker(d, it, now, style.color) } }
         val points = r.revealed?.points().orEmpty()
-        val noPoints = r.content is MostLikelyContent
+        val noPoints = r.content is MostLikelyContent || r.content is PollContent
         PlayerStrip(
             g.players.map { p ->
                 p to when {
@@ -112,11 +114,12 @@ fun SunnyRoundScreen(g: TvGame, r: TvRound, now: Long) {
                 }
             },
             hint = when (r.state) {
-                RoundState.REVEAL -> if (noPoints) "No points: just the room's opinion" else g.driver?.let { "${it.name} moves on from their phone" } ?: ""
+                RoundState.REVEAL -> if (noPoints) "No points: just the room's opinion" else if (r.content is SplitVoteContent) "Closer to 50/50 scores more: up to 3 points" else g.driver?.let { "${it.name} moves on from their phone" } ?: ""
                 RoundState.LOCKED -> g.driver?.let { "${it.name} reveals it from their phone" } ?: ""
                 RoundState.OPEN -> when (r.content) {
-                    is InputContent, is QuipWriteContent -> "Write on your phone"
-                    is MostLikelyContent, is QuipVoteContent -> "Vote on your phone"
+                    is InputContent, is QuipWriteContent, is HivemindContent, is FillWriteContent -> "Write on your phone"
+                    is MostLikelyContent, is QuipVoteContent, is FibVoteContent, is SplitVoteContent -> "Vote on your phone"
+                    is PollContent -> "Pick on your phone"
                     else -> "Answer on your phone"
                 }
             },
@@ -169,11 +172,11 @@ private fun Lightbulb(lit: Boolean) {
 
 /** Everyone's character as a card: lit with a tick once they've sent it, faded while writing. */
 @Composable
-private fun BoxScope.WritingRound(prompt: String, players: List<Member>, r: TvRound) {
+internal fun BoxScope.WritingRound(prompt: String, players: List<Member>, r: TvRound) {
     SlantBanner(prompt)
     val cols = if (players.size > 8) 6 else minOf(players.size, 4).coerceAtLeast(1)
     val card = if (players.size > 8) 130 else 170
-    Column(Modifier.absoluteOffset(70.u, 170.u).width(900.u), verticalArrangement = Arrangement.spacedBy(18.u)) {
+    Column(Modifier.absoluteOffset(70.u, 205.u).width(900.u), verticalArrangement = Arrangement.spacedBy(18.u)) {
         players.chunked(cols).forEachIndexed { row, line ->
             Row(horizontalArrangement = Arrangement.spacedBy(22.u)) {
                 line.forEachIndexed { k, p ->
@@ -273,8 +276,13 @@ private val NOTE_SPOTS = listOf(Triple(80, 190, -4f), Triple(420, 175, 3f), Trip
 private fun BoxScope.QuipVoteRound(c: QuipVoteContent, r: TvRound, names: Map<String, Member>) {
     val play = r.revealed as? QuipVotePlay
     if (r.state == RoundState.REVEAL && play != null) { QuipResult(c, play, names); return }
-    SlantBanner(c.prompt)
-    val entries = r.voteEntries
+    NotesBoard(c.prompt, r.voteEntries)
+}
+
+/** Everyone's anonymous answers as sticky notes, each with its shape, for the vote. */
+@Composable
+internal fun BoxScope.NotesBoard(prompt: String, entries: List<Entry>, vs: Boolean = true) {
+    SlantBanner(prompt)
     if (entries.isEmpty()) { LabelSticker("Nobody wrote anything", Modifier.absoluteOffset(200.u, 300.u)); return }
     entries.forEachIndexed { i, e ->
         val (x, y, tilt) = if (entries.size <= 6) NOTE_SPOTS[i] else Triple(70 + (i % 4) * 230, 150 + (i / 4) * 150, if (i % 2 == 0) -3f else 3f)
@@ -289,7 +297,7 @@ private fun BoxScope.QuipVoteRound(c: QuipVoteContent, r: TvRound, names: Map<St
             Text(storyText(e, Sunny.Ink), color = Sunny.Ink, fontFamily = Dijo.Display, fontWeight = FontWeight.Black, fontSize = (if (entries.size > 6 || e.text.length > 50) 20 else 27).us, lineHeight = (if (entries.size > 6) 23 else 31).us, maxLines = 5)
         }
     }
-    if (entries.size <= 6) Breakout(1030, 300, -10f) { VsBadge() }
+    if (vs && entries.size <= 6) Breakout(1030, 300, -10f) { VsBadge() }
 }
 
 @Composable

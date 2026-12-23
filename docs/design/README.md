@@ -14,3 +14,12 @@ The approved redesign of the launcher and the game page (D34). Build plan: `docs
 
 To change a logo or a preview: change it here first, check it in `prototype.html`, then re-render
 the app's images (Release A, task A2).
+
+## Game screens (D35, 2026-12-23)
+
+- **`game-screens/playing.html`**: the Breakout playing screen for all 8 games: game colour,
+  black slanted banner, the play area whole, one giant piece breaking in from the edge, logo, timer
+  and players' strip.
+- **`game-screens/living-characters.html`**: every expression's face motion, and the playing
+  screens with living characters and watchers' reactions floating up.
+

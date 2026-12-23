@@ -136,8 +136,8 @@ start a game from the driver's phone.
 
 ## Next
 
-- **C1. Game screens (the next design round):** design rounds, reveals and results in the sunny
-  theme with the owner, as was done for the launcher, then build them and retire the night tokens.
+- **C1. Game screens:** design round under way (D35). Locked: the Breakout playing screens, living
+  characters and reactions. Next: reveals, scores and results; then build them and retire the night tokens.
 - **C2. Tutorials:** restyle the scene player's cast and props to match; the new titles in the scenes.
 - **C3. Phone pages:** the same colours, stickers and fonts on the phones.
 - **C4. Animated previews:** done for the launcher (2026-12-22): each vignette is a rendered

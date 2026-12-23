@@ -508,6 +508,32 @@ Design "Wave 2b", approved:
 - **Not yet restyled:** game screens (the next design round), tutorials' look and phone pages.
   Recorded narration never says an old game name (only the role "imposter"), so no re-recording. Design files: `docs/design/`; plan: `docs/redesign-plan.md`.
 
+### D35. Game screens: "Breakout" in the sunny look (2026-12-23)
+- **Why:** the game screens were the last ones still in the night look (D34). The owner compared a
+  shared card frame, a sticker scene and a spotlight, then three mixes of the last two, and chose
+  the **Breakout** mix.
+- **Playing screens (locked):** each game's colour fills the screen with its soft stripes (no
+  sunburst: tried, too busy). The prompt rides a **black slanted banner** at the top. Whatever
+  players must read (the drawing, the Wavelength dial, answers, clues, the chain) stays **whole on
+  screen**; one giant character or prop **breaks in from the edge** for drama (Fake Out's magnifier,
+  the Heads Up player with the "?" card, a crown, the drawer with the pencil, a pulsing VS, the last
+  guesser, a lightbulb, the clue giver). Only words players type appear as speech bubbles (Heads Up
+  is spoken, so none there). Every screen keeps the logo sticker top left, the timer sticker top
+  right and the strip of players along the bottom (tick when in, dots while thinking, a role tag).
+  No hashtag or round chip. Design: `docs/design/game-screens/playing.html`.
+- **Characters are always alive (locked):** every character sways and breathes on every screen, and
+  its face moves to suit its expression (blink, grin, wink, "oh", a glint sweeping the sunglasses,
+  z's and a yawn, a wobbly head, a waggling tongue, a pucker with a heart). Off when the TV's
+  animations are off. Design: `docs/design/game-screens/living-characters.html`.
+- **Expressions:** Tired is removed (too close to Sleepy, which takes its mouth and yawn). Pleading
+  is redrawn as 🥺 (big glossy eyes, brows tilted up, a slow side-to-side lean); Weary is to become
+  😤 "Huff". **Still open:** the size and tremble of Pleading's eye shines, and Huff itself. Players
+  who chose Tired become Sleepy, Weary becomes Huff, and the phones' picker keeps in step.
+- **Reactions (locked):** watchers' emoji float up from the bottom right like video-call reactions:
+  the emoji big first, a small tag with the sender's face and name underneath, a gentle rise and
+  fade, no pop.
+- **Next:** reveals, scores between rounds and final results, in the same style.
+
 ## Proposed (awaiting approval)
 
 _None right now._

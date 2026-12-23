@@ -526,9 +526,11 @@ Design "Wave 2b", approved:
   z's and a yawn, a wobbly head, a waggling tongue, a pucker with a heart). Off when the TV's
   animations are off. Design: `docs/design/game-screens/living-characters.html`.
 - **Expressions:** Tired is removed (too close to Sleepy, which takes its mouth and yawn). Pleading
-  is redrawn as 🥺 (big glossy eyes, brows tilted up, a slow side-to-side lean); Weary is to become
-  😤 "Huff". **Still open:** the size and tremble of Pleading's eye shines, and Huff itself. Players
-  who chose Tired become Sleepy, Weary becomes Huff, and the phones' picker keeps in step.
+  is redrawn as 🥺 (big glossy eyes, brows tilted up, a slow side-to-side lean; brows lift and the
+  frown quivers with it). Weary is replaced by 🤨 "Suspicious" (one brow arched, eyes glancing
+  sideways, a skewed mouth). **Still open:** Pleading's eye shines and Suspicious, pending the
+  owner's look. Players who chose Tired become Sleepy, Weary becomes Suspicious, and the phones'
+  picker keeps in step.
 - **Reactions (locked):** watchers' emoji float up from the bottom right like video-call reactions:
   the emoji big first, a small tag with the sender's face and name underneath, a gentle rise and
   fade, no pop.

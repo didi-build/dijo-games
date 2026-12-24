@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
@@ -72,6 +73,13 @@ class LauncherLookTest {
         save("launcher-catalog-1")
         repeat(3) { compose.onRoot().performKeyInput { pressKey(Key.DirectionRight) } }
         save("launcher-catalog-4")
+        // On round to Trivia Escape, for its haunted-corridor preview.
+        repeat(catalog.size) {
+            if (compose.onAllNodesWithContentDescription("Trivia Escape").fetchSemanticsNodes().size > 1) return@repeat
+            compose.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+            compose.mainClock.advanceTimeBy(400)
+        }
+        save("launcher-catalog-trivia")
     }
 
     /** Every expression, alive (D35): drawn at two moments so the motion can be checked. */

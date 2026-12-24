@@ -82,8 +82,8 @@ for (let i = 0; i < ART.length; i++) {
 await page.addStyleTag({ content: `.stage2 .pp,.stage2 .peek,.inb,.qrc,.lleft,.scrim,.modal{visibility:hidden!important}` });
 // The props that move are left out too: the app draws them moving over the still (LobbyScreen's
 // StageMotion): Fake Out's magnifier, Heads Up's arrows, the Most Likely crown, Doodle Dash's
-// scribble and timer needle, the Mixed Signals slip, Trivia's marquee lights, Wavelength's needle.
-await page.addStyleTag({ content: `.stage2 .sweep,.stage2 .rise,.stage2 #crown,.stage2 svg.draw,.stage2 .needle,
+// scribble and timer needle, the Mixed Signals slip, Trivia Escape's bats, Wavelength's needle.
+await page.addStyleTag({ content: `.stage2 .sweep,.stage2 .bat,.stage2 .rise,.stage2 #crown,.stage2 svg.draw,.stage2 .needle,
   .stage2 svg path#chain + g,.stage2 .prop[style*="dotted"]{visibility:hidden!important}` });
 await page.keyboard.press('ArrowRight'); // from the last game back round to the first
 await page.waitForTimeout(200);

@@ -113,7 +113,7 @@ private val SCENE_SPOTS: Map<String, List<Pair<Int, Int>>> = mapOf(
     "pictionary" to listOf(110 to 600, 230 to 600, 352 to 600, 474 to 600, 594 to 600),
     "quip-clash" to listOf(110 to 540, 230 to 600, 474 to 600, 594 to 540, 352 to 630),
     "telestrations" to listOf(110 to 600, 250 to 560, 352 to 600, 474 to 560, 594 to 600),
-    "trivia" to listOf(110 to 470, 230 to 470, 352 to 470, 474 to 470, 594 to 470),
+    "trivia" to listOf(110 to 580, 230 to 580, 352 to 580, 474 to 580, 594 to 580),
     "wavelength" to listOf(79 to 501, 166 to 378, 352 to 310, 538 to 378, 624 to 501),
 )
 

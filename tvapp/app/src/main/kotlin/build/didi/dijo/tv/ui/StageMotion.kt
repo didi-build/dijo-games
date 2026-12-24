@@ -26,8 +26,8 @@ import kotlin.math.sin
  * The moving parts of a game page's stage (D34, from the design's scenes): Fake Out's magnifier
  * sweeping, Heads Up's arrows floating up, the Most Likely To crown hopping from head to head,
  * Doodle Dash's scribble drawing itself and its timer ticking, the Mixed Signals slip travelling
- * the chain, Wavelength's needle swinging; and a slow pulse round Quip Clash's VS and chase lights
- * along Trivia's marquee. The stage image underneath is the still scene without them.
+ * the chain, Wavelength's needle swinging; a slow pulse round Quip Clash's VS, and Trivia Escape's
+ * bats flapping about the haunted corridor. The stage image underneath is the still scene without them.
  *
  * Drawn in the scene's own 704 x 664 units (scaled 0.9 from the top centre into the stage box, as
  * the design does), on the living [clock]; with no clock (animations off) it holds one calm pose.
@@ -50,7 +50,7 @@ fun StageMotion(gameId: String, clock: State<Long>?, heads: List<Offset>, modifi
                     "pictionary" -> { scribble(t, moving); timer(t) }
                     "quip-clash" -> vsPulse(t)
                     "telestrations" -> slip(t)
-                    "trivia" -> marquee(t)
+                    "trivia" -> { bat(t, 420f, 70f, 70f, 0L); bat(t, 150f, 300f, 48f, 600L) }
                     "wavelength" -> needle(t)
                 }
             }
@@ -184,16 +184,19 @@ private fun DrawScope.slip(t: Long) {
     }
 }
 
-/** Trivia: the gold marquee lights along the floor, a soft wave of brightness chasing along. */
-private fun DrawScope.marquee(t: Long) {
-    var x = 63f
-    var i = 0
-    while (x < 644f) {
-        val wave = (sin((i * 0.45f) - t / 260.0).toFloat() + 1f) / 2f
-        drawCircle(Sunny.Sun, 3f + 1.2f * wave, Offset(x, 603f), alpha = 0.45f + 0.55f * wave)
-        x += 12f; i++
+/** Trivia Escape: a bat at ([x], [y]), [w] wide, flapping and drifting (as the design's preview does). */
+private fun DrawScope.bat(t: Long, x: Float, y: Float, w: Float, delay: Long) {
+    val f = swing(t + delay, 1_200)
+    val k = w / 60f
+    translate(x + 16f * f, y - 10f * f) {
+        scale(k, k * (1f - 0.3f * f), Offset(0f, 15f)) {
+            drawPath(svgPath(BAT), INK)
+            drawCircle(Sunny.Sun, 1.4f, Offset(27f, 13f)); drawCircle(Sunny.Sun, 1.4f, Offset(33f, 13f))
+        }
     }
 }
+
+private const val BAT = "M30 12c-3-6-8-8-13-6 2 2 2 5 0 7-3-3-9-3-14 0 5 1 8 5 9 9 3-3 8-4 12-2 2-2 4-3 6-3s4 1 6 3c4-2 9-1 12 2 1-4 4-8 9-9-5-3-11-3-14 0-2-2-2-5 0-7-5-2-10 0-13 6z"
 
 /** Wavelength: the needle swinging across the dial, on its pivot. */
 private fun DrawScope.needle(t: Long) {

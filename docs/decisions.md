@@ -604,7 +604,9 @@ Design "Wave 2b", approved:
   and 32 of them, six, six and four per category), a plan that interleaves each room question with
   its Lock, and a corridor worked out from the reveals (nothing extra stored). Logo "Trivia
   Escape" with the bulb and an exit door; a six-beat tutorial with a new recording. Design:
-  `docs/design/game-screens/escape.html`.
+  `docs/design/game-screens/escape.html`. The launcher preview and the game page's stage are a
+  haunted corridor (cobwebs, crooked portraits, the open exit door); in the preview the gang heads
+  for the door, one padlocked, Leo a ghost at the back; on the stage two bats flap about.
 
 ### D37. A join code on every game screen, to watch (2026-12-24)
 - **Why:** once a game had started the TV showed no join code, so someone arriving mid-game had no

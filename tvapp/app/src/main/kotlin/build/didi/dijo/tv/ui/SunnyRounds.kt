@@ -174,14 +174,18 @@ private fun Lightbulb(lit: Boolean) {
 @Composable
 internal fun BoxScope.WritingRound(prompt: String, players: List<Member>, r: TvRound) {
     SlantBanner(prompt)
-    val cols = if (players.size > 8) 6 else minOf(players.size, 4).coerceAtLeast(1)
-    val card = if (players.size > 8) 130 else 170
-    Column(Modifier.absoluteOffset(70.u, 205.u).width(900.u), verticalArrangement = Arrangement.spacedBy(18.u)) {
-        players.chunked(cols).forEachIndexed { row, line ->
-            Row(horizontalArrangement = Arrangement.spacedBy(22.u)) {
-                line.forEachIndexed { k, p ->
-                    val done = p.id in r.answered
-                    PersonCard(p, card, tilt = if ((row + k) % 2 == 0) -3f else 3f, faded = !done, tag = if (done) "Written ✓" else "Writing…")
+    // Two even rows for five to eight (3 + 3, 4 + 4), one row for fewer.
+    val cols = when { players.size > 8 -> 6; players.size > 4 -> (players.size + 1) / 2; else -> players.size.coerceAtLeast(1) }
+    // Fewer people, bigger cards, centred in the stage: a small group doesn't huddle in a corner.
+    val card = when { players.size > 8 -> 130; players.size > 4 -> 160; players.size == 4 -> 195; else -> 230 }
+    Box(Modifier.absoluteOffset(40.u, 185.u).size(1200.u, 410.u), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.u)) {
+            players.chunked(cols).forEachIndexed { row, line ->
+                Row(horizontalArrangement = Arrangement.spacedBy(if (players.size <= 4) 34.u else 22.u)) {
+                    line.forEachIndexed { k, p ->
+                        val done = p.id in r.answered
+                        PersonCard(p, card, tilt = if ((row + k) % 2 == 0) -3f else 3f, faded = !done, tag = if (done) "Written ✓" else "Writing…")
+                    }
                 }
             }
         }
@@ -198,7 +202,7 @@ internal fun PersonCard(p: Member, size: Int, tilt: Float, faded: Boolean = fals
     ) {
         Avatar(p.character, (size * 0.62f).toInt().u, label = p.name)
         SText(p.name, if (size > 200) 30 else if (size > 150) 24 else 19, weight = FontWeight.Black)
-        if (tag != null) SText(tag, 15, color = if (faded) Sunny.InkMute else Sunny.Ink, weight = FontWeight.ExtraBold)
+        if (tag != null) SText(tag, if (size > 200) 19 else 15, color = if (faded) Sunny.InkMute else Sunny.Ink, weight = FontWeight.ExtraBold)
     }
 }
 

@@ -216,6 +216,53 @@ const PLAYS = {
     return '';
   },
 
+  // Quip Clash: everyone writes a secret prompt; each round everyone answers one, votes for the
+  // funniest (never their own), and the driver shows who wrote what.
+  async 'quip-clash'(all) {
+    const PROMPTS = { Ama: 'A terrible name for a boat', Kwesi: 'The worst superpower to have', Leo: 'What your cat is really thinking' };
+    // Each player's answer to each prompt (the game plays them in its own order).
+    const ANSWERS = {
+      boat: { Ama: 'Unsinkable II', Kwesi: 'The Leaky Biscuit', Leo: 'Captain Soggy' },
+      superpower: { Ama: 'Sneezing glitter', Kwesi: 'Always knowing the time', Leo: 'Talking to pigeons only' },
+      cat: { Ama: 'You are my servant now', Kwesi: 'Feed me or else', Leo: 'I knocked it off on purpose' },
+    };
+    const ROUNDS = 3;
+    // Which of the other answers each player votes for, round by round (0 or 1).
+    const PICK = [{ Ama: 1, Kwesi: 0, Leo: 0 }, { Ama: 0, Kwesi: 1, Leo: 1 }, { Ama: 1, Kwesi: 1, Leo: 0 }];
+    await see(all.Ama, 'Your secret prompt');
+    await pause(3000);
+    await Promise.all(Object.entries(all).map(async ([n, p], i) => {
+      await pause(i * 900);
+      const box = p.locator('[data-blank]').first();
+      await box.click();
+      await box.pressSequentially(PROMPTS[n], { delay: 90 });
+      await tap(p, 'Send');
+    }));
+    for (let r = 0; r < ROUNDS; r++) {
+      await see(all.Ama, 'Write your best answer', 60000);
+      const asked = (await all.Ama.locator('#app').innerText()).toLowerCase();
+      const answers = ANSWERS[Object.keys(ANSWERS).find((k) => asked.includes(k))];
+      await pause(3000);
+      await Promise.all(Object.entries(all).map(async ([n, p], i) => {
+        await pause(i * 1200);
+        await type(p, '#answer', answers[n]);
+        await tap(p, 'Send');
+      }));
+      await see(all.Ama, 'Which answer wins?', 30000);
+      await pause(3500);
+      for (const [n, p] of Object.entries(all)) {
+        await pause(1400);
+        await p.locator('.option:not(.own)').nth(PICK[r][n]).click();
+      }
+      await see(all.Ama, 'Votes are in');
+      await pause(2000);
+      await tap(all.Ama, 'Show who wrote what');
+      await pause(7000);
+      await tap(all.Ama, r < ROUNDS - 1 ? 'Next round' : 'End game now');
+    }
+    return '';
+  },
+
   // Heads Up: each player takes the hot seat for a timed turn; the others see the word on their
   // phones and help, and the hot seat taps Got it (or Pass) as they guess.
   async 'heads-up'(all) {

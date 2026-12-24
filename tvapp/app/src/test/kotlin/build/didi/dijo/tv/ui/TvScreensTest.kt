@@ -438,6 +438,10 @@ class TvScreensTest {
         save("32-imp-talk")
         compose.onNodeWithText("Talk it over!").assertExists()
         repeat(2) { night.next("ama"); repeat(4) { say() } }
+        refresh()
+        save("32b-imp-every-clue")
+        // Every clue from all three turns is on the TV, the long ones and the last ones too.
+        listOf("gravy", "Christmas", "stuffing", "leftovers", "basted").forEach { compose.onNodeWithText(it, substring = true).assertExists() }
         night.next("ama")
         val others = listOf("ama", "kwesi", "leo", "maya").filter { it != imp }
         others.take(2).forEach { night.answer(it, js("""{"choice":"$imp"}""")) }

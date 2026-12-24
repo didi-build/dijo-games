@@ -171,7 +171,7 @@ private fun BoxScope.Suspects(order: List<String>, clues: Map<String, List<Strin
         val said = clues[id].orEmpty().filterNotNull()
         val talking = id == speaker
         Column(Modifier.absoluteOffset(x.u, y.u).width(step.u), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.u)) {
-            Bubble(if (talking) "…" else said.joinToString(" · ").ifEmpty { "?" }, fill = if (talking) Sunny.Sun else Color.White, empty = said.isEmpty() && !talking, small = n > 6)
+            Bubble(if (talking) listOf("…") else said.ifEmpty { listOf("?") }, fill = if (talking) Sunny.Sun else Color.White, empty = said.isEmpty() && !talking, small = n > 6, maxWidth = step - 20)
             Avatar(m.character, size.u, label = m.name)
             SText(m.name, if (n > 6) 18 else 22, weight = FontWeight.Black)
             if (voted != null) SText(if (id in voted) "Voted ✓" else "…", 16, color = if (id in voted) Sunny.Ink else Sunny.InkMute, weight = FontWeight.ExtraBold)
@@ -179,14 +179,28 @@ private fun BoxScope.Suspects(order: List<String>, clues: Map<String, List<Strin
     }
 }
 
+/**
+ * A player's clues so far, one per line (so every turn's clue shows, however long): the type steps
+ * down as the clues get longer, and a long clue wraps rather than being cut off.
+ */
 @Composable
-private fun Bubble(text: String, fill: Color, empty: Boolean = false, small: Boolean = false) {
+private fun Bubble(lines: List<String>, fill: Color, empty: Boolean = false, small: Boolean = false, maxWidth: Int = 240) {
     val shape = RoundedCornerShape(20.u)
+    val longest = lines.maxOf { it.length }
+    val size = when {
+        lines.size == 1 && longest <= 10 -> 30
+        longest <= 12 -> 26
+        longest <= 18 -> 22
+        else -> 19
+    }.let { if (small) it * 3 / 4 else it }
     Box(
-        Modifier.widthIn(max = 240.u).drop(if (empty) Color.Transparent else Sunny.Ink, shape, 5.u).background(fill, shape)
+        Modifier.widthIn(max = maxWidth.u).drop(if (empty) Color.Transparent else Sunny.Ink, shape, 5.u).background(fill, shape)
             .border(4.u, if (empty) Sunny.InkMute else Sunny.Ink, shape).padding(horizontal = 16.u, vertical = 6.u),
     ) {
-        Text(text, color = if (empty) Sunny.InkMute else Sunny.Ink, fontFamily = Dijo.Display, fontWeight = FontWeight.Black, fontSize = (if (small) 20 else 30).us, maxLines = 2, textAlign = TextAlign.Center)
+        Text(
+            lines.joinToString("\n"), color = if (empty) Sunny.InkMute else Sunny.Ink, fontFamily = Dijo.Display, fontWeight = FontWeight.Black,
+            fontSize = size.us, lineHeight = (size * 1.12f).us, maxLines = lines.size * 2, textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -200,7 +214,8 @@ private fun Magnifier() {
     val still = reducedMotion()
     val t = rememberInfiniteTransition(label = "magnifier")
     val f by t.animateFloat(0f, 1f, infiniteRepeatable(tween(2_400), RepeatMode.Reverse), label = "sweep")
-    val x = 930 + if (still) 0f else (-120f + 160f * f)
+    // Its sweep stays right of the players (the fourth stands up to x 930), breaking in from the edge.
+    val x = 1000 + if (still) 0f else (-40f + 90f * f)
     Box(Modifier.absoluteOffset(x.u, 250.u).rotate(-20f + (if (still) 0f else 14f * f))) {
         val ring = 9.u
         Canvas(Modifier.size(330.u)) {

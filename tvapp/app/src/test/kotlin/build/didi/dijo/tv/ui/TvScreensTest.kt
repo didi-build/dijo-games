@@ -513,9 +513,12 @@ class TvScreensTest {
         fun draw(who: String) = doodle.forEachIndexed { i, p -> night.answer(who, js("""{"draw":{"id":${i + 1},"c":${if (i == 5) 2 else if (i >= 3) 4 else 0},"w":${if (i == 0) 1 else 0},"p":$p}}""")) }
 
         night.pickGame(games.first { it.id == "pictionary" }); everyone(); night.start("ama")
-        listOf("ama", "kwesi", "leo", "maya").forEachIndexed { i, who -> night.answer(who, js("""{"texts":["Teapot$i","Kite$i"]}""")) }
         refresh()
         show()
+        save("38b-pic-writing")
+        compose.onNodeWithText("Everyone writes two things for the others to draw").assertExists() // the game's own words
+        listOf("ama", "kwesi", "leo", "maya").forEachIndexed { i, who -> night.answer(who, js("""{"texts":["Teapot$i","Kite$i"]}""")) }
+        refresh()
         save("39-pic-choosing")
         compose.onNodeWithText("Ama is picking a word").assertExists()
         night.answer("ama", js("""{"pick":0}"""))

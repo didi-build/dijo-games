@@ -20,7 +20,8 @@ import build.didi.dijo.tv.core.game.block.Stroke
 
 // Drawings from the phones (D31), as the drawing games show them (SunnyDrawing.kt).
 
-private val Paper = Color(0xFFF6F3EA)
+/** White, as the phones draw on. */
+private val Paper = Color.White
 
 /** A drawing on paper, scaled to fit. */
 @Composable

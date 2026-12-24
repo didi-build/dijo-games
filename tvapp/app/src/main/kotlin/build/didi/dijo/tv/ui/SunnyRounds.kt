@@ -95,7 +95,7 @@ fun SunnyRoundScreen(g: TvGame, r: TvRound, now: Long) {
         }
         when (val c = r.content) {
             is GuessContent -> GuessRound(c, r, names)
-            is InputContent -> WritingRound(if (c.count > 1) "Everyone writes ${c.count} secret prompts" else "Everyone writes a secret prompt", g.players, r)
+            is InputContent -> WritingRound(writingHeadline(c), g.players, r)
             is MostLikelyContent -> MostLikelyRound(c, r, g.players, names)
             is QuipWriteContent -> WritingRound(c.prompt, g.players, r)
             is QuipVoteContent -> QuipVoteRound(c, r, names)
@@ -169,6 +169,17 @@ private fun Lightbulb(lit: Boolean) {
 }
 
 // ---- Writing (secret prompts, Quip Clash answers) ----
+
+/**
+ * The banner while everyone writes, from the game's own instruction to the phones: its first
+ * sentence, said of everyone ("Write two things for the others to draw. …" becomes "Everyone
+ * writes two things for the others to draw"), without an example after ", like".
+ */
+internal fun writingHeadline(c: InputContent): String {
+    val first = c.prompt.substringBefore(". ").substringBefore(", like ").trim().trimEnd('.', ' ')
+    if (first.startsWith("Write ")) return "Everyone writes " + first.removePrefix("Write ")
+    return if (c.count > 1) "Everyone writes ${c.count} secret prompts" else "Everyone writes a secret prompt"
+}
 
 /** Everyone's character as a card: lit with a tick once they've sent it, faded while writing. */
 @Composable

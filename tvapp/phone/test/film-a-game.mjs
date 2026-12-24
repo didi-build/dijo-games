@@ -59,6 +59,12 @@ const FAKE_CLUES = ['tasty', 'dinner', 'golden'];
 
 /** A doodle a person might draw, as pen strokes on a 0..1 square, drawn on the phone's pad. */
 const DOODLES = {
+  snowman: [[...Array(21)].map((_, i) => [0.5 + 0.17 * Math.cos(i / 20 * 2 * Math.PI), 0.68 + 0.17 * Math.sin(i / 20 * 2 * Math.PI)]),
+    [...Array(17)].map((_, i) => [0.5 + 0.11 * Math.cos(i / 16 * 2 * Math.PI), 0.37 + 0.11 * Math.sin(i / 16 * 2 * Math.PI)]),
+    [[0.46, 0.34], [0.465, 0.345]], [[0.54, 0.34], [0.545, 0.345]], [[0.5, 0.39], [0.6, 0.41], [0.5, 0.42]],
+    [[0.38, 0.22], [0.62, 0.22]], [[0.42, 0.22], [0.42, 0.1], [0.58, 0.1], [0.58, 0.22]]],
+  tree: [[[0.45, 0.9], [0.45, 0.62], [0.55, 0.62], [0.55, 0.9]],
+    [[0.5, 0.12], [0.28, 0.42], [0.38, 0.42], [0.22, 0.64], [0.78, 0.64], [0.62, 0.42], [0.72, 0.42], [0.5, 0.12]]],
   sun: [[...Array(25)].map((_, i) => [0.5 + 0.2 * Math.cos(i / 24 * 2 * Math.PI), 0.5 + 0.2 * Math.sin(i / 24 * 2 * Math.PI)]),
     ...[...Array(8)].map((_, i) => { const a = i / 8 * 2 * Math.PI; return [[0.5 + 0.27 * Math.cos(a), 0.5 + 0.27 * Math.sin(a)], [0.5 + 0.4 * Math.cos(a), 0.5 + 0.4 * Math.sin(a)]]; })],
   house: [[[0.2, 0.85], [0.2, 0.45], [0.8, 0.45], [0.8, 0.85], [0.2, 0.85]], [[0.15, 0.48], [0.5, 0.15], [0.85, 0.48]], [[0.43, 0.85], [0.43, 0.62], [0.57, 0.62], [0.57, 0.85]]],
@@ -68,7 +74,7 @@ const DOODLES = {
 };
 
 /** Draws a doodle on the page's pad, stroke by stroke, at drawing speed. */
-async function doodle(page, name) {
+async function doodle(page, name, strokePause = 250) {
   const box = await page.locator('canvas.pad').boundingBox();
   for (const stroke of DOODLES[name]) {
     const [x0, y0] = stroke[0];
@@ -76,7 +82,7 @@ async function doodle(page, name) {
     await page.mouse.down();
     for (const [x, y] of stroke.slice(1)) await page.mouse.move(box.x + x * box.width, box.y + y * box.height, { steps: 4 });
     await page.mouse.up();
-    await pause(250);
+    await pause(strokePause);
   }
 }
 
@@ -125,6 +131,45 @@ const PLAYS = {
     await tap(all.Ama, 'End game now');
     return `imposter ${imposter}`;
   },
+  // Doodle Dash: everyone writes two things to draw; then each takes a turn drawing one, live on
+  // the TV, while the others race to guess it on their phones (a wrong guess first, sometimes).
+  async pictionary(all) {
+    const WRITE = { Ama: ['House', 'Snowman'], Kwesi: ['Sun', 'Tree'], Leo: ['Fish', 'Snowman'] };
+    const WRONG = { House: 'Shed', Snowman: 'Ghost', Sun: 'Flower', Tree: 'Arrow', Fish: 'Lemon' };
+    await see(all.Ama, 'Write two things', 30000).catch(() => {});
+    await pause(3000);
+    await Promise.all(Object.entries(all).map(async ([n, p], i) => {
+      await pause(i * 900);
+      const boxes = p.locator('[data-blank]');
+      for (let k = 0; k < 2; k++) { await boxes.nth(k).click(); await boxes.nth(k).pressSequentially(WRITE[n][k], { delay: 110 }); await pause(400); }
+      await tap(p, 'Send');
+    }));
+    const names = Object.keys(all);
+    for (const drawer of names) {
+      const d = all[drawer];
+      await see(d, `${drawer}, you're drawing!`, 90000);
+      await pause(3000);
+      // Pick a word with a doodle (the others wrote them), else the first offered.
+      const offered = await d.locator('.word-choice b').allInnerTexts();
+      const pick = Math.max(0, offered.findIndex((w) => DOODLES[w.trim().toLowerCase()]));
+      const word = offered[pick].trim();
+      await d.locator('.word-choice').nth(pick).click();
+      await see(d, 'only you see it');
+      const [first, second] = names.filter((n) => n !== drawer);
+      const guess = async (n, text) => { await type(all[n], '#answer', text); await tap(all[n], 'Guess'); };
+      await Promise.all([
+        DOODLES[word.toLowerCase()] ? doodle(d, word.toLowerCase(), 900) : pause(6000),
+        (async () => { await pause(4500); if (WRONG[word]) { await guess(first, WRONG[word]); await pause(2500); } await guess(first, word.toLowerCase()); })(),
+        (async () => { await pause(10000); await guess(second, word.toLowerCase()); })(),
+      ]);
+      await pause(4500);
+    }
+    await see(all.Ama, 'Everyone has drawn', 90000);
+    await pause(5000);
+    await tap(all.Ama, (await shows(all.Ama, 'End game now')) ? 'End game now' : 'See the results');
+    return '';
+  },
+
   // Mixed Signals: everyone writes, then the phones pass round (draw, guess, draw, guess), all at
   // once; then the driver shows each chain step by step and everyone votes its funniest moment.
   async telestrations(all) {

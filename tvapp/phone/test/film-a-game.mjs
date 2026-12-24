@@ -263,6 +263,55 @@ const PLAYS = {
     return '';
   },
 
+  // Wavelength: each round one player sees the secret target on the scale and gives a clue that
+  // fits it; the others turn their dials; the driver shows the target and the points.
+  async wavelength(all) {
+    // A clue for each scale, for a target low, in the middle, or high on it.
+    const CLUES = {
+      'Cold': ['Ice cream', 'A cup of tea', 'Lava'],
+      'Underrated': ['Naps', 'Pizza', 'Avocado toast'],
+      'Useless': ['A chocolate teapot', 'A spork', 'Duct tape'],
+      'Normal pet': ['A goldfish', 'A rabbit', 'A tarantula'],
+      'Bad movie': ['Sharknado', 'A rom-com', 'The Lion King'],
+    };
+    const ROUNDS = 3;
+    for (let r = 0; r < ROUNDS; r++) {
+      // Whoever's phone says they're the clue-giver this round.
+      let giver = null;
+      for (let t = 0; t < 300 && !giver; t++) {
+        for (const [n, p] of Object.entries(all)) if (await shows(p, "You're the clue-giver")) giver = n;
+        if (!giver) await pause(100);
+      }
+      if (!giver) throw new Error(`no clue-giver (round ${r + 1})`);
+      const g = all[giver];
+      await pause(3500);
+      const at = parseFloat((await g.locator('.scale .pin.target').first().getAttribute('style')).match(/left:\s*([\d.]+)%/)[1]);
+      const left = (await g.locator('.scale .ends span').first().innerText()).trim();
+      const clue = (CLUES[left] || ['Not much', 'Somewhere in the middle', 'Very much'])[at < 34 ? 0 : at < 67 ? 1 : 2];
+      await type(g, '#answer', clue);
+      await tap(g, 'Send clue');
+      // The others turn their dials: one close to the target, one further off.
+      const guessers = Object.keys(all).filter((n) => n !== giver);
+      await pause(2500);
+      for (const [k, n] of guessers.entries()) {
+        const p = all[n];
+        await see(p, clue, 30000);
+        await pause(1800);
+        const aim = Math.max(2, Math.min(98, Math.round(at + (k === 0 ? 4 : -17) * (at > 50 ? 1 : -1))));
+        const dial = p.locator('[data-dial]').first();
+        // Turn it in a few steps, as a thumb would; the last dial in closes the round, so it's set once.
+        const steps = k < guessers.length - 1 ? [Math.round((50 + aim) / 2), aim] : [aim];
+        for (const v of steps) { await dial.fill(String(v)); await pause(450); }
+      }
+      await see(all.Ama, 'Dials are in', 60000);
+      await pause(2000);
+      await tap(all.Ama, 'Show the target');
+      await pause(7000);
+      await tap(all.Ama, r < ROUNDS - 1 ? 'Next round' : 'End game now');
+    }
+    return '';
+  },
+
   // Heads Up: each player takes the hot seat for a timed turn; the others see the word on their
   // phones and help, and the hot seat taps Got it (or Pass) as they guess.
   async 'heads-up'(all) {

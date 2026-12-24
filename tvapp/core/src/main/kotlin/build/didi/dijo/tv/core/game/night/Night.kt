@@ -94,7 +94,8 @@ class Night(
     /** Watchers react; at most one reaction per member every [REACTION_GAP_MS]. */
     fun react(id: String, emoji: String): Outcome {
         val s = session ?: return Outcome.Refused(Refusal.WRONG_PHASE)
-        if (s.roleOf(id) != Role.WATCHER) return Outcome.Refused(Refusal.NOT_A_MEMBER)
+        // Players and watchers both react (D39); someone still deciding, or not in the game, can't.
+        if (s.roleOf(id) != Role.WATCHER && s.roleOf(id) != Role.PLAYER) return Outcome.Refused(Refusal.NOT_A_MEMBER)
         if (emoji !in REACTIONS) return Outcome.Refused(Refusal.INVALID)
         val now = clock()
         if (now - (lastReactionAt[id] ?: Long.MIN_VALUE / 2) < REACTION_GAP_MS) return Outcome.Refused(Refusal.TOO_SOON)

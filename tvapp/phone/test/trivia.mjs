@@ -53,6 +53,15 @@ try {
   await tap(ada, 'Start game');
   await see(kofi, 'The Hall · room 1 of 5');
   await shot('Kofi', 'room-question');
+  // Players react too (D39): the 🎉 tab slides out the emoji; the TV takes Kofi's.
+  await kofi.locator('.rtab-btn').click();
+  await kofi.locator('.rtab.open .reaction').first().waitFor();
+  await shot('Kofi', 'react-tray');
+  await kofi.locator('.rtab .reaction').first().click();
+  await kofi.waitForTimeout(400);
+  if (await kofi.getByText("That didn't work").count()) throw new Error("the TV refused a player's reaction");
+  await kofi.locator('.rtab-btn').click();
+  if (await kofi.locator('.rtab.open').count()) throw new Error('the reaction tab should close again');
   console.log("PASS: Trivia categories picked on the driver's phone only");
 
   // Play it out. Each phone does whatever its screen asks; Ada drives. Ada always picks the first

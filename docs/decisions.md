@@ -233,7 +233,7 @@ _Superseded by D17._
   open asks you straight away.
 - When a game reaches its maximum players, everyone else becomes a watcher automatically.
 - The first player to opt in drives that game (Start, Next, End on their phone).
-- Watchers can send reactions (6 emoji) that float up the TV with their character.
+- Watchers can send reactions (6 emoji) that float up the TV with their character. (D39: players too.)
 - Rejoining with the same name restores you (identity is the name, as in Doot).
 
 ### D23. Player characters: colour × shape × face (2026-12-10)
@@ -622,10 +622,18 @@ Design "Wave 2b", approved:
 - **What (locked):** the TV plays a sound as a game moves: a big whoosh as it starts, a whoosh as each
   round or step slides in, a pop when someone's answer is in, a ding at the reveal, a buzz when it's
   bad news for someone (a Fake Out imposter caught, a Trivia Escape player locked in or turned into a
-  ghost), a high pop when a watcher's reaction floats up, and a sparkle as the final results drop in.
+  ghost), a high pop when a reaction floats up, and a sparkle as the final results drop in.
   The music button mutes them with the rest. Worked out from each change of the TV's state
   (`core/game/tv/GameCues.kt`), so one change never sounds twice. The sounds are synthesized by
   `tvapp/scripts/render-game-sounds.py`, the same ones as the trailer's.
+
+### D39. Players react too (2026-12-24)
+- **Why:** reactions were for watchers only; the owner wanted everyone to be able to send one.
+- **What (locked):** players and watchers both send the six emoji to the TV, with the same spam
+  limit; someone still deciding whether they're in can't. A player's phone has a small 🎉 tab on its
+  right edge that slides out the emoji (✕ closes it), so it never takes space from the answers;
+  watchers keep the emoji on their screen, and everyone gets the tab on the results. Changes the
+  watchers-only rule of D22 and D35.
 
 ## Proposed (awaiting approval)
 

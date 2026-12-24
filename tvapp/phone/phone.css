@@ -234,3 +234,11 @@ canvas.pad { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 18
 .esc-chip.on { background: var(--lime); box-shadow: var(--drop); }
 .esc-chip.off { opacity: .4; }
 @media (prefers-reduced-motion: reduce) { .esc-slots.wrong { animation: none; } }
+
+/* Players' reactions (D39): a tab on the right edge that slides out the six emoji. */
+.rtab { position: fixed; right: 0; top: 52%; z-index: 40; display: flex; align-items: center; gap: 0; }
+.rtab-btn { width: 50px; height: 58px; border: var(--edge); border-right: 0; border-radius: 18px 0 0 18px; background: #fff; box-shadow: -3px 4px 0 var(--ink); font-size: 26px; line-height: 1; padding: 0; }
+.rtab.open .rtab-btn { font: 900 20px/1 var(--display); color: var(--ink); }
+.rtab-tray { display: none; position: relative; grid-template-columns: repeat(2, 56px); gap: 8px; padding: 10px; margin-right: -3px; background: #fff; border: var(--edge); border-radius: 20px 0 0 20px; box-shadow: -3px 4px 0 var(--ink); }
+.rtab.open .rtab-tray { display: grid; }
+.rtab-tray .reaction { height: 56px; font-size: 28px; border-radius: 16px; }

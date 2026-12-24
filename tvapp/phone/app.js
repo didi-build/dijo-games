@@ -126,8 +126,17 @@
     screen = name;
     picker = null;
     app.innerHTML = html;
+    // Players react too (D39): a 🎉 tab on the right edge slides out the emoji. Watchers have them on their screen.
+    if (g && g.phase !== 'lobby' && (you.role === 'player' || g.phase === 'results')) app.insertAdjacentHTML('beforeend', reactTab());
     mountPad();
     tickTimers();
+  }
+
+  let trayOpen = false;
+  function reactTab() {
+    const tray = REACTIONS.map((e, i) => `<button type="button" class="reaction" data-act="react" data-i="${i}" aria-label="Send ${e}">${e}</button>`).join('');
+    return `<div class="rtab${trayOpen ? ' open' : ''}"><div class="rtab-tray" aria-label="Send a reaction to the TV">${tray}</div>
+      <button type="button" class="rtab-btn" data-act="tray" aria-label="${trayOpen ? 'Close reactions' : 'React on the TV'}" aria-expanded="${trayOpen}">${trayOpen ? '✕' : '🎉'}</button></div>`;
   }
 
   function tonight() {
@@ -1279,6 +1288,7 @@
       case 'reveal': return send({ t: 'reveal' });
       case 'next': return send({ t: 'next' });
       case 'end': return send({ t: 'end' });
+      case 'tray': trayOpen = !trayOpen; render(); return;
       case 'react': {
         send({ t: 'react', emoji: REACTIONS[i] });
         const fly = document.createElement('span');

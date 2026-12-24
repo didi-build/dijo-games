@@ -233,18 +233,19 @@ class NightTest {
 
     // Reactions
 
-    @Test fun `watchers react, players and strangers don't, and spam is slowed down`() {
-        joinAll("Ama", "Leo", "Sam")
+    @Test fun `players and watchers react, someone still deciding doesn't, and spam is slowed down`() {
+        joinAll("Ama", "Leo", "Sam", "Kojo")
         night.pickGame(game())
         night.optIn("ama", true); night.optIn("leo", true); night.optIn("sam", false)
-        assertEquals(refused(Refusal.NOT_A_MEMBER), night.react("ama", "🎉"))
+        assertEquals(refused(Refusal.NOT_A_MEMBER), night.react("kojo", "🎉"), "Kojo hasn't said if he's in")
         assertEquals(refused(Refusal.INVALID), night.react("sam", "🍕"))
+        assertEquals(ok, night.react("ama", "🤣"), "a player reacts too (D39)")
         assertEquals(ok, night.react("sam", "🎉"))
         now = 300
         assertEquals(refused(Refusal.TOO_SOON), night.react("sam", "👀"))
         now = 800
         assertEquals(ok, night.react("sam", "👀"))
-        assertEquals(listOf("🎉", "👀"), night.reactions.map { it.emoji })
+        assertEquals(listOf("🤣", "🎉", "👀"), night.reactions.map { it.emoji })
         now = 5_500
         assertEquals(listOf("👀"), night.reactions.map { it.emoji }, "old ones float away")
     }

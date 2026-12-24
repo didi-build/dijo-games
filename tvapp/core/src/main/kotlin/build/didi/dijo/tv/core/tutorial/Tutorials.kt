@@ -27,32 +27,39 @@ object Tutorials {
             val answers = listOf("Venus", "Mars", "Jupiter", "Saturn")
             listOf(
                 Beat(
-                    "Ten questions, from the categories you pick.", "The driver picks the categories.",
-                    Scene(listOf(Chips(listOf("Geography", "Music", "Sport", "Film & TV", "Science"), off = setOf(2)), Peek(AMA, "Pick topics")))
-                        .cued(0 to "categories", 1 to "driving"),
-                    narration = "Ten questions, from the categories you choose. Whoever's driving picks them on their phone, so skip the ones nobody here would know.",
+                    "You're trapped in a haunted house. Ten questions get you out.", "The driver picks the categories.",
+                    Scene(listOf(Title("The haunted house"), Chips(listOf("Geography", "Music", "Sport", "Film & TV", "Science"), off = setOf(2)), Peek(AMA, "Pick topics")))
+                        .cued(0 to "haunted", 1 to "categories", 2 to "driver"),
+                    narration = "You're all trapped in a haunted house, and trivia is the way out. Ten questions, two in every room, from the categories your driver picks.",
                 ),
                 Beat(
-                    "Read the question on the TV, and answer on your phone.", "Tap one of four answers.",
-                    Scene(listOf(Question(q, answers)), Pose(faces = everyone.associateWith { "wow" })).cued(0 to "question"),
-                    narration = "A question pops up on the TV, with four answers. Everyone picks theirs on their phone, matching the colours and shapes.",
+                    "Answer on your phone. Every right answer is a step towards the exit.", "Tap one of four answers.",
+                    Scene(listOf(Question(q, answers, right = 1), Badge(AMA, "+1"), Badge(KWESI, "+1"), Badge(MAYA, "+1")), Pose(faces = mapOf(LEO to "woozy")))
+                        .cued(0 to "question", 1 to "step"),
+                    narration = "A question pops up on the TV, and everyone answers on their phone. Every right answer moves you one step down the corridor, towards the exit.",
                 ),
                 Beat(
-                    "Be quick: the clock is ticking.", "Locked in? Tap another to change it.",
-                    Scene(listOf(Question(q, answers), Timer(20), Tick(AMA), Tick(KWESI), Tick(MAYA), Tick(LEO)), carried = 1)
-                        .cued(1 to "twenty", 2 to "Changed"),
-                    narration = "Be quick, you've only got twenty seconds. Changed your mind? Just tap another answer before the time runs out.",
+                    "Wrong? You're locked in, and you face a Lock.", "Pick a door, crack a code, or unscramble a word.",
+                    Scene(listOf(Card(LEO, "Locked in!", tone = Tone.BAD), Timer(12)), Pose(spotlight = LEO, faces = mapOf(LEO to "woozy")), poseCue = "locked")
+                        .cued(0 to "locked", 1 to "Lock"),
+                    narration = "Get it wrong and you're locked in. You face a quick Lock on your phone: pick the safe door, crack a code, or unscramble a word.",
                 ),
                 Beat(
-                    "The right answer lights up. One point if you got it.", "Right or wrong, on your phone.",
-                    Scene(listOf(Question(q, answers, right = 1), Badge(AMA, "+1"), Badge(KWESI, "+1"), Badge(MAYA, "+1")), Pose(faces = mapOf(LEO to "woozy")), carried = 1)
-                        .cued(0 to "lights up", 1 to "score"),
-                    narration = "When the time's up, the right answer lights up. Get it right and you score a point.",
+                    "Fail the Lock and you're a ghost, until you catch up with the last one alive.", "Ghosts keep answering.",
+                    Scene(listOf(Stamp("GHOST", over = LEO), Badge(LEO, "+1")), Pose(dim = setOf(LEO), faces = mapOf(LEO to "woozy")), poseCue = "ghost")
+                        .cued(0 to "ghost", 1 to "catch"),
+                    narration = "Fail it and you turn into a ghost. Ghosts keep answering, and catch up with the last one still alive to come back to life.",
                 ),
                 Beat(
-                    "Most right answers wins. New questions every game.", PLAY,
-                    Scene(bars(8, 6, 4, 5) + Crown(AMA), stepMillis = 250).cued(4 to "wins"),
-                    narration = "After ten questions, the most right answers wins. And the TV remembers what you've had, so next time you'll get new ones.",
+                    "Then The Run: tap every right answer to race for the door.", "Tap every right one. A wrong tap costs a step.",
+                    Scene(listOf(Prompt("Tap every planet"), Badge(AMA, "+3"), Badge(KWESI, "+1"), Badge(MAYA, "+2"), Badge(LEO, "−1", Tone.BAD)), stepMillis = 400)
+                        .cued(0 to "Run", 1 to "step"),
+                    narration = "After the last room comes The Run. Tap every right answer: each one is a step forward, but a wrong tap sends you back.",
+                ),
+                Beat(
+                    "The first one alive through the door wins.", PLAY,
+                    Scene(listOf(Trophy(AMA, "Escaped!"), Crown(AMA)), Pose(faces = mapOf(AMA to "wow"))).cued(0 to "door"),
+                    narration = "The first one out of the door wins. The TV remembers your questions, so the next escape brings new ones. Good luck getting out!",
                 ),
             )
         },

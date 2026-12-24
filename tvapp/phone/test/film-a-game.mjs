@@ -87,7 +87,84 @@ async function doodle(page, name, strokePause = 250) {
 }
 
 /** How each game is played, once it's started; returns a note for the log. */
+const answer = () => fetch(BASE + '/__dev/answer').then((r) => r.json());
+
+/** Trivia Escape (D36): who gets each room question wrong, by question, and how each Lock goes. */
+const ESCAPE_WRONG = [['Leo'], ['Kwesi'], ['Ama'], [], [], ['Leo'], [], [], [], []];
+
 const PLAYS = {
+  async trivia(all) {
+    const names = Object.keys(all);
+    const driverTap = async (label) => { await all.Ama.getByRole('button', { name: label, exact: true }).first().waitFor({ timeout: 60000 }); await pause(1800); await tap(all.Ama, label); };
+    for (let q = 0; q < 10; q++) {
+      await all.Ama.locator('.option').first().waitFor({ timeout: 60000 });
+      await pause(4500);
+      const { correct } = await answer();
+      for (const n of names) {
+        await pause(1100);
+        const wrong = ESCAPE_WRONG[q].includes(n);
+        await all[n].locator('.option').nth(wrong ? (correct + 1) % 4 : correct).click();
+      }
+      await driverTap('Reveal the answer');
+      await pause(5500);
+      await driverTap('Next');
+      if (!ESCAPE_WRONG[q].length) continue;
+      // The Lock: whoever was wrong (and alive) faces it.
+      await pause(2500);
+      const lock = await answer();
+      const who = ESCAPE_WRONG[q].find((n) => all[n]);
+      const p = all[who];
+      if (lock.type === 'door') {
+        const safe = q > 0; // the first door is the trap; later ones they get through
+        for (const n of names.filter((x) => x !== who)) { await pause(1500); await all[n].locator('.esc-door').nth(1).click(); }
+        await pause(2500);
+        await p.locator('.esc-door').nth(safe ? 0 : 1).click();
+      } else if (lock.type === 'code') {
+        await pause(2500);
+        for (const k of String(lock.answer)) { await p.locator(`.esc-key[data-k="${k}"]`).click(); await pause(450); }
+        await pause(900);
+        await p.locator('.esc-key.go').click();
+      } else if (lock.type === 'scramble') {
+        await pause(2500);
+        // First the letters as they come (not the word): it shakes. Then the right order.
+        for (let i = 0; i < lock.letters.length; i++) { await p.locator('.esc-tile').nth(i).click(); await pause(350); }
+        await see(p, 'Not quite');
+        await pause(1800);
+        const used = new Set();
+        for (const ch of lock.word) {
+          const i = [...lock.letters].findIndex((c, k) => c === ch && !used.has(k));
+          used.add(i);
+          await p.locator('.esc-tile').nth(i).click();
+          await pause(450);
+        }
+      }
+      await driverTap('Reveal the Lock');
+      await pause(6000);
+      await driverTap('Next');
+    }
+    // The Run: Ama taps every right one, Kwesi slips once, Leo gets most.
+    for (let r = 0; r < 8; r++) {
+      const chip = all.Ama.locator('button.esc-chip').first();
+      if (!(await chip.waitFor({ timeout: 30000 }).then(() => true).catch(() => false))) break;
+      await pause(4000);
+      const { correct } = await answer();
+      const wrong = [0, 1, 2, 3, 4, 5].filter((i) => !correct.includes(i));
+      const PICKS = { Ama: correct, Kwesi: [correct[0], wrong[0]], Leo: correct.slice(0, 2) };
+      for (const n of names) {
+        for (const i of PICKS[n]) { await all[n].locator('button.esc-chip').nth(i).click(); await pause(500); }
+        await pause(400);
+        await all[n].locator('[data-act="esc-run-go"]').click();
+        await pause(900);
+      }
+      await driverTap('Show the answers');
+      await pause(6000);
+      if (await shows(all.Ama, 'Final results')) break;
+      await driverTap('Next');
+    }
+    return '';
+  },
+
+
   async imposter(all) {
     // One case: the secret word (or the imposter's hint), three turns of clues, a vote, a steal.
     await see(all.Ama, 'Case 1 of 3');

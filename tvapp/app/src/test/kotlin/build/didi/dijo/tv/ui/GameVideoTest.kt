@@ -42,6 +42,18 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
+/** The open step's answer as JSON, for scripting a filmed game (Trivia Escape's steps). */
+private fun filmAnswer(play: build.didi.dijo.tv.core.game.block.RoundPlay?): String = when (play) {
+    is build.didi.dijo.tv.core.game.escape.RoomQuestionPlay -> """{"correct":${play.content.guess.correct}}"""
+    is build.didi.dijo.tv.core.game.escape.RunPlay -> """{"correct":[${play.content.correct.sorted().joinToString(",")}]}"""
+    is build.didi.dijo.tv.core.game.escape.LockPlay -> when (val item = play.item) {
+        is build.didi.dijo.tv.core.game.escape.CodeContent -> """{"type":"code","answer":${item.answer}}"""
+        is build.didi.dijo.tv.core.game.escape.ScrambleContent -> """{"type":"scramble","word":"${item.word}","letters":"${play.letters}"}"""
+        else -> """{"type":"door"}"""
+    }
+    else -> "{}"
+}
+
 /**
  * Not a check: films a real game night on the TV. Runs the real game server (phone pages and
  * WebSocket) on the given port and draws the real TV app from the same game, in real time, while
@@ -101,6 +113,9 @@ class GameVideoTest {
             // The remote's OK on the game page's "How to play"; then whether the tutorial's still on.
             post("/__dev/howtoplay") { howToPlay.set(true); call.respondText("ok") }
             get("/__dev/tutorial") { call.respondText(tutorial.get()) }
+            // The film's script only (never the app): the open step's answer, so the players can
+            // be scripted to get it right or wrong on purpose.
+            get("/__dev/answer") { call.respondText(hub.act { filmAnswer(it.session?.play) }) }
         })
         server.start()
         try {

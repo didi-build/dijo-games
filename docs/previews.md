@@ -20,15 +20,16 @@ How to change a script, record the voice or add a new game's tutorial: `docs/tut
 
 ---
 
-## Trivia
+## Trivia Escape
 
 | # | Caption (on screen) | Phones | Scene | Narration (read aloud) |
 |---|---|---|---|---|
-| 1 | Ten questions, from the categories you pick. | The driver picks the categories. | Category chips float in (Geography, Music, Sport, Film & TV…) and settle in a row; Ama taps one and it greys out. | Ten questions, from the categories you choose. Whoever's driving picks them on their phone, so skip the ones nobody here would know. |
-| 2 | Read the question on the TV, and answer on your phone. | Tap one of four answers. | A big question card drops in with four colour-and-shape answers; the four characters look up at it. | A question pops up on the TV, with four answers. Everyone picks theirs on their phone, matching the colours and shapes. |
-| 3 | Be quick: the clock is ticking. | Locked in? Tap another to change it. | A timer ring counts down; a tick pops over each character as they lock in. | Be quick, you've only got twenty seconds. Changed your mind? Just tap another answer before the time runs out. |
-| 4 | The right answer lights up. One point if you got it. | Right or wrong, on your phone. | One answer glows green; "+1" pops over Ama and Kwesi; Leo shrugs. | When the time's up, the right answer lights up. Get it right and you score a point. |
-| 5 | Most right answers wins. New questions every game. | Press OK to play. | Score bars rise under each character; a crown lands on Ama. | After ten questions, the most right answers wins. And the TV remembers what you've had, so next time you'll get new ones. |
+| 1 | You're trapped in a haunted house. Ten questions get you out. | The driver picks the categories. | "The haunted house" title pops up; category chips float in (Geography, Music, Sport, Film & TV…) and settle in a row; Ama taps one and it greys out. | You're all trapped in a haunted house, and trivia is the way out. Ten questions, two in every room, from the categories your driver picks. |
+| 2 | Answer on your phone. Every right answer is a step towards the exit. | Tap one of four answers. | A question card with four answers; the right one glows and "+1" pops over Ama, Kwesi and Maya; Leo looks woozy. | A question pops up on the TV, and everyone answers on their phone. Every right answer moves you one step down the corridor, towards the exit. |
+| 3 | Wrong? You're locked in, and you face a Lock. | Pick a door, crack a code, or unscramble a word. | Leo steps into the spotlight holding a red "Locked in!" card; a timer ring counts down. | Get it wrong and you're locked in. You face a quick Lock on your phone: pick the safe door, crack a code, or unscramble a word. |
+| 4 | Fail the Lock and you're a ghost, until you catch up with the last one alive. | Ghosts keep answering. | A "GHOST" stamp lands on Leo, who fades; then a "+1" over him as he keeps answering. | Fail it and you turn into a ghost. Ghosts keep answering, and catch up with the last one still alive to come back to life. |
+| 5 | Then The Run: tap every right answer to race for the door. | Tap every right one. A wrong tap costs a step. | A "Tap every planet" card; "+3" over Ama, "+1" over Kwesi, "+2" over Maya, a red "−1" over Leo. | After the last room comes The Run. Tap every right answer: each one is a step forward, but a wrong tap sends you back. |
+| 6 | The first one alive through the door wins. | Press OK to play. | Ama holds up an "Escaped!" trophy and a crown lands on her. | The first one out of the door wins. The TV remembers your questions, so the next escape brings new ones. Good luck getting out! |
 
 ## Most Likely To
 

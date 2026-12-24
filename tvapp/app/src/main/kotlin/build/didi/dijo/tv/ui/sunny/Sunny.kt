@@ -63,7 +63,7 @@ internal val GAME_STYLES: Map<String, GameStyle> = mapOf(
     "pictionary" to GameStyle(Color(0xFF3FCB6B), Color(0xFF2A9E4F), "Draw fast. Guess faster.", listOf("Drawing", "Race", "Guess"), "doodle_dash"),
     "quip-clash" to GameStyle(Color(0xFFFF8FC7), Color(0xFFD9609F), "Funniest answer wins.", listOf("Laughs", "Writing", "Votes"), "quip_clash"),
     "telestrations" to GameStyle(Color(0xFFFFB86B), Color(0xFFD98A3A), "Draw it, guess it, lose it.", listOf("Drawing", "Chaos", "Chain"), "mixed_signals"),
-    "trivia" to GameStyle(Color(0xFF5EEAD4), Color(0xFF2BB39C), "Ten quick questions.", listOf("Brains", "Quick", "Chill"), "trivia"),
+    "trivia" to GameStyle(Color(0xFF5EEAD4), Color(0xFF2BB39C), "Answer your way out.", listOf("Brains", "Spooky", "Race"), "trivia"),
     "wavelength" to GameStyle(Color(0xFF8E8CFF), Color(0xFF6260D9), "Read each other's minds.", listOf("Clever", "Talky", "Dial"), "wavelength"),
 )
 

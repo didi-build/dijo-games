@@ -575,6 +575,37 @@ Design "Wave 2b", approved:
   both ("…Leo & Ama!"); Most Likely To uses votes in place of points ("★ 5 votes", "Most called
   out is… Kojo!").
 
+### D36. Trivia becomes Trivia Escape (2026-12-24)
+- **Why:** Trivia felt a bit flat. The owner wanted the drama of a trivia race with a way out, but
+  not a murder theme and nothing borrowed from another game's look, host or minigames. Changes
+  D32's game (its categories and question bank stay; it's still `games/trivia.md`).
+- **The game (locked):** the group is trapped in a haunted house and answers its way out. Five
+  rooms (The Hall, Kitchen, Library, Attic, Cellar; `rooms:` in the game file), two questions each,
+  the rooms taking the chosen categories in turn. The **corridor** to the exit replaces the players'
+  strip on the TV, so everyone's place shows all game: three steps a room, a step forward for every
+  right answer (ghosts too).
+- **Locks (locked):** a living player who gets a question wrong (or doesn't answer) is locked in and
+  faces a Lock straight away, on a red stage. The Locks take turns: **Pick a door** (three doors;
+  the other players secretly vote which one is trapped, ties and no votes settled at random),
+  **Crack the code** (a number question; close enough opens it), **Unscramble** (a jumbled word from
+  the room's category; a wrong order is refused and you try again until the time runs out). 12, 15
+  and 20 seconds. When everyone was right there is no Lock.
+- **Ghosts (locked):** failing a Lock makes you a ghost, drawn see-through in a dashed sheet. You
+  drop to one step behind the last living player (or one step back if you were last already), keep
+  answering and moving, and come back to life when you catch up with the last living player.
+  Nobody is swapped out. The drop is to behind the last living player, not one step, so a leading
+  player who fails isn't "caught up" the moment they become a ghost. If everyone is a ghost, all come
+  back. Ghosts face no Locks and can't leave by the exit.
+- **The Run (locked):** after the rooms, questions with several right answers (tap every right one,
+  then send). Each right tap is a step forward, each wrong one a step back. The first living player
+  to reach the exit wins and ends the game; otherwise it ends after eight. Options are shuffled each
+  game. Results place who escaped, then the living by steps from the door, then the ghosts.
+- **Built as:** our own round types `## code`, `## scramble`, `## run` (escape games only; 48, 48
+  and 32 of them, six, six and four per category), a plan that interleaves each room question with
+  its Lock, and a corridor worked out from the reveals (nothing extra stored). Logo "Trivia
+  Escape" with the bulb and an exit door; a six-beat tutorial with a new recording. Design:
+  `docs/design/game-screens/escape.html`.
+
 ## Proposed (awaiting approval)
 
 _None right now._

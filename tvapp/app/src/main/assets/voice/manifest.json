@@ -2664,103 +2664,115 @@
       "durationMs": 4598
     },
     "trivia-1.mp3": {
-      "text": "Ten questions, from the categories you choose. Whoever's driving picks them on their phone, so skip the ones nobody here would know.",
-      "fingerprint": "686816771f141831",
+      "text": "You're all trapped in a haunted house, and trivia is the way out. Ten questions, two in every room, from the categories your driver picks.",
+      "fingerprint": "0fd734184bbe2ca1",
       "words": [
         [
           0,
           0
         ],
         [
-          4,
-          302
+          7,
+          279
         ],
         [
-          15,
-          894
+          11,
+          430
         ],
         [
-          20,
-          1080
+          19,
+          778
+        ],
+        [
+          22,
+          871
         ],
         [
           24,
-          1196
+          952
         ],
         [
-          35,
-          1753
+          32,
+          1265
         ],
         [
           39,
-          1892
+          1602
         ],
         [
-          47,
-          2798
+          43,
+          1753
+        ],
+        [
+          50,
+          2171
+        ],
+        [
+          53,
+          2299
         ],
         [
           57,
-          3228
+          2403
         ],
         [
-          65,
-          3622
+          61,
+          2577
         ],
         [
-          71,
-          3843
+          66,
+          3402
         ],
         [
-          76,
-          3994
+          70,
+          3657
         ],
         [
-          79,
-          4075
+          81,
+          4516
         ],
         [
           85,
-          4226
+          4748
         ],
         [
-          92,
-          4598
+          88,
+          4888
         ],
         [
-          95,
-          4772
+          94,
+          5178
         ],
         [
           100,
-          5039
+          5515
         ],
         [
-          104,
-          5166
+          105,
+          5689
         ],
         [
           109,
-          5445
+          5782
         ],
         [
-          116,
-          5747
+          120,
+          6327
         ],
         [
-          121,
-          5909
+          125,
+          6467
         ],
         [
-          127,
-          6072
+          132,
+          6780
         ]
       ],
-      "durationMs": 6641
+      "durationMs": 7477
     },
     "trivia-2.mp3": {
-      "text": "A question pops up on the TV, with four answers. Everyone picks theirs on their phone, matching the colours and shapes.",
-      "fingerprint": "53f07fa1f18bb153",
+      "text": "A question pops up on the TV, and everyone answers on their phone. Every right answer moves you one step down the corridor, towards the exit.",
+      "fingerprint": "981ec90d2392d46f",
       "words": [
         [
           0,
@@ -2776,165 +2788,213 @@
         ],
         [
           16,
-          778
+          801
         ],
         [
           19,
-          929
+          940
         ],
         [
           22,
-          1022
+          1033
         ],
         [
           26,
-          1126
+          1138
         ],
         [
           30,
-          1730
+          1904
         ],
         [
-          35,
-          1939
+          34,
+          2113
         ],
         [
-          40,
-          2194
+          43,
+          2496
         ],
         [
-          49,
-          3181
+          51,
+          2810
         ],
         [
-          58,
-          3564
+          54,
+          2902
         ],
         [
-          64,
-          3820
+          60,
+          3042
         ],
         [
-          71,
-          4110
+          67,
+          4122
         ],
         [
-          74,
-          4203
+          73,
+          4435
         ],
         [
-          80,
-          4354
+          79,
+          4632
         ],
         [
-          87,
-          4818
+          86,
+          5004
+        ],
+        [
+          92,
+          5283
         ],
         [
           96,
-          5155
+          5468
         ],
         [
           100,
-          5259
+          5677
         ],
         [
-          108,
-          5642
+          105,
+          5956
         ],
         [
-          112,
-          5770
+          110,
+          6153
+        ],
+        [
+          114,
+          6258
+        ],
+        [
+          124,
+          6792
+        ],
+        [
+          132,
+          7117
+        ],
+        [
+          136,
+          7245
         ]
       ],
-      "durationMs": 6548
+      "durationMs": 7941
     },
     "trivia-3.mp3": {
-      "text": "Be quick, you've only got twenty seconds. Changed your mind? Just tap another answer before the time runs out.",
-      "fingerprint": "ee19458c64623c06",
+      "text": "Get it wrong and you're locked in. You face a quick Lock on your phone: pick the safe door, crack a code, or unscramble a word.",
+      "fingerprint": "8ca7c8570bdf3f3b",
       "words": [
         [
           0,
           0
         ],
         [
-          3,
-          209
+          4,
+          244
         ],
         [
-          10,
-          511
+          7,
+          325
+        ],
+        [
+          13,
+          639
         ],
         [
           17,
-          720
+          743
         ],
         [
-          22,
-          906
+          24,
+          917
         ],
         [
-          26,
-          1068
+          31,
+          1254
         ],
         [
-          33,
-          1347
+          35,
+          2426
         ],
         [
-          42,
-          2345
+          39,
+          2624
         ],
         [
-          50,
-          2647
+          44,
+          2868
         ],
         [
-          55,
-          2786
+          46,
+          2949
         ],
         [
-          61,
-          4040
+          52,
+          3193
         ],
         [
-          66,
-          4249
+          57,
+          3448
         ],
         [
-          70,
-          4493
+          60,
+          3553
         ],
         [
-          78,
-          4783
+          65,
+          3680
         ],
         [
-          85,
-          5108
+          72,
+          4621
+        ],
+        [
+          77,
+          4853
+        ],
+        [
+          81,
+          4969
+        ],
+        [
+          86,
+          5236
         ],
         [
           92,
-          5352
+          5677
         ],
         [
-          96,
-          5445
+          98,
+          5979
         ],
         [
-          101,
-          5654
+          100,
+          6060
         ],
         [
           106,
-          5909
+          6455
+        ],
+        [
+          109,
+          6664
+        ],
+        [
+          120,
+          7187
+        ],
+        [
+          122,
+          7256
         ]
       ],
-      "durationMs": 6455
+      "durationMs": 7895
     },
     "trivia-4.mp3": {
-      "text": "When the time's up, the right answer lights up. Get it right and you score a point.",
-      "fingerprint": "f7f82a8d5e49fd7d",
+      "text": "Fail it and you turn into a ghost. Ghosts keep answering, and catch up with the last one still alive to come back to life.",
+      "fingerprint": "fb53628b78f137fa",
       "words": [
         [
           0,
@@ -2942,74 +3002,106 @@
         ],
         [
           5,
-          221
+          372
         ],
         [
-          9,
-          313
+          8,
+          499
+        ],
+        [
+          12,
+          627
         ],
         [
           16,
-          639
+          755
         ],
         [
-          20,
-          836
+          21,
+          975
         ],
         [
-          24,
-          964
+          26,
+          1173
         ],
         [
-          30,
-          1184
+          28,
+          1242
         ],
         [
-          37,
-          1486
+          35,
+          2310
         ],
         [
-          44,
-          1776
+          42,
+          2798
         ],
         [
-          48,
-          2694
-        ],
-        [
-          52,
-          2914
-        ],
-        [
-          55,
+          47,
           3019
         ],
         [
-          61,
-          3332
+          58,
+          3855
         ],
         [
-          65,
-          3471
+          62,
+          4063
         ],
         [
-          69,
-          3587
+          68,
+          4307
         ],
         [
-          75,
-          3866
+          71,
+          4412
         ],
         [
-          77,
-          3947
+          76,
+          4528
+        ],
+        [
+          80,
+          4632
+        ],
+        [
+          85,
+          4946
+        ],
+        [
+          89,
+          5178
+        ],
+        [
+          95,
+          5445
+        ],
+        [
+          101,
+          5805
+        ],
+        [
+          104,
+          5921
+        ],
+        [
+          109,
+          6084
+        ],
+        [
+          114,
+          6281
+        ],
+        [
+          117,
+          6409
         ]
       ],
-      "durationMs": 4598
+      "durationMs": 7059
     },
     "trivia-5.mp3": {
-      "text": "After ten questions, the most right answers wins. And the TV remembers what you've had, so next time you'll get new ones.",
-      "fingerprint": "1e41eafb9689e922",
+      "text": "After the last room comes The Run. Tap every right answer: each one is a step forward, but a wrong tap sends you back.",
+      "fingerprint": "5f51337419096e99",
       "words": [
         [
           0,
@@ -3021,86 +3113,197 @@
         ],
         [
           10,
-          534
+          430
         ],
         [
-          21,
-          1103
+          15,
+          708
         ],
         [
-          25,
-          1219
+          20,
+          987
+        ],
+        [
+          26,
+          1289
         ],
         [
           30,
-          1474
+          1405
         ],
         [
-          36,
-          1707
+          35,
+          2310
         ],
         [
-          44,
-          2113
+          39,
+          2717
         ],
         [
-          50,
-          2868
+          45,
+          3053
         ],
         [
-          54,
-          3042
+          51,
+          3274
         ],
         [
-          58,
-          3146
+          59,
+          4435
         ],
         [
-          61,
-          3506
+          64,
+          4702
+        ],
+        [
+          68,
+          4946
         ],
         [
           71,
-          3901
-        ],
-        [
-          76,
-          4040
-        ],
-        [
-          83,
-          4249
-        ],
-        [
-          88,
           5085
         ],
         [
+          73,
+          5155
+        ],
+        [
+          78,
+          5445
+        ],
+        [
+          87,
+          5979
+        ],
+        [
           91,
-          5259
+          6223
         ],
         [
-          96,
-          5468
+          93,
+          6316
         ],
         [
-          101,
-          5666
+          99,
+          6641
         ],
         [
-          108,
-          5851
+          103,
+          6966
         ],
         [
-          112,
+          109,
+          7198
+        ],
+        [
+          113,
+          7314
+        ]
+      ],
+      "durationMs": 7988
+    },
+    "trivia-6.mp3": {
+      "text": "The first one out of the door wins. The TV remembers your questions, so the next escape brings new ones. Good luck getting out!",
+      "fingerprint": "1236101519dd3767",
+      "words": [
+        [
+          0,
+          0
+        ],
+        [
+          4,
+          186
+        ],
+        [
+          10,
+          430
+        ],
+        [
+          14,
+          569
+        ],
+        [
+          18,
+          697
+        ],
+        [
+          21,
+          789
+        ],
+        [
+          25,
+          894
+        ],
+        [
+          30,
+          1149
+        ],
+        [
+          36,
+          1939
+        ],
+        [
+          40,
+          2101
+        ],
+        [
+          43,
+          2426
+        ],
+        [
+          53,
+          2786
+        ],
+        [
+          58,
+          2937
+        ],
+        [
+          69,
+          3611
+        ],
+        [
+          72,
+          3808
+        ],
+        [
+          76,
+          3924
+        ],
+        [
+          81,
+          4226
+        ],
+        [
+          88,
+          4679
+        ],
+        [
+          95,
+          5039
+        ],
+        [
+          99,
+          5213
+        ],
+        [
+          105,
           6002
         ],
         [
-          116,
-          6177
+          110,
+          6188
+        ],
+        [
+          115,
+          6339
+        ],
+        [
+          123,
+          6618
         ]
       ],
-      "durationMs": 6873
+      "durationMs": 7152
     },
     "wavelength-1.mp3": {
       "text": "Each round, one player is the clue-giver. Only their phone shows the secret target, somewhere on a scale, like cold to hot.",

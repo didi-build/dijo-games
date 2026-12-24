@@ -330,5 +330,6 @@ private fun BoxScope.ResultsBar(onPlayAgain: () -> Unit, onBack: () -> Unit, pla
         SunnyButton("Back to games", onBack)
         Spacer(Modifier.weight(1f))
         SText(hint, 18, color = Sunny.InkSoft, weight = FontWeight.ExtraBold)
+        build.didi.dijo.tv.ui.sunny.WatchQr("Scan to join\nthe next game")
     }
 }

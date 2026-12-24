@@ -609,6 +609,7 @@ class TvScreensTest {
         compose.onNodeWithTag("room").assertExists()
         compose.onNodeWithTag("corridor").assertExists()
         compose.onNodeWithTag("player-strip").assertDoesNotExist()
+        compose.onNodeWithTag("watch-qr").assertExists() // someone arriving now can still scan in to watch
 
         ask(wrong = setOf("maya")); night.reveal("ama"); refresh()
         save("48b-escape-reveal")
@@ -666,6 +667,7 @@ class TvScreensTest {
         settle(6_000)
         save("49-escape-results")
         compose.onNodeWithText("★ escaped!").assertExists()
+        compose.onNodeWithTag("watch-qr").assertExists()
     }
 
     /** Screens the prototype walkthrough needs that the other tests don't stop on. */

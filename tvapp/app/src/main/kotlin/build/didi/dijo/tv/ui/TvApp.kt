@@ -88,7 +88,11 @@ fun TvApp(
     update: UpdateUi,
     actions: TvActions,
     intro: Boolean = false,
-) = LiveCharacters { TvAppBody(tv, games, joinUrl, joinAddress, now, musicOn, update, actions, intro) }
+) = LiveCharacters {
+    androidx.compose.runtime.CompositionLocalProvider(build.didi.dijo.tv.ui.sunny.LocalJoinUrl provides joinUrl) {
+        TvAppBody(tv, games, joinUrl, joinAddress, now, musicOn, update, actions, intro)
+    }
+}
 
 /** The app's screens, with every character on them alive (D35). */
 @Composable

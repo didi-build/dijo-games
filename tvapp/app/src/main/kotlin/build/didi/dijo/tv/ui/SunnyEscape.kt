@@ -389,6 +389,7 @@ private fun BoxScope.Corridor(g: TvGame, track: EscapeTrack, room: Int, marks: M
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(size.height * 3, size.height * 2)))
         }
         Box(Modifier.absoluteOffset((X0 + track.exit * step + 14).u, 36.u)) { Door(58, open = track.escaped.isNotEmpty()) }
+        build.didi.dijo.tv.ui.sunny.WatchQr(modifier = Modifier.align(Alignment.BottomEnd).padding(end = 22.u, bottom = 14.u))
         val spots = corridorSpots(g.players.map { it.id }, track, step)
         g.players.forEach { p ->
             key(p.id) {
@@ -416,7 +417,7 @@ private fun BoxScope.Corridor(g: TvGame, track: EscapeTrack, room: Int, marks: M
 private fun corridorSpots(players: List<String>, track: EscapeTrack, step: Int): Map<String, Int> {
     val spots = mutableMapOf<String, Int>()
     val door = X0 + track.exit * step
-    track.escaped.forEachIndexed { i, id -> spots[id] = door + 84 + i * 30 }
+    track.escaped.forEachIndexed { i, id -> spots[id] = door + 70 + i * 24 }
     for (ghosts in listOf(false, true)) {
         var last = Int.MIN_VALUE
         players.filter { it !in track.escaped && (it in track.ghosts) == ghosts }.sortedBy { track.positionOf(it) }.forEach { id ->

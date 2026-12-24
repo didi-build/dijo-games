@@ -131,6 +131,23 @@ fun BoxScope.TimerSticker(deadline: Long, seconds: Int, now: Long, color: Color,
     }
 }
 
+/** The TV's join address, for the "scan to watch" code on the game screens (null: none shown). */
+val LocalJoinUrl = androidx.compose.runtime.compositionLocalOf<String?> { null }
+
+/**
+ * A small join code with "Scan to watch": once a game has started, someone arriving can still
+ * scan in and follow along as a watcher (and is asked to play the next game). [label] says what.
+ */
+@Composable
+fun WatchQr(label: String = "Scan to\nwatch", modifier: Modifier = Modifier) {
+    val url = LocalJoinUrl.current ?: return
+    Row(modifier.testTag("watch-qr"), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = Sunny.InkSoft, fontFamily = Dijo.Body, fontWeight = FontWeight.ExtraBold, fontSize = 15.us, lineHeight = 17.us, textAlign = TextAlign.End, maxLines = 2)
+        Spacer(Modifier.width(8.u))
+        QrSticker(url, 62, 0f)
+    }
+}
+
 /** How a player shows in the strip. */
 sealed interface StripMark {
     /** Has answered (a tick). */
@@ -177,12 +194,15 @@ fun BoxScope.PlayerStrip(players: List<Pair<Member, StripMark>>, hint: String) {
                 }
             }
         }
-        Spacer(Modifier.weight(1f))
-        if (hint.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
+        // The hint takes what's left (wrapping to two lines if it must), so the join code always fits.
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.End) {
+            if (hint.isNotEmpty()) {
             StrokeIcon(Icons.PHONE, 22.u, Sunny.InkSoft)
             Spacer(Modifier.width(8.u))
             SText(hint, if (players.size > 6) 15 else 18, color = Sunny.InkSoft, weight = FontWeight.ExtraBold, maxLines = 2)
+            }
         }
+        if (LocalJoinUrl.current != null) { Spacer(Modifier.width(20.u)); WatchQr() }
     }
 }
 

@@ -606,6 +606,14 @@ Design "Wave 2b", approved:
   Escape" with the bulb and an exit door; a six-beat tutorial with a new recording. Design:
   `docs/design/game-screens/escape.html`.
 
+### D37. A join code on every game screen, to watch (2026-12-24)
+- **Why:** once a game had started the TV showed no join code, so someone arriving mid-game had no
+  way in. The night already lets a late arrival in as a watcher (D22); only the code was missing.
+- **What (locked):** a small join code with "Scan to watch" sits at the right end of the players'
+  strip on every game screen (Trivia Escape's corridor too), and "Scan to join the next game" on
+  the final results. The strip's phone hint wraps to make room, so the code always fits. Someone
+  scanning in mid-game watches on their phone and is asked to play the next game.
+
 ## Proposed (awaiting approval)
 
 _None right now._

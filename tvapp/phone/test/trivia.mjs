@@ -61,7 +61,8 @@ try {
   const once = async (name, label) => { if (!seen.has(`${name}:${label}`)) { seen.add(`${name}:${label}`); await shot(name, label); } };
   const visible = async (page, sel) => (await page.locator(sel).count()) > 0;
   let finished = false;
-  for (let tick = 0; tick < 400 && !finished; tick++) {
+  // A time limit, not a step count: a slow machine takes more passes (Locks run their clocks out).
+  for (const stop = Date.now() + 360_000; Date.now() < stop && !finished;) {
     for (const [name, page] of [['Ada', ada], ['Kofi', kofi]]) {
       if (await visible(page, '.option:not(.mine):not(.dim)') && !(await visible(page, '.option.mine'))) {
         await page.locator('.option').nth(name === 'Ada' ? 0 : 1).click();

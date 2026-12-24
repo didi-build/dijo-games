@@ -8,6 +8,7 @@ import build.didi.dijo.tv.core.game.block.QuipVotePlay
 import build.didi.dijo.tv.core.game.block.SplitVotePlay
 import build.didi.dijo.tv.core.game.block.RoundContent
 import build.didi.dijo.tv.core.game.block.RoundPlay
+import build.didi.dijo.tv.core.game.escape.EscapeTrack
 import build.didi.dijo.tv.core.game.night.Member
 import build.didi.dijo.tv.core.game.night.Night
 import build.didi.dijo.tv.core.game.night.Phase
@@ -38,6 +39,7 @@ data class TvState(
         private fun game(night: Night, s: Session): TvGame {
             fun members(ids: List<String>) = ids.mapNotNull(night::member)
             val play = s.play
+            val track = escapeTrack(s)
             return TvGame(
                 game = s.game,
                 phase = s.phase,
@@ -64,12 +66,17 @@ data class TvState(
                         else -> emptyList()
                     }.map { it.copy(author = null) }, // authors stay secret until the reveal
                 ) else null,
-                standings = s.scores.mapNotNull { (id, pts) -> night.member(id)?.let { it to pts } }
+                standings = track?.let { t -> t.standings.mapNotNull { id -> night.member(id)?.let { it to t.positionOf(id) } } } ?: s.scores.mapNotNull { (id, pts) -> night.member(id)?.let { it to pts } }
                     .sortedWith(compareByDescending<Pair<Member, Int>> { it.second }.thenBy { it.first.name.lowercase() }),
                 mostLikely = if (s.phase == Phase.RESULTS) MostLikelySummary.of(s.revealed) else null,
                 rounds = s.rounds,
+                escape = track,
             )
         }
+
+        /** An escape game's corridor (D36), once it has started. */
+        fun escapeTrack(s: Session): EscapeTrack? =
+            if (s.game.isEscape && s.phase != Phase.LOBBY) EscapeTrack.of(s.players, s.revealed, EscapeTrack.exitFor(s.game.rooms.size)) else null
     }
 }
 
@@ -88,6 +95,8 @@ data class TvGame(
     val mostLikely: MostLikelySummary? = null,
     /** The rounds this game plays (picked at the start, for a game that picks; D32). */
     val rounds: List<RoundContent> = game.rounds,
+    /** In an escape game (D36): everyone's place in the corridor, as of the last reveal. */
+    val escape: EscapeTrack? = null,
 )
 
 data class TvRound(

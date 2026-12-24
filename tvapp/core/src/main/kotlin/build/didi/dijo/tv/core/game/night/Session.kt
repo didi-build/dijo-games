@@ -9,6 +9,7 @@ import build.didi.dijo.tv.core.game.block.InputPlay
 import build.didi.dijo.tv.core.game.block.PlayContext
 import build.didi.dijo.tv.core.game.block.RoundPlay
 import build.didi.dijo.tv.core.game.block.TakesPrompt
+import build.didi.dijo.tv.core.game.escape.Escape
 import kotlinx.serialization.json.JsonElement
 
 enum class Role { UNDECIDED, PLAYER, WATCHER }
@@ -122,7 +123,10 @@ class Session internal constructor(
         if (players.size < minPlayers) return Outcome.Refused(Refusal.TOO_FEW_PLAYERS)
         undecided.forEach { watch(it, WatchReason.LATE) }
         players.forEach { totals[it] = 0 }
-        if (game.pick != null) {
+        if (game.isEscape) {
+            rounds = Escape.plan(game, categories, history, random)
+            history.record(Escape.askedKeys(rounds), now)
+        } else if (game.pick != null) {
             rounds = RoundPicker.pick(game, categories, history, random)
             history.record(game.groups().second.filter { g -> g.all { it in rounds } }.map(RoundPicker::keyOf), now)
         }
@@ -169,7 +173,7 @@ class Session internal constructor(
     internal fun next(by: String, now: Long): Outcome {
         if (by != driver) return Outcome.Refused(Refusal.NOT_THE_DRIVER)
         if (phase != Phase.ROUND || roundState != RoundState.REVEAL) return Outcome.Refused(Refusal.WRONG_PHASE)
-        if (roundIndex + 1 < roundCount) openRound(roundIndex + 1, now) else finish()
+        if (play?.endsGame(revealedPlays) != true && roundIndex + 1 < roundCount) openRound(roundIndex + 1, now) else finish()
         return Outcome.Ok
     }
 
@@ -214,7 +218,9 @@ class Session internal constructor(
         if (!authored.followsPrevious) roundPrompt = if (authored is TakesPrompt) playerPrompts.removeFirstOrNull() else null
         val content = roundPrompt?.let { (authored as? TakesPrompt)?.withPrompt(it) } ?: authored
         val turn = game.rounds.take(index).count { it.kind == authored.kind && !it.followsPrevious }
-        play = content.play(PlayContext(players, play.takeIf { content.followsPrevious }, random, clock, turn, LinkedHashMap(playerWords), { driver }))
+        play = content.play(PlayContext(players, play.takeIf { content.followsPrevious }, random, clock, turn, LinkedHashMap(playerWords), { driver }, revealedPlays.toList()))
+        // A step nobody has to play (a Lock when everyone was right): straight past it.
+        if (play!!.skip) return if (index + 1 < roundCount) openRound(index + 1, now) else finish()
         deadline = content.timerSeconds?.let { now + it * 1000L }
         // A vote nobody can take part in (nothing was written) closes at once.
         if (content.followsPrevious && players.filter(isConnected).all(play!!::hasAnswered)) lock()

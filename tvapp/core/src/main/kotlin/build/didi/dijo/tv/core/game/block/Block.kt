@@ -74,6 +74,8 @@ class PlayContext(
     val playerWords: Map<String, List<String>> = emptyMap(),
     /** Who's driving now (moves a turn-taking round on between its steps). */
     val driver: () -> String? = { null },
+    /** Every play revealed so far this game, in order (an escape game's corridor is built from them). */
+    val revealed: List<RoundPlay> = emptyList(),
 )
 
 /**
@@ -149,6 +151,12 @@ interface RoundPlay {
 
     /** Everything public at the reveal: the answer key, and who picked what. */
     fun revealView(): JsonObject
+
+    /** True for a step with nobody to play it (a Lock when everyone was right): the game moves straight past it. */
+    val skip: Boolean get() = false
+
+    /** True once this step, revealed, ends the game early (someone escaped). [revealed] includes this play. */
+    fun endsGame(revealed: List<RoundPlay>): Boolean = false
 }
 
 /** Doot's timer field: seconds, or `none`/`off`/`no`/`null` for untimed; anything else: the default. */

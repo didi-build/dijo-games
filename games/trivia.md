@@ -1,7 +1,8 @@
-# Trivia
-description: Multiple choice from the categories you pick. Ten questions a game, and the TV remembers what you've had, so the next game brings new ones.
+# Trivia Escape
+description: Answer your way out of a haunted house. Get one wrong and you're locked in; fail the Lock and you're a ghost until you catch up. Ten questions, then a race to the door.
 players: 1-16
 rounds: 10
+rooms: The Hall, The Kitchen, The Library, The Attic, The Cellar
 color: mint
 tags: quiz, starter
 
@@ -2564,3 +2565,853 @@ prompt: Which country is poutine from?
 - Canada (correct)
 - France
 - Belgium
+
+<!-- Escape (D36): the Locks and The Run. Locks come after a wrong answer; The Run is the race to the door. -->
+
+## code
+subject: General knowledge
+prompt: How many keys are on a standard piano?
+answer: 88
+within: 6
+
+## code
+subject: General knowledge
+prompt: How many squares are on a chess board?
+answer: 64
+within: 4
+
+## code
+subject: General knowledge
+prompt: How many hours are there in a week?
+answer: 168
+within: 10
+
+## code
+subject: General knowledge
+prompt: How many cards are in a deck, without the jokers?
+answer: 52
+within: 3
+
+## code
+subject: General knowledge
+prompt: How many seconds are there in an hour?
+answer: 3600
+within: 200
+
+## code
+subject: General knowledge
+prompt: How many dominoes are in a standard double-six set?
+answer: 28
+within: 3
+
+## code
+subject: Geography
+prompt: How many countries are there in Africa?
+answer: 54
+within: 4
+
+## code
+subject: Geography
+prompt: How tall is Mount Everest, in metres?
+answer: 8849
+within: 300
+
+## code
+subject: Geography
+prompt: How many countries are in the European Union?
+answer: 27
+within: 3
+
+## code
+subject: Geography
+prompt: How long is the River Nile, in kilometres?
+answer: 6650
+within: 400
+
+## code
+subject: Geography
+prompt: How many time zones does Russia have?
+answer: 11
+within: 2
+
+## code
+subject: Geography
+prompt: How many countries border Germany?
+answer: 9
+within: 1
+
+## code
+subject: Science & nature
+prompt: How many bones are in the human hand?
+answer: 27
+within: 3
+
+## code
+subject: Science & nature
+prompt: At what temperature does water boil, in Fahrenheit?
+answer: 212
+within: 10
+
+## code
+subject: Science & nature
+prompt: How many elements are on the periodic table?
+answer: 118
+within: 8
+
+## code
+subject: Science & nature
+prompt: How many teeth does an adult usually have?
+answer: 32
+within: 3
+
+## code
+subject: Science & nature
+prompt: How many minutes does sunlight take to reach Earth?
+answer: 8
+within: 1
+
+## code
+subject: Science & nature
+prompt: How fast does sound travel through air, in metres per second?
+answer: 343
+within: 30
+
+## code
+subject: History
+prompt: In what year was the Battle of Hastings?
+answer: 1066
+within: 10
+
+## code
+subject: History
+prompt: In what year was the Magna Carta sealed?
+answer: 1215
+within: 15
+
+## code
+subject: History
+prompt: In what year did people first walk on the Moon?
+answer: 1969
+within: 3
+
+## code
+subject: History
+prompt: In what year did Queen Victoria come to the throne?
+answer: 1837
+within: 5
+
+## code
+subject: History
+prompt: How many wives did Henry VIII have?
+answer: 6
+within: 0
+
+## code
+subject: History
+prompt: In what year did Columbus first reach the Americas?
+answer: 1492
+within: 10
+
+## code
+subject: Film & TV
+prompt: How many Harry Potter films are there?
+answer: 8
+within: 0
+
+## code
+subject: Film & TV
+prompt: In what year did the first Toy Story come out?
+answer: 1995
+within: 3
+
+## code
+subject: Film & TV
+prompt: How many Oscars did Titanic win?
+answer: 11
+within: 2
+
+## code
+subject: Film & TV
+prompt: How many seasons of Friends were made?
+answer: 10
+within: 1
+
+## code
+subject: Film & TV
+prompt: In what year did the first Star Wars film come out?
+answer: 1977
+within: 3
+
+## code
+subject: Film & TV
+prompt: How many dwarfs are there in Snow White?
+answer: 7
+within: 0
+
+## code
+subject: Music
+prompt: How many strings does a standard guitar have?
+answer: 6
+within: 0
+
+## code
+subject: Music
+prompt: In what year did Elvis Presley die?
+answer: 1977
+within: 3
+
+## code
+subject: Music
+prompt: How many symphonies did Beethoven write?
+answer: 9
+within: 1
+
+## code
+subject: Music
+prompt: In what year did Michael Jackson's Thriller come out?
+answer: 1982
+within: 3
+
+## code
+subject: Music
+prompt: How many lines are there on a music staff?
+answer: 5
+within: 0
+
+## code
+subject: Music
+prompt: How many members did the Beatles have?
+answer: 4
+within: 0
+
+## code
+subject: Sport
+prompt: How far is the penalty spot from the goal line, in yards?
+answer: 12
+within: 1
+
+## code
+subject: Sport
+prompt: How many balls are on a pool table at the start, counting the cue ball?
+answer: 16
+within: 1
+
+## code
+subject: Sport
+prompt: In what year were the first modern Olympic Games?
+answer: 1896
+within: 8
+
+## code
+subject: Sport
+prompt: How many holes are there on a standard golf course?
+answer: 18
+within: 0
+
+## code
+subject: Sport
+prompt: How many minutes does a rugby union match last, without stoppages?
+answer: 80
+within: 5
+
+## code
+subject: Sport
+prompt: How many players does a football team have on the pitch?
+answer: 11
+within: 0
+
+## code
+subject: Food & drink
+prompt: How many calories are in a gram of fat?
+answer: 9
+within: 1
+
+## code
+subject: Food & drink
+prompt: How many is a baker's dozen?
+answer: 13
+within: 0
+
+## code
+subject: Food & drink
+prompt: How many pints are there in a UK gallon?
+answer: 8
+within: 1
+
+## code
+subject: Food & drink
+prompt: How many varieties does Heinz famously put on its label?
+answer: 57
+within: 5
+
+## code
+subject: Food & drink
+prompt: How many teaspoons make a tablespoon?
+answer: 3
+within: 0
+
+## code
+subject: Food & drink
+prompt: About how many seeds are on a strawberry?
+answer: 200
+within: 40
+
+## scramble
+subject: General knowledge
+word: CANDLE
+hint: It flickers in the dark
+
+## scramble
+subject: General knowledge
+word: MIRROR
+hint: It shows your reflection
+
+## scramble
+subject: General knowledge
+word: LADDER
+hint: For climbing up
+
+## scramble
+subject: General knowledge
+word: PILLOW
+hint: Rest your head on it
+
+## scramble
+subject: General knowledge
+word: LANTERN
+hint: A light you carry
+
+## scramble
+subject: General knowledge
+word: KEYHOLE
+hint: Peek through it
+
+## scramble
+subject: Geography
+word: CANADA
+hint: A country
+
+## scramble
+subject: Geography
+word: ISLAND
+hint: Land with water all round
+
+## scramble
+subject: Geography
+word: DESERT
+hint: Hot and dry
+
+## scramble
+subject: Geography
+word: VOLCANO
+hint: It erupts
+
+## scramble
+subject: Geography
+word: GLACIER
+hint: A slow river of ice
+
+## scramble
+subject: Geography
+word: JUNGLE
+hint: Thick rainforest
+
+## scramble
+subject: Science & nature
+word: PLANET
+hint: Earth is one
+
+## scramble
+subject: Science & nature
+word: MAGNET
+hint: It pulls iron
+
+## scramble
+subject: Science & nature
+word: OXYGEN
+hint: A gas you breathe
+
+## scramble
+subject: Science & nature
+word: PROTON
+hint: A tiny charged particle
+
+## scramble
+subject: Science & nature
+word: GRAVITY
+hint: Keeps your feet on the ground
+
+## scramble
+subject: Science & nature
+word: FOSSIL
+hint: Ancient remains in rock
+
+## scramble
+subject: History
+word: CASTLE
+hint: A fortress
+
+## scramble
+subject: History
+word: PHARAOH
+hint: An Egyptian ruler
+
+## scramble
+subject: History
+word: VIKING
+hint: A Norse raider
+
+## scramble
+subject: History
+word: EMPIRE
+hint: Many lands under one ruler
+
+## scramble
+subject: History
+word: KNIGHT
+hint: An armoured rider
+
+## scramble
+subject: History
+word: PYRAMID
+hint: Built at Giza
+
+## scramble
+subject: Film & TV
+word: CAMERA
+hint: It films
+
+## scramble
+subject: Film & TV
+word: SEQUEL
+hint: Part two
+
+## scramble
+subject: Film & TV
+word: CARTOON
+hint: An animated show
+
+## scramble
+subject: Film & TV
+word: POPCORN
+hint: A cinema snack
+
+## scramble
+subject: Film & TV
+word: SCRIPT
+hint: What actors learn
+
+## scramble
+subject: Film & TV
+word: PREMIERE
+hint: A film's first night
+
+## scramble
+subject: Music
+word: GUITAR
+hint: Six strings
+
+## scramble
+subject: Music
+word: VIOLIN
+hint: Played with a bow
+
+## scramble
+subject: Music
+word: DRUMMER
+hint: Keeps the beat
+
+## scramble
+subject: Music
+word: CHORUS
+hint: The bit everyone sings
+
+## scramble
+subject: Music
+word: TRUMPET
+hint: A brass instrument
+
+## scramble
+subject: Music
+word: MELODY
+hint: The tune
+
+## scramble
+subject: Sport
+word: TENNIS
+hint: Played at Wimbledon
+
+## scramble
+subject: Sport
+word: HOCKEY
+hint: A stick and a puck
+
+## scramble
+subject: Sport
+word: CYCLING
+hint: On two wheels
+
+## scramble
+subject: Sport
+word: TROPHY
+hint: What the winner lifts
+
+## scramble
+subject: Sport
+word: STADIUM
+hint: Where the crowd watches
+
+## scramble
+subject: Sport
+word: REFEREE
+hint: Blows the whistle
+
+## scramble
+subject: Food & drink
+word: TOMATO
+hint: Red, and a fruit
+
+## scramble
+subject: Food & drink
+word: BANANA
+hint: Yellow and curved
+
+## scramble
+subject: Food & drink
+word: CHEESE
+hint: Made from milk
+
+## scramble
+subject: Food & drink
+word: BUTTER
+hint: Spread it on toast
+
+## scramble
+subject: Food & drink
+word: NOODLE
+hint: Long and slurpy
+
+## scramble
+subject: Food & drink
+word: PANCAKE
+hint: Flip it
+
+## run
+subject: General knowledge
+prompt: Tap every primary colour of paint
+- Red (correct)
+- Blue (correct)
+- Yellow (correct)
+- Green
+- Purple
+- Orange
+
+## run
+subject: General knowledge
+prompt: Tap every shape with four sides
+- Square (correct)
+- Rectangle (correct)
+- Rhombus (correct)
+- Triangle
+- Pentagon
+- Circle
+
+## run
+subject: General knowledge
+prompt: Tap every month with 31 days
+- January (correct)
+- April
+- July (correct)
+- September
+- December (correct)
+- June
+
+## run
+subject: General knowledge
+prompt: Tap every Roman numeral
+- X (correct)
+- V (correct)
+- L (correct)
+- B
+- M (correct)
+- R
+
+## run
+subject: Geography
+prompt: Tap every country in South America
+- Brazil (correct)
+- Peru (correct)
+- Chile (correct)
+- Mexico
+- Spain
+- Cuba
+
+## run
+subject: Geography
+prompt: Tap every capital city
+- Paris (correct)
+- Sydney
+- Ottawa (correct)
+- Toronto
+- Canberra (correct)
+- Istanbul
+
+## run
+subject: Geography
+prompt: Tap every island country
+- Japan (correct)
+- Iceland (correct)
+- Madagascar (correct)
+- Peru
+- Nepal
+- Austria
+
+## run
+subject: Geography
+prompt: Tap every country in Africa
+- Kenya (correct)
+- Egypt (correct)
+- Ghana (correct)
+- Peru
+- Thailand
+- Portugal
+
+## run
+subject: Science & nature
+prompt: Tap every mammal
+- Dolphin (correct)
+- Bat (correct)
+- Whale (correct)
+- Shark
+- Penguin
+- Crocodile
+
+## run
+subject: Science & nature
+prompt: Tap every planet
+- Mars (correct)
+- Venus (correct)
+- Neptune (correct)
+- Pluto
+- The Moon
+- The Sun
+
+## run
+subject: Science & nature
+prompt: Tap every gas at room temperature
+- Oxygen (correct)
+- Helium (correct)
+- Nitrogen (correct)
+- Iron
+- Mercury
+- Gold
+
+## run
+subject: Science & nature
+prompt: Tap every insect
+- Ant (correct)
+- Bee (correct)
+- Butterfly (correct)
+- Spider
+- Snail
+- Worm
+
+## run
+subject: History
+prompt: Tap every US president
+- Lincoln (correct)
+- Washington (correct)
+- Obama (correct)
+- Churchill
+- Napoleon
+- Mandela
+
+## run
+subject: History
+prompt: Tap every ancient Wonder of the World
+- Pyramid of Giza (correct)
+- Hanging Gardens (correct)
+- Colossus of Rhodes (correct)
+- Eiffel Tower
+- Stonehenge
+- Taj Mahal
+
+## run
+subject: History
+prompt: Tap every invention from before 1900
+- Telephone (correct)
+- Light bulb (correct)
+- Steam engine (correct)
+- Television
+- Internet
+- Smartphone
+
+## run
+subject: History
+prompt: Tap every empire
+- Roman (correct)
+- Ottoman (correct)
+- Mongol (correct)
+- Swiss
+- Canadian
+- Icelandic
+
+## run
+subject: Film & TV
+prompt: Tap every Pixar film
+- Toy Story (correct)
+- Up (correct)
+- Finding Nemo (correct)
+- Shrek
+- Frozen
+- The Lion King
+
+## run
+subject: Film & TV
+prompt: Tap every Marvel superhero
+- Iron Man (correct)
+- Thor (correct)
+- Spider-Man (correct)
+- Batman
+- Superman
+- Wonder Woman
+
+## run
+subject: Film & TV
+prompt: Tap every Hogwarts house
+- Gryffindor (correct)
+- Hufflepuff (correct)
+- Ravenclaw (correct)
+- Slytherin (correct)
+- Dumbledore
+- Hogsmeade
+
+## run
+subject: Film & TV
+prompt: Tap every James Bond actor
+- Sean Connery (correct)
+- Daniel Craig (correct)
+- Roger Moore (correct)
+- Tom Cruise
+- Hugh Jackman
+- Brad Pitt
+
+## run
+subject: Music
+prompt: Tap every string instrument
+- Violin (correct)
+- Cello (correct)
+- Harp (correct)
+- Flute
+- Trumpet
+- Drum
+
+## run
+subject: Music
+prompt: Tap every Beatle
+- John Lennon (correct)
+- Ringo Starr (correct)
+- George Harrison (correct)
+- Mick Jagger
+- Elton John
+- Freddie Mercury
+
+## run
+subject: Music
+prompt: Tap every woodwind instrument
+- Flute (correct)
+- Clarinet (correct)
+- Oboe (correct)
+- Trombone
+- Tuba
+- Violin
+
+## run
+subject: Music
+prompt: Tap every member of Queen
+- Freddie Mercury (correct)
+- Brian May (correct)
+- Roger Taylor (correct)
+- Paul McCartney
+- Bono
+- Sting
+
+## run
+subject: Sport
+prompt: Tap every sport played with a racket
+- Tennis (correct)
+- Badminton (correct)
+- Squash (correct)
+- Golf
+- Cricket
+- Hockey
+
+## run
+subject: Sport
+prompt: Tap every Olympic swimming stroke
+- Butterfly (correct)
+- Backstroke (correct)
+- Breaststroke (correct)
+- Doggy paddle
+- Sidestroke
+- Dolphin
+
+## run
+subject: Sport
+prompt: Tap every sport with a goalkeeper
+- Football (correct)
+- Ice hockey (correct)
+- Water polo (correct)
+- Basketball
+- Tennis
+- Baseball
+
+## run
+subject: Sport
+prompt: Tap every tennis Grand Slam
+- Wimbledon (correct)
+- US Open (correct)
+- French Open (correct)
+- Australian Open (correct)
+- Monte Carlo Masters
+- Davis Cup
+
+## run
+subject: Food & drink
+prompt: Tap every fruit (botanically speaking)
+- Tomato (correct)
+- Cucumber (correct)
+- Avocado (correct)
+- Carrot
+- Potato
+- Lettuce
+
+## run
+subject: Food & drink
+prompt: Tap every Italian dish
+- Lasagne (correct)
+- Risotto (correct)
+- Tiramisu (correct)
+- Paella
+- Sushi
+- Croissant
+
+## run
+subject: Food & drink
+prompt: Tap every cheese
+- Brie (correct)
+- Cheddar (correct)
+- Gouda (correct)
+- Pesto
+- Hummus
+- Tofu
+
+## run
+subject: Food & drink
+prompt: Tap every nut
+- Almond (correct)
+- Cashew (correct)
+- Walnut (correct)
+- Lentil
+- Raisin
+- Olive

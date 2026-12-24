@@ -1,6 +1,7 @@
 package build.didi.dijo.tv.core.game
 
 import build.didi.dijo.tv.core.game.block.GuessContent
+import build.didi.dijo.tv.core.game.escape.RoomQuestion
 import build.didi.dijo.tv.core.game.night.FileQuestionHistory
 import build.didi.dijo.tv.core.game.night.MemoryQuestionHistory
 import build.didi.dijo.tv.core.game.night.Night
@@ -42,7 +43,10 @@ class TriviaTest {
         assertEquals(Outcome.Ok, night.start("ama"))
         val asked = mutableListOf<GuessContent>()
         while (s.phase == Phase.ROUND) {
-            asked += s.play!!.content as GuessContent
+            when (val c = s.play!!.content) {
+                is RoomQuestion -> asked += c.guess
+                is GuessContent -> asked += c
+            }
             night.reveal("ama")
             night.next("ama")
             now += 1_000
@@ -55,8 +59,8 @@ class TriviaTest {
         assertEquals(all, trivia.categories)
         assertEquals(10, trivia.pick)
         assertEquals(10, trivia.roundCount)
-        all.forEach { c -> assertEquals(40, trivia.rounds.count { (it as GuessContent).subject == c }, c) }
-        assertEquals(320, trivia.rounds.map { it.prompt.lowercase() }.distinct().size)
+        all.forEach { c -> assertEquals(40, trivia.rounds.filterIsInstance<GuessContent>().count { it.subject == c }, c) }
+        assertEquals(320, trivia.rounds.filterIsInstance<GuessContent>().map { it.prompt.lowercase() }.distinct().size)
         assertTrue(1 in trivia.players && 16 in trivia.players)
     }
 
@@ -75,12 +79,14 @@ class TriviaTest {
         assertEquals(Outcome.Refused(Refusal.WRONG_PHASE), night.chooseCategories("ama", listOf("Music")))
     }
 
-    @Test fun `a game plays 10 questions from the chosen categories, taking turns between them`() {
+    @Test fun `a game plays 10 questions from the chosen categories, the rooms taking turns between them`() {
         lobby()
         night.chooseCategories("ama", listOf("Music", "Sport"))
         val asked = playGame()
         assertEquals(10, asked.size)
-        assertEquals(mapOf("Music" to 5, "Sport" to 5), asked.groupingBy { it.subject }.eachCount())
+        // Five rooms of two questions, the rooms taking the categories in turn (D36).
+        assertEquals(listOf(4, 6), asked.groupingBy { it.subject }.eachCount().values.sorted())
+        assertTrue(asked.chunked(2).zipWithNext().all { (a, b) -> a[0].subject != b[0].subject })
         assertEquals(10, asked.distinct().size)
         assertEquals(Phase.RESULTS, s.phase)
     }

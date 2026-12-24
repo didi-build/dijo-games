@@ -15,6 +15,10 @@ import build.didi.dijo.tv.core.game.block.QuipBlock
 import build.didi.dijo.tv.core.game.block.MostLikelyBlock
 import build.didi.dijo.tv.core.game.block.PollBlock
 import build.didi.dijo.tv.core.game.block.RoundContent
+import build.didi.dijo.tv.core.game.escape.CodeBlock
+import build.didi.dijo.tv.core.game.escape.EscapeBlocks
+import build.didi.dijo.tv.core.game.escape.RunBlock
+import build.didi.dijo.tv.core.game.escape.ScrambleBlock
 import build.didi.dijo.tv.core.game.md.GameSpec
 import build.didi.dijo.tv.core.game.md.MarkdownGame
 
@@ -22,6 +26,7 @@ import build.didi.dijo.tv.core.game.md.MarkdownGame
 val SupportedBlocks: List<Block> = listOf(
     GuessBlock, PollBlock, MostLikelyBlock, HivemindBlock, QuipBlock, FillBlock, InputBlock,
     WavelengthBlock, ImposterBlock, HeadsUpBlock, PictionaryBlock, TelestrationsBlock,
+    CodeBlock, ScrambleBlock, RunBlock,
 )
 
 /**
@@ -43,6 +48,12 @@ data class LoadedGame(
 
     /** `rounds: 10` (ours, D32): play this many rounds picked at random, not every round in order. */
     val pick: Int? get() = spec.header["rounds"]?.trim()?.toIntOrNull()?.takeIf { it > 0 }
+
+    /** `rooms: The Hall, The Kitchen, ...` (ours, D36): an escape game through these rooms, in order. */
+    val rooms: List<String> get() = spec.header["rooms"]?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+
+    /** A game whose questions are a race out of a house (D36): it has [rooms]. */
+    val isEscape: Boolean get() = rooms.isNotEmpty()
 
     /** The categories (`subject:`) its rounds come in, in file order; the driver picks from these (D32). */
     val categories: List<String> get() = rounds.mapNotNull { (it as? GuessContent)?.subject?.trim()?.ifEmpty { null } }.distinct()
@@ -83,6 +94,11 @@ object GameLoader {
             val steps = byKind[raw.kind]?.contents(raw, warnings).orEmpty()
             if (steps.isEmpty()) unsupported += raw.kind
             steps
+        }
+        // Locks and The Run only make sense in a game with rooms to escape from (D36).
+        if (spec.header["rooms"].isNullOrBlank()) spec.rounds.map { it.kind }.filter { it in EscapeBlocks.KINDS }.distinct().forEach {
+            unsupported += it
+            warnings += "\"## $it\" only plays in an escape game (one with a rooms: line)."
         }
         if (unsupported.isNotEmpty()) warnings += "Not supported yet: ${unsupported.distinct().joinToString { "## $it" }}."
         return LoadedGame(id, spec, rounds, unsupported.distinct(), warnings)

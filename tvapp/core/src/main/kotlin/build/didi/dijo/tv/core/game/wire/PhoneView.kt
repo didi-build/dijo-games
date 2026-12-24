@@ -1,6 +1,8 @@
 package build.didi.dijo.tv.core.game.wire
 
 import build.didi.dijo.tv.core.game.block.MostLikelySummary
+import build.didi.dijo.tv.core.game.escape.EscapeTrack
+import build.didi.dijo.tv.core.game.tv.TvState
 import build.didi.dijo.tv.core.game.night.Character
 import build.didi.dijo.tv.core.game.night.Member
 import build.didi.dijo.tv.core.game.night.Night
@@ -75,7 +77,20 @@ object PhoneView {
             put("categories", ids(s.game.categories))
             put("chosen", ids(s.game.categories.filter { it in s.categories }))
         }
-        putJsonObject("scores") { s.scores.forEach { (id, pts) -> put(id, pts) } }
+        val track = TvState.escapeTrack(s)
+        putJsonObject("scores") { (track?.positions ?: s.scores).forEach { (id, pts) -> put(id, pts) } }
+        // An escape game (D36): the rooms, and everyone's place in the corridor (all public).
+        if (s.game.isEscape) put("escape", buildJsonObject {
+            put("rooms", ids(s.game.rooms))
+            put("exit", EscapeTrack.exitFor(s.game.rooms.size))
+            putJsonObject("positions") { track?.positions?.forEach { (id, p) -> put(id, p) } }
+            put("ghosts", ids(track?.ghosts?.toList().orEmpty()))
+            put("escaped", ids(track?.escaped.orEmpty()))
+            putJsonObject("moves") { track?.moves?.forEach { (id, m) -> put(id, m) } }
+            put("newGhosts", ids(track?.newGhosts?.toList().orEmpty()))
+            put("revived", ids(track?.revived?.toList().orEmpty()))
+            put("standings", ids(track?.standings.orEmpty()))
+        })
         // "Most likely" verdicts, only at the end (each was already public at its reveal).
         val summary = if (s.phase == Phase.RESULTS) MostLikelySummary.of(s.revealed) else null
         put("verdicts", summary?.let { sm ->

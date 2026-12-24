@@ -180,6 +180,42 @@ const PLAYS = {
     return '';
   },
 
+  // Most Likely To: everyone secretly writes two prompts; then each round everyone votes for who
+  // fits it best, the driver shows the room's pick, and at the end who got called out most.
+  async 'most-likely-to'(all) {
+    const WRITE = { Ama: ['cry at a wedding', 'adopt five cats'], Kwesi: ['sleep through an alarm', 'win a dance-off'], Leo: ['eat dessert first', 'talk to plants'] };
+    // Who each player votes for, round by round: a clear pick, a self-vote, a three-way tie, a repeat.
+    const VOTES = [
+      { Ama: 'Leo', Kwesi: 'Leo', Leo: 'Ama' },
+      { Ama: 'Kwesi', Kwesi: 'Kwesi', Leo: 'Ama' },
+      { Ama: 'Leo', Kwesi: 'Ama', Leo: 'Kwesi' },
+      { Ama: 'Kwesi', Kwesi: 'Leo', Leo: 'Kwesi' },
+    ];
+    await see(all.Ama, 'Your secret prompts');
+    await pause(3000);
+    await Promise.all(Object.entries(all).map(async ([n, p], i) => {
+      await pause(i * 900);
+      const boxes = p.locator('[data-blank]');
+      for (let k = 0; k < 2; k++) { await boxes.nth(k).click(); await boxes.nth(k).pressSequentially(WRITE[n][k], { delay: 100 }); await pause(500); }
+      await tap(p, 'Send');
+    }));
+    for (let r = 0; r < VOTES.length; r++) {
+      await all.Ama.locator('.nominee').first().waitFor({ timeout: 60000 });
+      await pause(3500);
+      for (const [n, p] of Object.entries(all)) {
+        await pause(1300);
+        const pick = VOTES[r][n] === n ? 'You' : VOTES[r][n];
+        await p.locator('.nominee', { hasText: pick }).first().click();
+      }
+      await see(all.Ama, 'Votes are in');
+      await pause(2000);
+      await tap(all.Ama, 'Show who the room picked');
+      await pause(6500);
+      await tap(all.Ama, r < VOTES.length - 1 ? 'Next round' : 'End game now');
+    }
+    return '';
+  },
+
   // Heads Up: each player takes the hot seat for a timed turn; the others see the word on their
   // phones and help, and the hot seat taps Got it (or Pass) as they guess.
   async 'heads-up'(all) {
@@ -234,7 +270,7 @@ try {
   const note = await PLAYS[GAME](all);
 
   // The final results drop in.
-  await see(all.Leo, 'Final results');
+  await all.Leo.getByText(/Final results|The verdicts/i).first().waitFor({ timeout: 30000 });
   await pause(9000);
   await tv('/__dev/done');
 

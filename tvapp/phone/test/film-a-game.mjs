@@ -33,7 +33,9 @@ async function type(page, selector, text) {
 }
 
 /** Each phone its own colour, so the three are told apart on the TV. */
-const COLOURS = { Ama: 'iris', Kwesi: 'sky', Leo: 'mint' };
+const COLOURS = { Ama: 'iris', Kwesi: 'sky', Leo: 'mint', Maya: 'mango' };
+/** Who plays: the tutorials' cast, four for the games that need four. */
+const CAST = GAME === 'telestrations' ? ['Ama', 'Kwesi', 'Leo', 'Maya'] : ['Ama', 'Kwesi', 'Leo'];
 
 async function join(name) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, recordVideo: { dir: OUT, size: { width: 390, height: 844 } } });
@@ -54,6 +56,29 @@ async function join(name) {
 
 const CLUES = ['gravy', 'roast', 'Christmas', 'oven', 'stuffing', 'feathers', 'carve', 'leftovers', 'wishbone'];
 const FAKE_CLUES = ['tasty', 'dinner', 'golden'];
+
+/** A doodle a person might draw, as pen strokes on a 0..1 square, drawn on the phone's pad. */
+const DOODLES = {
+  sun: [[...Array(25)].map((_, i) => [0.5 + 0.2 * Math.cos(i / 24 * 2 * Math.PI), 0.5 + 0.2 * Math.sin(i / 24 * 2 * Math.PI)]),
+    ...[...Array(8)].map((_, i) => { const a = i / 8 * 2 * Math.PI; return [[0.5 + 0.27 * Math.cos(a), 0.5 + 0.27 * Math.sin(a)], [0.5 + 0.4 * Math.cos(a), 0.5 + 0.4 * Math.sin(a)]]; })],
+  house: [[[0.2, 0.85], [0.2, 0.45], [0.8, 0.45], [0.8, 0.85], [0.2, 0.85]], [[0.15, 0.48], [0.5, 0.15], [0.85, 0.48]], [[0.43, 0.85], [0.43, 0.62], [0.57, 0.62], [0.57, 0.85]]],
+  person: [[...Array(17)].map((_, i) => [0.5 + 0.1 * Math.cos(i / 16 * 2 * Math.PI), 0.22 + 0.1 * Math.sin(i / 16 * 2 * Math.PI)]),
+    [[0.5, 0.32], [0.5, 0.62]], [[0.3, 0.42], [0.5, 0.45], [0.7, 0.38]], [[0.5, 0.62], [0.36, 0.88]], [[0.5, 0.62], [0.64, 0.88]]],
+  fish: [[[0.2, 0.5], [0.35, 0.33], [0.6, 0.3], [0.75, 0.5], [0.6, 0.7], [0.35, 0.67], [0.2, 0.5]], [[0.75, 0.5], [0.9, 0.35], [0.9, 0.65], [0.75, 0.5]], [[0.32, 0.45], [0.33, 0.46]]],
+};
+
+/** Draws a doodle on the page's pad, stroke by stroke, at drawing speed. */
+async function doodle(page, name) {
+  const box = await page.locator('canvas.pad').boundingBox();
+  for (const stroke of DOODLES[name]) {
+    const [x0, y0] = stroke[0];
+    await page.mouse.move(box.x + x0 * box.width, box.y + y0 * box.height);
+    await page.mouse.down();
+    for (const [x, y] of stroke.slice(1)) await page.mouse.move(box.x + x * box.width, box.y + y * box.height, { steps: 4 });
+    await page.mouse.up();
+    await pause(250);
+  }
+}
 
 /** How each game is played, once it's started; returns a note for the log. */
 const PLAYS = {
@@ -100,6 +125,61 @@ const PLAYS = {
     await tap(all.Ama, 'End game now');
     return `imposter ${imposter}`;
   },
+  // Mixed Signals: everyone writes, then the phones pass round (draw, guess, draw, guess), all at
+  // once; then the driver shows each chain step by step and everyone votes its funniest moment.
+  async telestrations(all) {
+    const names = Object.keys(all);
+    const each = (fn) => Promise.all(names.map((n, i) => pause(i * 700).then(() => fn(n, all[n], i))));
+    const PROMPTS = { Kwesi: 'A penguin at the beach', Leo: 'Grandma on a skateboard', Maya: 'A sleepy dragon' };
+    const GUESSES = [['a sunny day', 'my new house', 'a man waving', 'a happy fish'], ['the sun', 'a little shed', 'someone dancing', 'a goldfish']];
+    const DRAW = ['sun', 'house', 'person', 'fish'];
+    await see(all.Ama, 'Write something to draw');
+    await pause(3000);
+    await each(async (n, p) => {
+      if (n === 'Ama') { await pause(1200); await p.locator('[data-act="tel-suggest"]').first().click(); }
+      else await type(p, '#answer', PROMPTS[n]);
+      await tap(p, 'Start my chain');
+    });
+    for (let s = 1; s <= 4; s++) {
+      await each(async (n, p, i) => {
+        if (s % 2 === 1) {
+          await see(p, 'Draw this', 60000);
+          await pause(2000);
+          await doodle(p, DRAW[(i + s) % DRAW.length]);
+          await tap(p, 'Done');
+        } else {
+          await see(p, 'What is this?', 60000);
+          await pause(2500);
+          await type(p, '#answer', GUESSES[(s / 2) - 1][(i + s) % 4]);
+          await tap(p, 'Send guess');
+        }
+      });
+    }
+    // The reveal: each chain, a step at a time, then a vote on its funniest moment.
+    for (let chain = 0; chain < names.length; chain++) {
+      await see(all.Kwesi, 'Watch', 60000);
+      await pause(2000);
+      for (let k = 0; k < 4; k++) { await tap(all.Ama, 'Show the next step'); await pause(2600); }
+      await tap(all.Ama, 'Vote on this chain');
+      await see(all.Kwesi, 'Funniest moment');
+      await pause(2000);
+      await each(async (n, p, i) => {
+        const tiles = p.locator('.moment:not([disabled])');
+        const count = await tiles.count();
+        await pause(800);
+        if (count) await tiles.nth((i + chain) % count).click();
+      });
+      const next = chain < names.length - 1 ? 'Next chain' : 'See the scores';
+      await see(all.Ama, next);
+      await pause(4000);
+      await tap(all.Ama, next);
+    }
+    await see(all.Kwesi, 'Votes for your moments', 60000);
+    await pause(5000);
+    await tap(all.Ama, (await shows(all.Ama, 'End game now')) ? 'End game now' : 'See the results');
+    return '';
+  },
+
   // Heads Up: each player takes the hot seat for a timed turn; the others see the word on their
   // phones and help, and the hot seat taps Got it (or Pass) as they guess.
   async 'heads-up'(all) {
@@ -130,13 +210,10 @@ const PLAYS = {
 
 try {
   await tv('/__dev/close');
-  const ama = await join('Ama');
-  await pause(800);
-  const kwesi = await join('Kwesi');
-  await pause(800);
-  const leo = await join('Leo');
-  const all = { Ama: ama, Kwesi: kwesi, Leo: leo };
-  await pause(3000);
+  const all = {};
+  for (const name of CAST) { all[name] = await join(name); await pause(800); }
+  const ama = all.Ama;
+  await pause(2200);
 
   // The TV's remote picks the game, and plays How to play on the game page while the phones wait.
   await tv(`/__dev/pick/${GAME}`);

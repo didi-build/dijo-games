@@ -59,12 +59,14 @@ for n in names:
 args += ["-stream_loop", "-1", "-i", str(raw / "launcher_music.ogg")]
 music_in = len(names) + 1
 INK, CREAM = "0x1B1530", "0xFFF4D6"
-# The TV across the top; the phones in a row under it, each 296 x 640 with room around it.
+# The TV across the top; the phones in a row under it, as big as fit (296 x 640 for three), with room around them.
+pw = min(296, 1280 // len(names) - 32) // 2 * 2
+ph = round(pw * 844 / 390) // 2 * 2
 parts = ["[0:v]fps=30,scale=1280:720,setsar=1[tv]"]
 for i, n in enumerate(names, 1):
     lead = max(0.0, (meta["phones"][n]["start"] - t0) / 1000)
-    parts.append(f"[{i}:v]fps=30,tpad=start_duration={lead:.3f}:color={CREAM},scale=296:640,setsar=1,pad=328:688:16:24:color={INK}[p{i}]")
-parts.append("".join(f"[p{i}]" for i in range(1, len(names) + 1)) + f"hstack=inputs={len(names)},pad=1280:688:(ow-iw)/2:0:color={INK}[row]")
+    parts.append(f"[{i}:v]fps=30,tpad=start_duration={lead:.3f}:color={CREAM},scale={pw}:{ph},setsar=1,pad={pw + 32}:{ph + 48}:16:24:color={INK}[p{i}]")
+parts.append("".join(f"[p{i}]" for i in range(1, len(names) + 1)) + f"hstack=inputs={len(names)},pad=1280:{ph + 48}:(ow-iw)/2:0:color={INK}[row]")
 parts.append("[tv][row]vstack=inputs=2[v]")
 audio = [f"[{music_in}:a]atrim=0:{length:.3f},asetpts=N/SR/TB,volume='{env}':eval=frame[m]"]
 labels, k = ["[m]"], music_in + 1

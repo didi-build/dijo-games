@@ -318,12 +318,24 @@ private fun WordList(got: List<String>, passed: List<String>, x: Int, y: Int) = 
     }
 }
 
+/**
+ * The Heads Up round's headline from each turn's (name, words got), best first: the best turn
+ * ("Leo got 5!"), or everyone who tied for it ("Ama, Kwesi & Leo tie on 13!").
+ */
+internal fun headsUpHeadline(turns: List<Pair<String, Int>>): String {
+    val best = turns.maxOfOrNull { it.second } ?: return "Nobody took a turn"
+    if (best == 0) return "No words got this round"
+    val tops = turns.filter { it.second == best }.map { it.first }
+    if (tops.size == 1) return "${tops[0]} got $best!"
+    return tops.dropLast(1).joinToString(", ") + " & ${tops.last()} tie on $best!"
+}
+
 /** The round's end: each turn's words got, best first, and the best turn's player big. */
 @Composable
 private fun BoxScope.HeadsUpRound(p: HeadsUpPlay, names: Map<String, Member>) {
     val turns = p.turns.sortedByDescending { it.got.size }
     val best = turns.firstOrNull()
-    SlantBanner(best?.let { "${names[it.player]?.name ?: it.player} got ${it.got.size}!" } ?: "Nobody took a turn")
+    SlantBanner(headsUpHeadline(turns.map { (names[it.player]?.name ?: it.player) to it.got.size }))
     val most = best?.got?.size?.coerceAtLeast(1) ?: 1
     Column(Modifier.absoluteOffset(80.u, 170.u).width(640.u), verticalArrangement = Arrangement.spacedBy(14.u)) {
         turns.take(5).forEachIndexed { k, t ->
@@ -331,7 +343,7 @@ private fun BoxScope.HeadsUpRound(p: HeadsUpPlay, names: Map<String, Member>) {
             val shape = RoundedCornerShape(18.u)
             val share = t.got.size / most.toFloat()
             Box(Modifier.fillMaxWidth().drop(Sunny.Ink, shape, 5.u).clip(shape).background(Color.White).border(4.u, Sunny.Ink, shape)) {
-                Box(Modifier.matchParentSize().drawBehind { drawRect(if (k == 0) Sunny.Lime else Sunny.Lime.copy(alpha = 0.5f), size = size.copy(width = size.width * share)) })
+                Box(Modifier.matchParentSize().drawBehind { drawRect(if (t.got.size == best?.got?.size) Sunny.Lime else Sunny.Lime.copy(alpha = 0.5f), size = size.copy(width = size.width * share)) })
                 Row(Modifier.padding(horizontal = 16.u, vertical = 8.u), verticalAlignment = Alignment.CenterVertically) {
                     Avatar(who.character, 50.u, label = who.name)
                     Spacer(Modifier.width(12.u))

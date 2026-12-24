@@ -81,4 +81,4 @@ args += ["-filter_complex", ";".join(parts + audio), "-map", "[v]", "-map", "[a]
          "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "21", "-preset", "medium", "-c:a", "aac", "-b:a", "160k", str(d / "game.mp4")]
 subprocess.run(args, check=True)
 clips = sum(1 for _, (kind, *_) in sounds if kind == "clip")
-print(f"{d / 'game.mp4'} ({length:.0f} s, {clips} voice clips, imposter {meta['imposter']})")
+print(f"{d / 'game.mp4'} ({length:.0f} s, {clips} voice clips{', ' + meta['note'] if meta.get('note') else ''})")

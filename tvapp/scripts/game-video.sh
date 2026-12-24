@@ -3,12 +3,13 @@
 # game server) across the top, three phones (real browser pages, film-a-game.mjs) in a row under
 # it, lined up by the clock, with the TV's sound (music, How to play's voice, UI sounds) mixed in.
 #
-#   tvapp/scripts/game-video.sh   -> tvapp/app/build/game-video/game.mp4
+#   tvapp/scripts/game-video.sh [game id]   -> tvapp/app/build/game-video/<game id>.mp4 (Fake Out by default)
 #
 # Needs: the Android SDK (as for the app's tests), Node with Playwright, and ffmpeg. About 5 minutes.
 set -euo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 cd "$root/tvapp"
+game=${1:-imposter}
 port=${PORT:-8097}
 dir=app/build/game-video
 rm -rf "$dir"
@@ -20,7 +21,9 @@ for _ in $(seq 1 600); do
   kill -0 $gradle 2>/dev/null || { cat "${TMPDIR:-/tmp}/game-video.log"; exit 1; }
   sleep 1
 done
-BASE="http://127.0.0.1:$port" OUT="$root/tvapp/$dir/phones" node phone/test/film-a-game.mjs
+GAME="$game" BASE="http://127.0.0.1:$port" OUT="$root/tvapp/$dir/phones" node phone/test/film-a-game.mjs
 wait $gradle
 trap - EXIT
 python3 scripts/compose-game-video.py "$dir"
+cp "$dir/game.mp4" "$dir/$game.mp4"
+echo "$dir/$game.mp4"

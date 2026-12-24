@@ -1,5 +1,6 @@
 package build.didi.dijo.tv.ui
 
+import build.didi.dijo.tv.sound.sound
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
@@ -102,6 +103,7 @@ class GameVideoTest {
             override fun back() = sound("sfx sfx_back.ogg")
             override fun open() = sound("sfx sfx_open.ogg")
             override fun close() = sound("sfx sfx_close.ogg")
+            override fun cue(cue: build.didi.dijo.tv.core.game.tv.GameCue) = sound("sfx ${cue.sound()}.ogg")
         }
         val server = GameServer(File(System.getProperty("phoneDir")!!), port!!, hub, extraRoutes = {
             post("/__dev/pick/{id}") {

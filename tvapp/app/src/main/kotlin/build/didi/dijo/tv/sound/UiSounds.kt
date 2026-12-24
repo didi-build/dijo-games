@@ -1,6 +1,7 @@
 package build.didi.dijo.tv.sound
 
 import android.content.Context
+import build.didi.dijo.tv.core.game.tv.GameCue
 import android.media.AudioAttributes
 import android.media.SoundPool
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -14,6 +15,19 @@ interface UiSounds {
     fun back()
     fun open()
     fun close()
+    /** A game moving on (D38): a whoosh, pop, ding, buzz or sparkle. */
+    fun cue(cue: GameCue) {}
+}
+
+/** The sound file (res/raw, by scripts/render-game-sounds.py) each game cue plays. */
+fun GameCue.sound(): String = when (this) {
+    GameCue.START -> "sfx_whoosh_big"
+    GameCue.ROUND_IN -> "sfx_whoosh"
+    GameCue.ANSWER_IN -> "sfx_pop"
+    GameCue.REVEAL -> "sfx_ding"
+    GameCue.BUSTED -> "sfx_buzz"
+    GameCue.REACTION -> "sfx_pop_hi"
+    GameCue.WINNER -> "sfx_sparkle"
 }
 
 /** No sounds (tests, previews, or muted). */
@@ -24,7 +38,7 @@ val LocalUiSounds = staticCompositionLocalOf<UiSounds?> { null }
  * while [enabled] says no (the music button mutes these too).
  */
 class PoolUiSounds(context: Context, private val enabled: () -> Boolean) : UiSounds {
-    private val pool = SoundPool.Builder().setMaxStreams(4)
+    private val pool = SoundPool.Builder().setMaxStreams(6)
         .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
         .build()
     private val moves = listOf(
@@ -35,6 +49,11 @@ class PoolUiSounds(context: Context, private val enabled: () -> Boolean) : UiSou
     private val backId = pool.load(context, R.raw.sfx_back, 1)
     private val openId = pool.load(context, R.raw.sfx_open, 1)
     private val closeId = pool.load(context, R.raw.sfx_close, 1)
+    private val cues = mapOf(
+        GameCue.START to R.raw.sfx_whoosh_big, GameCue.ROUND_IN to R.raw.sfx_whoosh, GameCue.ANSWER_IN to R.raw.sfx_pop,
+        GameCue.REVEAL to R.raw.sfx_ding, GameCue.BUSTED to R.raw.sfx_buzz, GameCue.REACTION to R.raw.sfx_pop_hi,
+        GameCue.WINNER to R.raw.sfx_sparkle,
+    ).mapValues { (_, res) -> pool.load(context, res, 1) }
 
     private fun play(id: Int) { if (enabled()) pool.play(id, VOLUME, VOLUME, 1, 0, 1f) }
     override fun move(index: Int) = play(moves[index.mod(moves.size)])
@@ -42,6 +61,7 @@ class PoolUiSounds(context: Context, private val enabled: () -> Boolean) : UiSou
     override fun back() = play(backId)
     override fun open() = play(openId)
     override fun close() = play(closeId)
+    override fun cue(cue: GameCue) = play(cues.getValue(cue))
 
     fun release() = pool.release()
 

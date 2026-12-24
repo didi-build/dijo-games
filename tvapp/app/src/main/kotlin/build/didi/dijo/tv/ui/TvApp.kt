@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.geometry.Rect
 import build.didi.dijo.tv.sound.LocalUiSounds
+import build.didi.dijo.tv.core.game.tv.cuesBetween
 import build.didi.dijo.tv.ui.sunny.DesignPage
 import build.didi.dijo.tv.ui.sunny.GrowCard
 import build.didi.dijo.tv.ui.sunny.SText
@@ -107,6 +108,13 @@ private fun TvAppBody(
     actions: TvActions,
     intro: Boolean,
 ) {
+    // The game's sounds (D38): each change of the TV's state, heard.
+    val gameSounds = LocalUiSounds.current
+    val lastTv = remember { arrayOf<TvState?>(null) }
+    LaunchedEffect(tv) {
+        lastTv[0]?.let { before -> cuesBetween(before, tv).forEach { gameSounds?.cue(it) } }
+        lastTv[0] = tv
+    }
     var showUpdate by remember { mutableStateOf(false) }
     var confirmLeave by remember { mutableStateOf(false) }
     val g = tv.game

@@ -616,6 +616,17 @@ Design "Wave 2b", approved:
   the final results. The strip's phone hint wraps to make room, so the code always fits. Someone
   scanning in mid-game watches on their phone and is asked to play the next game.
 
+### D38. Game sounds (2026-12-24)
+- **Why:** the trailer's whooshes, pops, dings and buzzes made the games feel alive; the owner wanted
+  them in the real games too.
+- **What (locked):** the TV plays a sound as a game moves: a big whoosh as it starts, a whoosh as each
+  round or step slides in, a pop when someone's answer is in, a ding at the reveal, a buzz when it's
+  bad news for someone (a Fake Out imposter caught, a Trivia Escape player locked in or turned into a
+  ghost), a high pop when a watcher's reaction floats up, and a sparkle as the final results drop in.
+  The music button mutes them with the rest. Worked out from each change of the TV's state
+  (`core/game/tv/GameCues.kt`), so one change never sounds twice. The sounds are synthesized by
+  `tvapp/scripts/render-game-sounds.py`, the same ones as the trailer's.
+
 ## Proposed (awaiting approval)
 
 _None right now._

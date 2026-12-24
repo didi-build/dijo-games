@@ -36,6 +36,8 @@ async function type(page, selector, text) {
 const COLOURS = { Ama: 'iris', Kwesi: 'sky', Leo: 'mint', Maya: 'mango' };
 /** Who plays: the tutorials' cast, four for the games that need four. */
 const CAST = GAME === 'telestrations' ? ['Ama', 'Kwesi', 'Leo', 'Maya'] : ['Ama', 'Kwesi', 'Leo'];
+/** WATCHER=Maya: one more phone that just watches, and reacts on the TV now and then. */
+const WATCHER = process.env.WATCHER && !CAST.includes(process.env.WATCHER) ? process.env.WATCHER : '';
 
 async function join(name) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, recordVideo: { dir: OUT, size: { width: 390, height: 844 } } });
@@ -466,12 +468,14 @@ try {
   await tv('/__dev/close');
   const all = {};
   for (const name of CAST) { all[name] = await join(name); await pause(800); }
+  const watcher = WATCHER ? await join(WATCHER) : null;
   const ama = all.Ama;
   await pause(2200);
 
   // The TV's remote picks the game, and plays How to play on the game page while the phones wait.
   await tv(`/__dev/pick/${GAME}`);
   for (const p of Object.values(all)) await see(p, "I'm in");
+  if (watcher) { await see(watcher, 'Just watch'); await tap(watcher, 'Just watch'); }
   await pause(3500);
   await tv('/__dev/howtoplay');
   for (let i = 0; i < 1200; i++) {
@@ -485,7 +489,19 @@ try {
   await pause(2500);
   await tap(ama, 'Start game');
 
+  // The watcher reacts every few seconds: laughs, cheers, claps, a side-eye.
+  let reacting = !!watcher;
+  const reactions = (async () => {
+    const order = [0, 2, 4, 0, 5, 1];
+    for (let k = 0; reacting; k++) {
+      await pause(6500);
+      const b = watcher.locator('[data-act="react"]');
+      if (reacting && await b.count()) await b.nth(order[k % order.length]).click().catch(() => {});
+    }
+  })();
   const note = await PLAYS[GAME](all);
+  reacting = false;
+  await reactions;
 
   // The final results drop in.
   await all.Leo.getByText(/Final results|The verdicts/i).first().waitFor({ timeout: 30000 });

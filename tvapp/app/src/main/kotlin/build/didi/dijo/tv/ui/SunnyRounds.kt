@@ -197,7 +197,7 @@ internal fun PersonCard(p: Member, size: Int, tilt: Float, faded: Boolean = fals
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Avatar(p.character, (size * 0.62f).toInt().u, label = p.name)
-        SText(p.name, if (size > 150) 24 else 19, weight = FontWeight.Black)
+        SText(p.name, if (size > 200) 30 else if (size > 150) 24 else 19, weight = FontWeight.Black)
         if (tag != null) SText(tag, 15, color = if (faded) Sunny.InkMute else Sunny.Ink, weight = FontWeight.ExtraBold)
     }
 }
@@ -210,11 +210,15 @@ private fun BoxScope.MostLikelyRound(c: MostLikelyContent, r: TvRound, players: 
     if (r.state == RoundState.REVEAL && play != null) { MostLikelyResult(play, names); return }
     SlantBanner("Who's most likely to ${c.rest.trimEnd('?', '.', ' ')}?")
     val cols = if (players.size > 6) (players.size + 1) / 2 else players.size
-    val card = if (players.size > 6) 120 else 150
-    Column(Modifier.absoluteOffset(60.u, 200.u).width(940.u), verticalArrangement = Arrangement.spacedBy(20.u)) {
-        players.chunked(cols.coerceAtLeast(1)).forEachIndexed { row, line ->
-            Row(horizontalArrangement = Arrangement.spacedBy(16.u)) {
-                line.forEachIndexed { k, p -> PersonCard(p, card, tilt = listOf(-5f, 4f, -3f, 5f, -4f, 3f)[(row * cols + k) % 6]) }
+    // Fewer people, bigger cards: a small group fills the stage instead of huddling in a corner.
+    val card = when { players.size > 6 -> 120; players.size > 4 -> 160; players.size == 4 -> 195; else -> 230 }
+    // Centred in the stage beside the crown (between the banner and the players' strip).
+    Box(Modifier.absoluteOffset(40.u, 165.u).size(940.u, 425.u), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.u)) {
+            players.chunked(cols.coerceAtLeast(1)).forEachIndexed { row, line ->
+                Row(horizontalArrangement = Arrangement.spacedBy(if (players.size <= 4) 34.u else 16.u)) {
+                    line.forEachIndexed { k, p -> PersonCard(p, card, tilt = listOf(-5f, 4f, -3f, 5f, -4f, 3f)[(row * cols + k) % 6]) }
+                }
             }
         }
     }

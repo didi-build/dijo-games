@@ -237,6 +237,20 @@ class TvScreensTest {
     }
 
     /** Wave 1: "most likely to", from voting to the verdicts, with a self-vote and a tie. */
+    /** A small group's vote: three big nominee cards fill the stage, not a corner of it. */
+    @Test fun `most likely to - three players vote`() {
+        joinFour()
+        night.pickGame(games.first { it.id == "most-likely-to" })
+        listOf("ama", "kwesi", "leo").forEach { night.optIn(it, true) }
+        night.start("ama")
+        fun write(who: String, vararg t: String) = night.answer(who, Json.parseToJsonElement(t.joinToString(",", """{"texts":[""", "]}") { "\"$it\"" }))
+        write("ama", "cry at a wedding", "adopt five cats"); write("kwesi", "sleep through an alarm", "win a dance-off"); write("leo", "eat dessert first", "talk to plants")
+        refresh()
+        show()
+        save("16b-ml-three-vote")
+        listOf("Ama", "Kwesi", "Leo").forEach { compose.onAllNodesWithText(it).onFirst().assertExists() }
+    }
+
     @Test fun `most likely to - voting, reveal, verdicts`() {
         joinFour()
         night.join("Sam", Character("bubblegum", "drop", "kiss"))

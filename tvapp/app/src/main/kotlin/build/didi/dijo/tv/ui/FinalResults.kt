@@ -90,10 +90,23 @@ fun FinalResultsScreen(g: TvGame, verdicts: MostLikelySummary?, onPlayAgain: () 
         val votes = verdicts.calledOut.toMap()
         g.players.map { it to (votes[it.id] ?: 0) }
     } else g.standings
-    val finishes = DropIn.finishes(scores)
+    // An escape game (D36) places by the corridor: who got out, then the living by how far, then
+    // the ghosts. Its scores become ranks so the drop follows that order; each badge says how far.
+    val escape = g.escape
+    val ranked = if (escape == null) scores else {
+        val key = { m: Member -> Triple(m.id in escape.escaped, m.id !in escape.ghosts, escape.positionOf(m.id)) }
+        val groups = scores.map { it.first }.groupBy(key).keys.toList()
+        scores.map { (m, _) -> m to (groups.size - groups.indexOf(key(m))) }
+    }
+    val finishes = DropIn.finishes(ranked)
     val winners = DropIn.winners(finishes)
     val rounds = g.rounds.count { it is GuessContent }
-    fun badge(n: Int) = when {
+    fun badge(m: Member, n: Int) = when {
+        escape != null -> when {
+            m.id in escape.escaped -> "★ escaped!"
+            m.id in escape.ghosts -> "still haunting"
+            else -> (escape.exit - escape.positionOf(m.id)).let { "$it step${if (it == 1) "" else "s"} away" }
+        }
         byVotes -> "★ $n vote${if (n == 1) "" else "s"}"
         rounds > 0 -> "★ $n of $rounds right"
         else -> "★ $n pt${if (n == 1) "" else "s"}"
@@ -101,6 +114,8 @@ fun FinalResultsScreen(g: TvGame, verdicts: MostLikelySummary?, onPlayAgain: () 
     val tease = when {
         winners.isEmpty() -> if (byVotes) "The verdicts are in" else "Final scores"
         byVotes -> "Most called out is…"
+        escape != null && escape.escaped.isNotEmpty() -> "First out of the house is…"
+        escape != null -> "Closest to the door is…"
         else -> "And the winner is…"
     }
     val banner = if (winners.isEmpty()) "That's a wrap!" else winners.joinToString(" & ") { it.who.name } + "!"
@@ -144,7 +159,7 @@ fun FinalResultsScreen(g: TvGame, verdicts: MostLikelySummary?, onPlayAgain: () 
             // Reading the clock here redraws each frame while the drop runs.
             @Suppress("UNUSED_EXPRESSION") clock
             Finisher(
-                f.who, f.place, badge(f.score), x, y, size,
+                f.who, f.place, badge(f.who, f.score), x, y, size,
                 dy = if (still) 0f else if (started) fall.y.toFloat() else -2000f,
                 scale = if (still) 1f else fall.scale.toFloat(), stretch = if (still) 1f else fall.stretch.toFloat(),
                 landed = landed, crowned = f.place == 1 && winners.isNotEmpty(),

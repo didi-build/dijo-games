@@ -59,7 +59,7 @@
       const msg = JSON.parse(e.data);
       if (msg.t === 'state') { state = msg; clockOffset = msg.now - Date.now(); render(); }
       else if (msg.t === 'joined') { joining = false; me = { name: msg.you.name, character: msg.you.character }; store.set(me); }
-      else if (msg.t === 'refused') toast(REFUSALS[msg.why] || "That didn't work.");
+      else if (msg.t === 'refused') { if (!escRefused()) toast(REFUSALS[msg.why] || "That didn't work."); }
       else if (msg.t === 'error') { toast(msg.message); if (joining) { joining = false; render(); } }
     };
     ws.onclose = () => {
@@ -203,6 +203,9 @@
     if (q.kind === 'fill') return fill(g, r);
     if (q.kind === 'fib') return fibVote(g, r);
     if (q.kind === 'split') return splitVote(g, r);
+    if (q.kind === 'lock') return escLock(g, r);
+    if (q.kind === 'run') return escRun(g, r);
+    if (g.escape && q.kind === 'guess') return escQuestion(g, r);
     const head = `<div class="top"><span class="mute" style="font-weight:600">Round ${r.index + 1} of ${r.count}</span>${r.state === 'open' ? timerChip(r) : `<span class="mute">Your score <b style="color:var(--ink)">${g.scores[state.you.id] || 0}</b></span>`}</div>`;
     const mine = r.yourAnswer ? r.yourAnswer.choice : null;
     if (r.state === 'open') {
@@ -866,6 +869,149 @@
     return crown + `<section class="card"><ol class="board verdicts">${rows}</ol></section>`;
   }
 
+  // ---- Trivia Escape (D36): rooms, Locks, ghosts, The Run ----
+  // Local drafts for the open step: the code being typed, the letters tapped, The Run's taps.
+  let esc$ = { key: '', code: '', tiles: [], wrong: false, sent: false, run: new Set() };
+  function escFresh(r) {
+    const q = r.question;
+    const key = `${r.index}:${q.kind}:${q.type || ''}:${r.state === 'open'}`;
+    if (esc$.key !== key) esc$ = { key, code: '', tiles: [], wrong: false, sent: false, run: new Set((r.yourAnswer && r.yourAnswer.picks) || []) };
+  }
+  /** A wrong order for an Unscramble Lock is refused: shake it off and let them try again. */
+  function escRefused() {
+    const r = state.game && state.game.round;
+    if (!r || r.question.kind !== 'lock' || r.question.type !== 'scramble' || !esc$.sent) return false;
+    esc$.tiles = []; esc$.sent = false; esc$.wrong = true;
+    render();
+    return true;
+  }
+  const escMe = (g) => state.you.id;
+  const isGhost = (g, id) => (g.escape.ghosts || []).includes(id);
+  function lastLiving(g) {
+    const e = g.escape;
+    const living = g.players.filter((id) => !e.ghosts.includes(id) && !e.escaped.includes(id));
+    return living.sort((a, b) => (e.positions[a] || 0) - (e.positions[b] || 0))[0];
+  }
+  /** Where you are in the corridor, in a line. */
+  function escStatus(g) {
+    const e = g.escape, me = escMe(g);
+    const pos = e.positions[me] || 0;
+    if (isGhost(g, me)) {
+      const last = lastLiving(g);
+      const gap = last ? Math.max(0, (e.positions[last] || 0) - pos) : 0;
+      return `<p class="esc-status ghost">You're a ghost.${last ? ` Catch up with <b>${esc(nameOf(last))}</b> to come back${gap ? ` (${gap} step${gap === 1 ? '' : 's'} behind)` : ''}.` : ''}</p>`;
+    }
+    const room = e.rooms[Math.min(e.rooms.length - 1, Math.floor(pos / 3))];
+    return `<p class="esc-status">Step <b>${pos}</b> of ${e.exit} · ${esc(room)}</p>`;
+  }
+  function escHead(r, label) {
+    return `<div class="top"><span class="mute" style="font-weight:600">${esc(label)}</span>${r.state === 'open' ? timerChip(r) : ''}</div>`;
+  }
+  function escDriver(g, r, verb) {
+    if (r.state === 'locked') return state.you.driving ? `<div class="drive"><p>You're driving</p>${btn(verb, 'reveal')}</div>` : `<p class="mute center">Waiting for ${esc(nameOf(g.driver))} to reveal it.</p>`;
+    if (!state.you.driving) return `<p class="mute center">Waiting for ${esc(nameOf(g.driver))} to move on.</p>`;
+    return `<div class="drive"><p>You're driving</p>${btn('Next', 'next')}${btn('End game now', 'end', 'text')}</div>`;
+  }
+  const RESULT_OK = '<svg class="result-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#1b1530" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" fill="#c6f36b"/><path d="M7.5 12.5l3 3 6-6.5" stroke-width="2.4"/></svg>';
+  const LOCK_ICON = '<svg class="esc-lock" aria-hidden="true" viewBox="0 0 100 120"><path d="M26 54V36a24 24 0 0 1 48 0v18" fill="none" stroke="#1b1530" stroke-width="10" stroke-linecap="round"/><rect x="10" y="52" width="80" height="62" rx="12" fill="#ff5d73" stroke="#1b1530" stroke-width="5"/><circle cx="50" cy="78" r="8" fill="#1b1530"/><path d="M50 82v14" stroke="#1b1530" stroke-width="7" stroke-linecap="round"/></svg>';
+  const GHOST_ICON = '<svg class="esc-ghost" aria-hidden="true" viewBox="0 0 40 50"><path d="M4 47V20a16 16 0 0 1 32 0v27l-5-4-5 4-6-4-6 4-5-4z" fill="#fff" stroke="#1b1530" stroke-width="2.2" stroke-dasharray="4 3"/><circle cx="15" cy="22" r="2.6" fill="#1b1530"/><circle cx="25" cy="22" r="2.6" fill="#1b1530"/></svg>';
+  const doorSvg = (n) => `<svg viewBox="0 0 120 190" aria-hidden="true"><rect x="6" y="20" width="108" height="168" rx="6" fill="#fff4d6" stroke="#1b1530" stroke-width="6"/><rect x="18" y="32" width="84" height="156" rx="3" fill="#ffb86b" stroke="#1b1530" stroke-width="6"/><circle cx="88" cy="112" r="7" fill="#ffd23f" stroke="#1b1530" stroke-width="4"/><text x="60" y="110" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="52" fill="#1b1530">${n}</text></svg>`;
+
+  /** A room's question: the usual four answers, under the room's name and where you stand. */
+  function escQuestion(g, r) {
+    const q = r.question;
+    const me = escMe(g);
+    const mine = r.yourAnswer ? r.yourAnswer.choice : null;
+    const head = escHead(r, `${q.room} · room ${q.roomIndex + 1} of ${q.rooms}`);
+    if (r.state === 'open') {
+      const opts = q.options.map((label, i) => `<button type="button" class="option${mine === null ? '' : mine === i ? ' mine' : ' dim'}" style="background:${A.optionColor(i)}" data-act="pick" data-i="${i}" aria-pressed="${mine === i}">${A.optionShape(i, 30)}${esc(label)}</button>`).join('');
+      const note = mine === null ? (isGhost(g, me) ? 'Ghosts answer too: a right one is a step forward.' : 'Get it wrong and you face a Lock.') : 'Locked in. Tap another to change it.';
+      return head + escStatus(g) + `<h1 class="question">${esc(q.prompt)}</h1><div class="options">${opts}</div><p class="mute center">${note}</p>`;
+    }
+    if (r.state === 'locked') {
+      const answer = mine === null ? '<p class="soft">You didn\'t answer this one.</p>' : `<div class="big-answer" style="background:${A.optionColor(mine)}">${A.optionShape(mine, 32)}${esc(q.options[mine])}</div>`;
+      return head + `<div class="stack center grow" style="justify-content:center;gap:18px"><p class="eyebrow" style="color:var(--soft)">Your answer</p>${answer}<h1>Answers are in</h1></div>` + escDriver(g, r, 'Reveal the answer');
+    }
+    const right = mine === r.reveal.correct;
+    const ghost = isGhost(g, me);
+    const back = (g.escape.revived || []).includes(me);
+    const [icon, title, line] = back ? [RESULT_OK, "You're back!", 'You caught up with the last one alive. Welcome back to life.']
+      : right ? [RESULT_OK, 'Right! One step forward', ghost ? 'Keep going, ghost: catch up to come back.' : '']
+      : ghost ? [GHOST_ICON, 'Not this time', 'Ghosts don\'t face Locks. Catch up to come back.']
+      : [LOCK_ICON, "You're locked in!", 'A Lock is next. Beat it, or become a ghost.'];
+    return head + `<div class="stack center grow" style="justify-content:center;gap:14px">${icon}<h1>${title}</h1>
+      <p class="soft">The answer was <b>${esc(q.options[r.reveal.correct])}</b>.${line ? ' ' + line : ''}</p>${escStatus(g)}</div>` + escDriver(g, r);
+  }
+
+  /** A Lock: the one locked in plays it; in Pick a door the others set the trap. */
+  function escLock(g, r) {
+    escFresh(r);
+    const q = r.question;
+    const me = escMe(g);
+    const locked = q.locked;
+    const who = listNames(locked);
+    const title = { door: 'Pick a door', code: 'Crack the code', scramble: 'Unscramble' }[q.type];
+    const head = escHead(r, `${who}'s Lock · ${title}`);
+    const mine = r.yourAnswer;
+    if (r.state === 'open') {
+      if (q.role === 'locked') {
+        if (q.type === 'door') {
+          const doors = [0, 1, 2].map((i) => `<button type="button" class="esc-door${mine && mine.door === i ? ' mine' : ''}" data-act="esc-door" data-i="${i}" aria-label="Door ${i + 1}" aria-pressed="${!!(mine && mine.door === i)}">${doorSvg(i + 1)}</button>`).join('');
+          return head + `<div class="stack center">${LOCK_ICON}<h1>You're locked in!</h1><p class="soft">Pick a door. One is trapped: the others chose which.</p></div><div class="esc-doors">${doors}</div>
+            <p class="mute center">${mine ? `Door ${mine.door + 1}. Tap another to change your mind.` : 'Choose quickly!'}</p>`;
+        }
+        if (q.type === 'code') {
+          if (mine) return head + `<div class="stack center grow" style="justify-content:center;gap:14px">${LOCK_ICON}<h1>${Number(mine.number).toLocaleString()}</h1><p class="soft">Locked in. Did it open? Watch the TV.</p></div>`;
+          const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'go'].map((k) => `<button type="button" class="esc-key${k === 'go' ? ' go' : ''}" data-act="esc-key" data-k="${k}" aria-label="${k === 'del' ? 'Delete' : k === 'go' ? 'Send' : k}">${k === 'del' ? '⌫' : k === 'go' ? '✓' : k}</button>`).join('');
+          return head + `<h1 class="question">${esc(q.prompt)}</h1><div class="esc-display" aria-live="polite">${esc$.code ? Number(esc$.code).toLocaleString() : '&nbsp;'}</div><div class="esc-keys">${keys}</div><p class="mute center">Close enough opens the lock.</p>`;
+        }
+        if (mine && mine.solved) return head + `<div class="stack center grow" style="justify-content:center;gap:14px">${RESULT_OK}<h1>You cracked it!</h1><p class="soft">Waiting for the others.</p></div>`;
+        const letters = q.letters.split('');
+        const slots = letters.map((_, k) => {
+          const t = esc$.tiles[k];
+          return t === undefined ? '<span class="esc-slot"></span>' : `<button type="button" class="esc-slot full" data-act="esc-untile" data-i="${k}" aria-label="Take back ${letters[t]}">${letters[t]}</button>`;
+        }).join('');
+        const tiles = letters.map((ch, i) => `<button type="button" class="esc-tile${esc$.tiles.includes(i) ? ' used' : ''}" data-act="esc-tile" data-i="${i}" ${esc$.tiles.includes(i) ? 'disabled' : ''}>${ch}</button>`).join('');
+        return head + `<div class="stack center"><h1>Unscramble it</h1><p class="soft">${esc(q.prompt)}</p></div><div class="esc-slots${esc$.wrong ? ' wrong' : ''}">${slots}</div><div class="esc-tiles">${tiles}</div>
+          <p class="mute center">${esc$.wrong ? 'Not quite. Try again!' : 'Tap the letters in order. Tap a placed one to take it back.'}</p>`;
+      }
+      if (q.role === 'trap') {
+        const doors = [0, 1, 2].map((i) => `<button type="button" class="esc-door trap${mine && mine.trap === i ? ' mine' : ''}" data-act="esc-trap" data-i="${i}" aria-label="Trap door ${i + 1}" aria-pressed="${!!(mine && mine.trap === i)}">${doorSvg(i + 1)}</button>`).join('');
+        return head + `<div class="stack center"><h1>Set the trap</h1><p class="soft">${who} ${locked.length === 1 ? 'is' : 'are'} picking a door. Which one hides the trap?</p></div><div class="esc-doors">${doors}</div>
+          <p class="mute center">${mine ? `You chose door ${mine.trap + 1}. ` : ''}Most votes wins. ${who} can't see this.</p>`;
+      }
+      return head + `<div class="stack center grow" style="justify-content:center;gap:14px">${LOCK_ICON}<h1>${who} ${locked.length === 1 ? 'is' : 'are'} locked in</h1><p class="soft">${q.type === 'code' ? 'They\'re cracking the code.' : 'They\'re unscrambling a word.'} Watch the TV.</p>${escStatus(g)}</div>`;
+    }
+    if (r.state === 'locked') return head + `<div class="stack center grow" style="justify-content:center;gap:14px">${LOCK_ICON}<h1>Time's up</h1></div>` + escDriver(g, r, 'Reveal the Lock');
+    const rv = r.reveal;
+    const passed = rv.passed.includes(me), failed = rv.failed.includes(me);
+    const answer = q.type === 'door' ? `The trap was behind door ${rv.trapped + 1}.` : q.type === 'code' ? `The answer was ${Number(rv.answer).toLocaleString()}.` : `The word was ${esc(rv.word)}.`;
+    const [icon, h] = passed ? [RESULT_OK, 'You broke free!'] : failed ? [GHOST_ICON, "You're a ghost"] : [LOCK_ICON, rv.failed.length ? `${listNames(rv.failed)} ${rv.failed.length === 1 ? 'is a ghost' : 'are ghosts'}` : `${who} broke free`];
+    return head + `<div class="stack center grow" style="justify-content:center;gap:14px">${icon}<h1>${h}</h1><p class="soft">${answer}${failed ? ' Keep answering: catch up with the last one alive to come back.' : ''}</p>${escStatus(g)}</div>` + escDriver(g, r);
+  }
+
+  /** The Run: tap every right answer, then send. Right taps are steps forward, wrong ones back. */
+  function escRun(g, r) {
+    escFresh(r);
+    const q = r.question;
+    const me = escMe(g);
+    const head = escHead(r, 'The Run');
+    if (r.state === 'open') {
+      const chips = q.options.map((label, i) => `<button type="button" class="esc-chip${esc$.run.has(i) ? ' on' : ''}" data-act="esc-run" data-i="${i}" aria-pressed="${esc$.run.has(i)}">${esc(label)}</button>`).join('');
+      const sent = r.yourAnswer ? r.yourAnswer.picks.length : 0;
+      return head + escStatus(g) + `<h1 class="question">${esc(q.prompt)}</h1><div class="esc-chips">${chips}</div>
+        ${btn(sent ? `Sent ${sent}. Send again` : esc$.run.size ? `Run! (${esc$.run.size})` : 'Tap every right one', 'esc-run-go').replace('data-act="esc-run-go"', esc$.run.size ? 'data-act="esc-run-go"' : 'data-act="esc-run-go" disabled')}
+        <p class="mute center">A wrong tap is a step back.${isGhost(g, me) ? ' Ghosts can\'t leave by the door.' : ''}</p>`;
+    }
+    if (r.state === 'locked') return head + `<div class="stack center grow" style="justify-content:center;gap:14px"><h1>Taps are in</h1></div>` + escDriver(g, r, 'Show the answers');
+    const steps = (r.reveal.steps || {})[me];
+    const out = (g.escape.escaped || []).includes(me);
+    const right = new Set(r.reveal.correct);
+    const chips = q.options.map((label, i) => `<span class="esc-chip${right.has(i) ? ' on' : ' off'}">${esc(label)}</span>`).join('');
+    const title = out ? 'You escaped!' : steps === undefined ? 'No taps this time' : steps > 0 ? `${steps} step${steps === 1 ? '' : 's'} forward` : steps < 0 ? `${-steps} step${steps === -1 ? '' : 's'} back` : 'You stayed put';
+    return head + `<div class="stack center grow" style="justify-content:center;gap:14px"><h1>${title}</h1><div class="esc-chips">${chips}</div>${out ? '' : escStatus(g)}</div>` + escDriver(g, r);
+  }
+
   function driverNext(g, unit = 'round') {
     if (!state.you.driving) return `<p class="mute center">Waiting for ${esc(nameOf(g.driver))} to move on.</p>`;
     const last = g.round.index + 1 >= g.round.count;
@@ -873,6 +1019,13 @@
   }
 
   function standings(g) {
+    if (g.escape) {
+      const e = g.escape;
+      return e.standings.map((id, i) => {
+        const label = e.escaped.includes(id) ? 'escaped!' : e.ghosts.includes(id) ? 'ghost' : `${e.exit - (e.positions[id] || 0)} to go`;
+        return `<li><span class="rank">${i + 1}</span>${av((person(id) || {}).character, 32)}<span class="grow" style="font-weight:600">${esc(nameOf(id))}</span><span class="pts">${label}</span></li>`;
+      }).join('');
+    }
     const rows = Object.entries(g.scores).sort((a, b) => b[1] - a[1] || nameOf(a[0]).localeCompare(nameOf(b[0])));
     return rows.map(([id, pts], i) => `<li><span class="rank">${i + 1}</span>${av((person(id) || {}).character, 32)}<span class="grow" style="font-weight:600">${esc(nameOf(id))}</span><span class="pts">${pts}</span></li>`).join('');
   }
@@ -1100,6 +1253,29 @@
         votes[i] = b.dataset.v;
         return send({ t: 'answer', answer: { votes } });
       }
+      case 'esc-door': return send({ t: 'answer', answer: { door: i } });
+      case 'esc-trap': return send({ t: 'answer', answer: { trap: i } });
+      case 'esc-key': {
+        const k = b.dataset.k;
+        if (k === 'del') esc$.code = esc$.code.slice(0, -1);
+        else if (k === 'go') { if (esc$.code) send({ t: 'answer', answer: { number: Number(esc$.code) } }); return; }
+        else if (esc$.code.length < 9) esc$.code = (esc$.code === '0' ? '' : esc$.code) + k;
+        render(); return;
+      }
+      case 'esc-tile': {
+        if (esc$.tiles.includes(i)) return;
+        esc$.tiles.push(i); esc$.wrong = false;
+        const q = state.game.round.question;
+        if (esc$.tiles.length === q.letters.length) { esc$.sent = true; send({ t: 'answer', answer: { text: esc$.tiles.map((t) => q.letters[t]).join('') } }); }
+        render(); return;
+      }
+      case 'esc-untile': esc$.tiles.splice(i, 1); render(); return;
+      case 'esc-run': {
+        const picks = esc$.run;
+        if (picks.has(i)) picks.delete(i); else picks.add(i);
+        render(); return;
+      }
+      case 'esc-run-go': if (esc$.run.size) send({ t: 'answer', answer: { picks: [...esc$.run].sort((a, b2) => a - b2) } }); return;
       case 'reveal': return send({ t: 'reveal' });
       case 'next': return send({ t: 'next' });
       case 'end': return send({ t: 'end' });

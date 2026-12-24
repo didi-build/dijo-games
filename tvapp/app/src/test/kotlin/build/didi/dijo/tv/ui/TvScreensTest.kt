@@ -1,5 +1,10 @@
 package build.didi.dijo.tv.ui
 
+import build.didi.dijo.tv.core.game.escape.CodeContent
+import build.didi.dijo.tv.core.game.escape.LockPlay
+import build.didi.dijo.tv.core.game.escape.LockType
+import build.didi.dijo.tv.core.game.escape.RoomQuestion
+import build.didi.dijo.tv.core.game.escape.RunContent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
@@ -11,6 +16,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -570,8 +576,8 @@ class TvScreensTest {
         compose.onNodeWithText("The room's favourite").assertExists()
     }
 
-    /** Trivia (D32): the categories are the driver's business (their phone only), then a question from them, and "N of 10 right". */
-    @Test fun `trivia - categories in the lobby, 10 questions, the results`() {
+    /** Trivia (D32): the categories are the driver's business (their phone only), on the lobby. */
+    @Test fun `trivia - categories stay off the TV in the lobby`() {
         joinFour()
         night.pickGame(games.first { it.id == "trivia" })
         listOf("ama", "kwesi", "leo").forEach { night.optIn(it, true) }
@@ -580,19 +586,86 @@ class TvScreensTest {
         show()
         save("47-trivia-lobby")
         compose.onNodeWithText("Geography", substring = true).assertDoesNotExist() // not on the TV
+    }
+
+    /** Trivia Escape (D36): a room question, a Lock of each kind, a ghost and a revival, The Run, the results. */
+    @Test fun `trivia escape - rooms, the three Locks, ghosts, The Run, the results`() {
+        joinFour()
+        fun js(t: String) = Json.parseToJsonElement(t)
+        val all = listOf("ama", "kwesi", "leo", "maya")
+        night.pickGame(games.first { it.id == "trivia" }); all.forEach { night.optIn(it, true) }
         night.start("ama")
+        val s = night.session!!
+        fun q() = s.play!!.content as RoomQuestion
+        fun lock() = s.play as LockPlay
+        fun ask(wrong: Set<String>) {
+            val g = q().guess
+            all.forEach { night.answer(it, js("""{"choice":${if (it in wrong) (g.correct + 1) % g.options.size else g.correct}}""")) }
+        }
+        night.answer("ama", js("""{"choice":${q().guess.correct}}"""))
         refresh()
-        save("48-trivia-question")
-        compose.onNodeWithTag("banner").assertExists()
-        repeat(10) {
-            val q = night.session!!.play!!.content as build.didi.dijo.tv.core.game.block.GuessContent
-            night.answer("ama", Json.parseToJsonElement("""{"choice":${q.correct}}"""))
-            night.reveal("ama"); night.next("ama")
+        show()
+        save("48-escape-question")
+        compose.onNodeWithTag("room").assertExists()
+        compose.onNodeWithTag("corridor").assertExists()
+        compose.onNodeWithTag("player-strip").assertDoesNotExist()
+
+        ask(wrong = setOf("maya")); night.reveal("ama"); refresh()
+        save("48b-escape-reveal")
+        compose.onNodeWithText("Maya is locked in", substring = true).assertExists()
+
+        night.next("ama")
+        check(lock().type == LockType.DOOR)
+        listOf("ama", "kwesi", "leo").forEach { night.answer(it, js("""{"trap":1}""")) }
+        refresh()
+        save("48c-escape-door")
+        compose.onNodeWithText("Maya’s Lock: pick a door").assertExists()
+        night.answer("maya", js("""{"door":1}""")); night.reveal("ama"); refresh()
+        save("48d-escape-ghost")
+        compose.onNodeWithText("Trapped door! Maya is a ghost").assertExists()
+        compose.onNodeWithTag("door-trapped").assertExists()
+
+        night.next("ama")
+        ask(wrong = setOf("leo")); night.reveal("ama"); refresh()
+        save("48e-escape-revive")
+        compose.onNodeWithText("back!").assertExists()
+
+        night.next("ama")
+        check(lock().type == LockType.CODE)
+        refresh()
+        save("48f-escape-code")
+        val code = lock().item as CodeContent
+        night.answer("leo", js("""{"number":${code.answer}}""")); night.reveal("ama"); refresh()
+        save("48g-escape-code-reveal")
+        compose.onNodeWithText("free!").assertExists()
+
+        night.next("ama")
+        ask(wrong = setOf("kwesi")); night.reveal("ama"); night.next("ama")
+        check(lock().type == LockType.SCRAMBLE)
+        refresh()
+        save("48h-escape-scramble")
+        night.reveal("ama"); night.next("ama")
+
+        while (s.play!!.content !is RunContent) {
+            if (s.play is LockPlay) night.reveal("ama") else { ask(wrong = emptySet()); night.reveal("ama") }
+            night.next("ama")
         }
         refresh()
-        settle(6_000) // everyone drops in, then the winner's banner
-        save("49-trivia-results")
-        compose.onNodeWithText("★ 10 of 10 right").assertExists()
+        save("48i-escape-run")
+        compose.onNodeWithTag("run-hall").assertExists()
+        var shown = false
+        while (s.phase == Phase.ROUND) {
+            val run = s.play!!.content as RunContent
+            val right = run.correct.joinToString(",")
+            all.forEachIndexed { k, p -> night.answer(p, js("""{"picks":[${if (k == 0) right else run.correct.first().toString()}]}""")) }
+            night.reveal("ama")
+            if (!shown) { refresh(); save("48j-escape-run-reveal"); compose.onAllNodesWithTag("run-right").assertCountEquals(run.correct.size); shown = true }
+            night.next("ama")
+        }
+        refresh()
+        settle(6_000)
+        save("49-escape-results")
+        compose.onNodeWithText("★ escaped!").assertExists()
     }
 
     /** Screens the prototype walkthrough needs that the other tests don't stop on. */
@@ -618,7 +691,7 @@ class TvScreensTest {
 
         night.closeGame()
         night.pickGame(games.first { it.id == "trivia" }); everyone(); night.start("ama")
-        val q = night.session!!.play!!.content as build.didi.dijo.tv.core.game.block.GuessContent
+        val q = (night.session!!.play!!.content as RoomQuestion).guess
         night.answer("ama", js("""{"choice":${q.correct}}""")); night.answer("kwesi", js("""{"choice":${q.correct}}"""))
         night.answer("leo", js("""{"choice":${(q.correct + 1) % q.options.size}}"""))
         night.reveal("ama")

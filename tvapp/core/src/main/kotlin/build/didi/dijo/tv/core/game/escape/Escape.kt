@@ -48,8 +48,14 @@ object Escape {
         }
         val runs = game.rounds.filterIsInstance<RunContent>()
         val runPool = runs.filter { it.subject in chosen }.shuffled(random) + runs.filter { it.subject !in chosen }.shuffled(random)
-        runPool.take(RUN_MAX).forEach { steps += RunStep(it, exit) }
+        runPool.take(RUN_MAX).forEach { steps += RunStep(shuffled(it, random), exit) }
         return steps
+    }
+
+    /** [run] with its options in a fresh order (authors tend to write the right ones first). */
+    internal fun shuffled(run: RunContent, random: Random): RunContent {
+        val order = run.options.indices.shuffled(random)
+        return run.copy(options = order.map { run.options[it] }, correct = order.indices.filter { order[it] in run.correct }.toSet())
     }
 
     /** The questions a planned game asks, as the question history remembers them. */
@@ -70,6 +76,9 @@ data class RoomQuestion(val guess: GuessContent, val room: Room, val number: Int
 class RoomQuestionPlay internal constructor(private val guess: GuessPlay, override val content: RoomQuestion) : RoundPlay by guess {
     /** Who got it right. */
     fun right(): List<String> = guess.pickedBy()[content.guess.correct]
+
+    /** Who picked each answer (public only once it's revealed). */
+    fun pickedBy(): List<List<String>> = guess.pickedBy()
 
     override fun questionView(): JsonObject = withRoom(guess.questionView())
     override fun questionViewFor(member: String?, isPlayer: Boolean): JsonObject = questionView()

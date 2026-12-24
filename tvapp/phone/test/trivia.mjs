@@ -1,5 +1,7 @@
-// End-to-end: Trivia's category picker (D32) on two simulated phones against the real game
-// server. The driver switches categories off (only their phone shows them); the game starts. Exits non-zero on failure.
+// End-to-end: Trivia Escape (D32, D36) on two simulated phones against the real game server.
+// The driver switches categories off (only their phone shows them), then the two play the whole
+// game: room questions, every kind of Lock (door, code, word), ghosts, The Run, the results.
+// Exits non-zero on failure.
 //
 //   BASE=http://127.0.0.1:8095 SHOTS=/tmp/shots node tvapp/phone/test/trivia.mjs
 import { mkdirSync } from 'node:fs';
@@ -49,8 +51,57 @@ try {
   await ada.locator('.cat', { hasText: 'Music' }).click(); // the last one stays on
   await see(ada, 'At least one category stays on');
   await tap(ada, 'Start game');
-  await see(kofi, 'Round 1 of 10');
+  await see(kofi, 'The Hall · room 1 of 5');
+  await shot('Kofi', 'room-question');
   console.log("PASS: Trivia categories picked on the driver's phone only");
+
+  // Play it out. Each phone does whatever its screen asks; Ada drives. Ada always picks the first
+  // answer and Kofi the second, so someone is usually wrong and every kind of Lock comes up.
+  const seen = new Set();
+  const once = async (name, label) => { if (!seen.has(`${name}:${label}`)) { seen.add(`${name}:${label}`); await shot(name, label); } };
+  const visible = async (page, sel) => (await page.locator(sel).count()) > 0;
+  let finished = false;
+  for (let tick = 0; tick < 400 && !finished; tick++) {
+    for (const [name, page] of [['Ada', ada], ['Kofi', kofi]]) {
+      if (await visible(page, '.option:not(.mine):not(.dim)') && !(await visible(page, '.option.mine'))) {
+        await page.locator('.option').nth(name === 'Ada' ? 0 : 1).click();
+      } else if (await visible(page, '.esc-door:not(.trap)') && !(await visible(page, '.esc-door.mine'))) {
+        await once(name, 'lock-door'); seen.add('door');
+        await page.locator('.esc-door').first().click();
+      } else if (await visible(page, '.esc-door.trap') && !(await visible(page, '.esc-door.mine'))) {
+        await once(name, 'lock-trap');
+        await page.locator('.esc-door').nth(1).click();
+      } else if (await visible(page, '.esc-key') && (await page.locator('.esc-display').innerText()).trim() === '') {
+        await once(name, 'lock-code'); seen.add('code');
+        for (const k of ['1', '2']) await page.locator(`.esc-key[data-k="${k}"]`).click();
+        await page.locator('.esc-key.go').click();
+      } else if (await visible(page, '.esc-tile:not(.used)') && !seen.has('scramble')) {
+        await once(name, 'lock-scramble'); seen.add('scramble');
+        const n = await page.locator('.esc-tile').count();
+        for (let i = 0; i < n; i++) await page.locator('.esc-tile').nth(i).click();
+        await see(page, 'Not quite. Try again!'); // the letters as jumbled are never the word
+        await once(name, 'lock-scramble-wrong');
+      } else if (await visible(page, 'button.esc-chip') && !(await visible(page, 'button.esc-chip.on'))) {
+        await once(name, 'run'); seen.add('run');
+        await page.locator('button.esc-chip').nth(0).click();
+        await page.locator('button.esc-chip').nth(name === 'Ada' ? 1 : 2).click();
+        await page.locator('[data-act="esc-run-go"]').click();
+      }
+      if (await visible(page, '.esc-status.ghost')) { await once(name, 'ghost'); seen.add('ghost'); }
+      if (await visible(page, 'text=Final results')) finished = true;
+    }
+    for (const label of ['Reveal the answer', 'Reveal the Lock', 'Show the answers', 'Next']) {
+      const b = ada.getByRole('button', { name: label, exact: true });
+      if (await b.count()) { await once('Ada', label.toLowerCase().replace(/ /g, '-')); await b.first().click(); break; }
+    }
+    await ada.waitForTimeout(150);
+  }
+  if (!finished) throw new Error(`the game didn't finish (seen: ${[...seen].join(', ')})`);
+  for (const must of ['door', 'code', 'scramble', 'run']) if (!seen.has(must)) throw new Error(`never saw the ${must} step (seen: ${[...seen].join(', ')})`);
+  await see(kofi, 'Final results');
+  await shot('Kofi', 'results');
+  await shot('Ada', 'results');
+  console.log(`PASS: Trivia Escape played through: ${['door', 'code', 'scramble', 'run', 'ghost'].filter((k) => seen.has(k)).join(', ')}`);
 } catch (e) {
   for (const [name, page] of Object.entries(phones)) if (SHOTS) await page.screenshot({ path: `${SHOTS}/fail-${name}.png` }).catch(() => {});
   console.error('FAIL:', e.message);

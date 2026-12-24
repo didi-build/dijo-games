@@ -78,7 +78,11 @@ fun SunnyRoundScreen(g: TvGame, r: TvRound, now: Long) {
     val style = styleOf(g.game)
     val names = (g.players + g.watchers + g.undecided).associateBy { it.id }
     val reveal = r.state == RoundState.REVEAL
-    GameStage(g.game) {
+    GameStage(g.game, color = escapeStageColor(r)) {
+        if (g.escape != null) {
+            EscapeRound(g, r, now, names)
+            return@GameStage
+        }
         if (isSunnyTurn(r)) {
             SunnyTurnBody(g, r, names)
             if (r.state == RoundState.OPEN) r.deadline?.let { d -> r.timerSeconds?.let { TimerSticker(d, it, now, style.color) } }
@@ -134,10 +138,15 @@ private val ANSWER_SPOTS = listOf(Triple(80, 190, -3f), Triple(540, 180, 3f), Tr
 
 @Composable
 private fun BoxScope.GuessRound(c: GuessContent, r: TvRound, names: Map<String, Member>) {
-    val play = r.revealed as? ChoicePlay
-    val reveal = r.state == RoundState.REVEAL && play != null
+    val reveal = r.state == RoundState.REVEAL && r.revealed is ChoicePlay
     SlantBanner(if (reveal) "It's ${c.options[c.correct]}!" else c.prompt)
-    val picked = play?.pickedBy()
+    GuessAnswers(c, reveal, (r.revealed as? ChoicePlay)?.pickedBy(), names)
+    Breakout(1030, 250, 18f) { Lightbulb(lit = reveal) }
+}
+
+/** A question's answers as big stickers; at the reveal, the faces of who picked each. */
+@Composable
+internal fun GuessAnswers(c: GuessContent, reveal: Boolean, picked: List<List<String>>?, names: Map<String, Member>) {
     c.options.forEachIndexed { i, label ->
         val (x, y, tilt) = if (c.options.size <= 4) ANSWER_SPOTS[i] else Triple(80 + (i % 2) * 460, 170 + (i / 2) * (400 / ((c.options.size + 1) / 2)), if (i % 2 == 0) -2f else 2f)
         val h = if (c.options.size <= 4) 120 else (400 / ((c.options.size + 1) / 2)) - 14
@@ -149,7 +158,6 @@ private fun BoxScope.GuessRound(c: GuessContent, r: TvRound, names: Map<String, 
             tilt = tilt,
         )
     }
-    Breakout(1030, 250, 18f) { Lightbulb(lit = reveal) }
 }
 
 /** Trivia's lightbulb, from its logo: lit up at the reveal. */

@@ -234,6 +234,13 @@ class EscapeTest {
         assertEquals(listOf("c", "a", "b"), t.standings)
     }
 
+    @Test fun `The Run's options come in a fresh order each game, the right ones still right`() {
+        val run = trivia.rounds.filterIsInstance<RunContent>().first()
+        val orders = (1..20).map { build.didi.dijo.tv.core.game.escape.Escape.shuffled(run, Random(it)) }
+        orders.forEach { r -> assertEquals(run.correct.map { run.options[it] }.toSet(), r.correct.map { r.options[it] }.toSet()) }
+        assertTrue(orders.map { it.correct }.distinct().size > 1, "the right answers move about")
+    }
+
     @Test fun `answers to a Run question are some of its options, each once`() {
         start(listOf("ama"))
         while (s.play!!.content !is RunContent) { if (s.play is LockPlay) { night.reveal("ama"); next() } else { ask(); next() } }

@@ -66,9 +66,9 @@ const val STRIP_TOP = 608
  * [drift] clock the stripes slide slowly sideways (the tutorial's stage); without, they stand still.
  */
 @Composable
-fun GameStage(game: LoadedGame, modifier: Modifier = Modifier, drift: State<Long>? = null, content: @Composable BoxScope.() -> Unit) {
+fun GameStage(game: LoadedGame, modifier: Modifier = Modifier, drift: State<Long>? = null, color: Color? = null, content: @Composable BoxScope.() -> Unit) {
     val style = styleOf(game)
-    DesignPage(modifier.fillMaxSize().background(style.color).testTag("game-stage")) {
+    DesignPage(modifier.fillMaxSize().background(color ?: style.color).testTag("game-stage")) {
         val stripe = 40.u
         Box(Modifier.fillMaxSize().drawBehind {
             val w = stripe.toPx()
@@ -114,10 +114,10 @@ private val SkewShape = androidx.compose.foundation.shape.GenericShape { s, _ ->
 
 /** The timer sticker top right: a ring that empties in the game's colour around the seconds left. */
 @Composable
-fun BoxScope.TimerSticker(deadline: Long, seconds: Int, now: Long, color: Color) {
+fun BoxScope.TimerSticker(deadline: Long, seconds: Int, now: Long, color: Color, top: Int = 18) {
     val left = ((deadline - now).coerceAtLeast(0) / 1000.0)
     val fraction = (left / seconds).toFloat().coerceIn(0f, 1f)
-    Box(Modifier.align(Alignment.TopEnd).padding(top = 18.u, end = 28.u).size(118.u).rotate(8f).testTag("timer"), contentAlignment = Alignment.Center) {
+    Box(Modifier.align(Alignment.TopEnd).padding(top = top.u, end = 28.u).size(118.u).rotate(8f).testTag("timer"), contentAlignment = Alignment.Center) {
         val ring = 5.u
         Canvas(Modifier.fillMaxSize()) {
             val r = size.minDimension / 2

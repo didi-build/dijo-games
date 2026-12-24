@@ -1,5 +1,5 @@
 // Not a check: three phones play one case of Fake Out at a human pace (visible typing, pauses
-// to read), each filmed, against the game server that GameVideoTest runs alongside the TV.
+// to read), after the TV plays its How to play, each filmed, against the game server that GameVideoTest runs alongside the TV.
 // Run by tvapp/scripts/game-video.sh, which puts the TV and the phones side by side.
 //
 //   BASE=http://127.0.0.1:8097 OUT=<dir> node tvapp/phone/test/film-a-game.mjs
@@ -64,10 +64,17 @@ try {
   const all = { Ama: ama, Kwesi: kwesi, Leo: leo };
   await pause(3000);
 
-  // The TV's remote picks Fake Out; everyone's asked in.
+  // The TV's remote picks Fake Out, and plays How to play on the game page while the phones wait.
   await tv('/__dev/pick/imposter');
   for (const p of Object.values(all)) await see(p, "I'm in");
-  await pause(2500);
+  await pause(3500);
+  await tv('/__dev/howtoplay');
+  for (let i = 0; i < 1200; i++) {
+    if ((await fetch(BASE + '/__dev/tutorial').then((r) => r.text())) === 'done') break;
+    await pause(100);
+  }
+  // Then everyone's in.
+  await pause(2000);
   for (const p of Object.values(all)) { await tap(p, "I'm in"); await pause(900); }
   await see(ama, 'Start game');
   await pause(2500);

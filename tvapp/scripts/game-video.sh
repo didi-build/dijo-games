@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Films one game night as it plays: the TV (the real app, drawn by GameVideoTest from the real
-# game server) beside three phones (real browser pages, film-a-game.mjs), lined up by the clock.
+# game server) across the top, three phones (real browser pages, film-a-game.mjs) in a row under
+# it, lined up by the clock, with the TV's sound (music, How to play's voice, UI sounds) mixed in.
 #
 #   tvapp/scripts/game-video.sh   -> tvapp/app/build/game-video/game.mp4
 #

@@ -1,5 +1,14 @@
 package build.didi.dijo.tv.ui
 
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntSize
+import build.didi.dijo.tv.ui.sunny.LocalDesignUnit
+import build.didi.dijo.tv.ui.sunny.SunnyWordmark
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -123,7 +132,7 @@ private fun TvAppBody(
         if (g?.phase == Phase.ROUND) confirmLeave = true else actions.onClose()
     }
 
-    Box(Modifier.fillMaxSize().background(Dijo.Bg)) {
+    Box(Modifier.fillMaxSize().background(Sunny.Cream)) {
         when {
             g == null -> LauncherScreen(
                 games, tv.here, joinUrl, musicOn, update,
@@ -213,42 +222,48 @@ private fun UpdatePanel(version: String, onInstall: () -> Unit, onDismiss: () ->
 }
 
 /**
- * The start-up picture (design "Loading → launcher"): the wordmark and three characters, as on
- * the TV tile; the wordmark glides to its place top-left, the characters shrink into the
- * "here tonight" pill, and the launcher shows through.
+ * The start-up picture (D40): on the launcher's cream, the wordmark and the three characters of
+ * the TV banner pop in; then the wordmark glides to its place top-left, the characters shrink into
+ * the "here tonight" pill, and the launcher shows through. Laid out on the 1280 x 720 design page.
  */
 @Composable
-private fun Intro(onDone: () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize().testTag("intro")) {
+private fun Intro(onDone: () -> Unit) = DesignPage(Modifier.fillMaxSize().testTag("intro")) {
     val move = remember { Animatable(0f) }
     val fade = remember { Animatable(1f) }
     val pop = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        pop.animateTo(1f, tween(500, easing = FastOutSlowInEasing))
-        kotlinx.coroutines.delay(700)
+        pop.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 300f))
+        kotlinx.coroutines.delay(500)
         move.animateTo(1f, tween(800, easing = FastOutSlowInEasing))
         fade.animateTo(0f, tween(450, easing = LinearEasing))
         onDone()
     }
-    if (fade.value <= 0f) return@BoxWithConstraints
-    val w = maxWidth.value
-    val h = maxHeight.value
+    if (fade.value <= 0f) return@DesignPage
     val m = move.value
+    val unit = LocalDesignUnit.current.px
+    val density = LocalDensity.current
+    var word by remember { mutableStateOf(IntSize.Zero) }
+    val ww = with(density) { word.width.toDp() } / unit
+    val wh = with(density) { word.height.toDp() } / unit
+    fun lerp(a: Float, b: Float) = a + (b - a) * m
     Box(Modifier.fillMaxSize().alpha(fade.value)) {
-        Box(Modifier.fillMaxSize().alpha(1 - m).background(Dijo.Bg))
-        // Wordmark: centred at 4x, to its launcher spot (48, ~44) at 1x.
-        val startX = w / 2 - 28f; val startY = h * 0.38f
-        Display(
-            "dijo", 22.sp,
-            Modifier.offset((startX + (48f - startX) * m).dp, (startY + (44f - startY) * m).dp).scale(4f - 3f * m),
-            maxLines = 1,
+        Box(Modifier.fillMaxSize().alpha(1 - m).background(Sunny.Cream))
+        // Wordmark: centred at 3x, to its launcher spot (the top bar at 56, 26, beside a 46-unit button) at 1x.
+        val scale = lerp(3f, 1f)
+        SunnyWordmark(
+            modifier = Modifier
+                .absoluteOffset(lerp(640f - ww * 1.5f, 56f).u, lerp(250f - wh * 1.5f, 26f + (46f - wh) / 2).u)
+                .onSizeChanged { word = it }
+                .graphicsLayer { transformOrigin = TransformOrigin(0f, 0f); scaleX = scale; scaleY = scale },
         )
-        // Characters: below the wordmark, up into the pill (top-right of the left column).
+        // Characters: below the wordmark, up into the pill's faces (top right).
         val crew = listOf(Character("mint", "ghost", "silly"), Character("iris", "round", "happy"), Character("mango", "cat", "wink"))
+        val k = lerp(1f, 0.25f) * pop.value
         Row(
-            Modifier.offset((w / 2 - 110f + (w - 285f - 190f - (w / 2 - 110f)) * m).dp, (h * 0.58f + (44f - h * 0.58f) * m).dp)
-                .scale((1f - 0.7f * m) * pop.value).alpha(1f - m),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) { crew.forEach { Avatar(it, 66.dp) } }
+            Modifier.absoluteOffset((lerp(640f, 975f) - 179f).u, (lerp(480f, 66f) - 55f).u)
+                .graphicsLayer { scaleX = k; scaleY = k }.alpha(1f - m),
+            horizontalArrangement = Arrangement.spacedBy(14.u),
+        ) { crew.forEach { Avatar(it, 110.u, ink = Sunny.Ink) } }
     }
 }
 

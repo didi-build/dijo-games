@@ -1,6 +1,7 @@
-// Renders the TV home-screen banner (320x180 dp, drawn at xhdpi: 640x360 px) from the design
-// canvas's "TV home banner": night background, the dijo wordmark, three characters. Uses the
-// phone's avatar.js and bundled fonts, so the banner matches the app exactly.
+// Renders the TV home-screen banner (320x180 dp, drawn at xhdpi: 640x360 px) in the sunny
+// style (D40): cream ground, sun blobs, confetti, the dijo wordmark with its pink pop shadow and
+// three outlined characters. Uses the phone's avatar.js and bundled fonts, so the banner matches
+// the app exactly.
 //
 //   node tvapp/scripts/render-banner.mjs   (writes app/src/main/res/drawable-xhdpi/banner.png)
 import { createRequire } from 'node:module';
@@ -19,25 +20,33 @@ const avatarJs = readFileSync(join(phone, 'avatar.js'), 'utf8');
 const html = `<!doctype html><html><head><meta charset="utf-8"><style>
 @font-face { font-family: Nunito; src: url(data:font/woff2;base64,${font}) format("woff2"); font-weight: 200 1000; }
 html, body { margin: 0; }
-#b { position: relative; width: 640px; height: 360px; overflow: hidden; color: #f4f7fa;
-  background: radial-gradient(420px 300px at 78% 70%, rgba(142,140,255,.34), transparent 65%), radial-gradient(360px 260px at 10% 10%, rgba(77,163,255,.16), transparent 60%), #06080c; }
-.word { position: absolute; left: 52px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 4px; }
-.word b { font: 900 148px/0.9 Nunito, sans-serif; letter-spacing: -0.04em; }
-.word span { padding-left: 6px; font: 900 30px/1 Nunito, sans-serif; letter-spacing: .18em; color: #b6b5ff; }
-.crew { position: absolute; right: 28px; bottom: -22px; width: 250px; height: 260px; }
-.crew > div { position: absolute; }
+#b { position: relative; width: 640px; height: 360px; overflow: hidden; background: #fff4d6; color: #1b1530; }
+#b > div { position: absolute; }
+.word { left: 48px; top: 84px; }
+.word b { display: block; font: 900 148px/0.9 Nunito, sans-serif; letter-spacing: -0.04em; text-shadow: 10px 10px 0 #ff8fc7; }
+.word span { display: block; margin: 14px 0 0 8px; font: 900 30px/1 Nunito, sans-serif; letter-spacing: .18em; color: #5b2be0; }
+.blob { border-radius: 50%; }
+.dot { width: 14px; height: 14px; border-radius: 50%; }
+.bar { width: 10px; height: 34px; border-radius: 6px; }
 </style><script>${avatarJs}</script></head><body><div id="b">
+<div class="blob" style="right:-60px;bottom:-90px;width:420px;height:360px;background:#ffd23f"></div>
+<div class="blob" style="left:-80px;top:-90px;width:260px;height:220px;background:#ffe27a"></div>
+<div class="bar" style="left:66px;top:62px;background:#8bc34a;transform:rotate(40deg)"></div>
+<div class="bar" style="left:42px;top:150px;background:#5b2be0;transform:rotate(15deg)"></div>
+<div class="bar" style="left:368px;top:88px;background:#5eead4;transform:rotate(25deg)"></div>
+<div class="dot" style="left:484px;top:12px;background:#ff5d73"></div>
+<div class="dot" style="left:204px;top:272px;background:#5b2be0"></div>
+<div class="dot" style="left:300px;top:40px;background:#ff8a3d"></div>
 <div class="word"><b>dijo</b><span>GAMES</span></div>
-<div class="crew">
-  <div style="left:0;bottom:0;transform:rotate(-8deg)" id="c1"></div>
-  <div style="right:0;bottom:4px;transform:rotate(7deg)" id="c2"></div>
-  <div style="left:62px;bottom:74px" id="c3"></div>
-</div></div>
+<div style="right:150px;bottom:6px;transform:rotate(-8deg)" id="c1"></div>
+<div style="right:24px;bottom:12px;transform:rotate(7deg)" id="c2"></div>
+<div style="right:82px;bottom:104px" id="c3"></div>
+</div>
 <script>
-const A = window.dijoAvatar;
-document.getElementById('c1').innerHTML = A.avatar({ color: 'mint', shape: 'ghost', face: 'silly' }, 118);
-document.getElementById('c2').innerHTML = A.avatar({ color: 'mango', shape: 'cat', face: 'wink' }, 124);
-document.getElementById('c3').innerHTML = A.avatar({ color: 'iris', shape: 'round', face: 'happy' }, 132);
+const A = window.dijoAvatar, INK = '#1b1530';
+document.getElementById('c1').innerHTML = A.avatar({ color: 'mint', shape: 'ghost', face: 'silly' }, 118, 'all', INK);
+document.getElementById('c2').innerHTML = A.avatar({ color: 'mango', shape: 'cat', face: 'wink' }, 124, 'all', INK);
+document.getElementById('c3').innerHTML = A.avatar({ color: 'iris', shape: 'round', face: 'happy' }, 132, 'all', INK);
 </script></body></html>`;
 
 const browser = await chromium.launch();

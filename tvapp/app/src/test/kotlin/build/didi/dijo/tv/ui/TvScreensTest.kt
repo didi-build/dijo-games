@@ -114,8 +114,8 @@ class TvScreensTest {
         ) }
     }
 
-    private fun save(name: String) {
-        settle(1500)
+    private fun save(name: String, wait: Long = 1500) {
+        settle(wait)
         // captureToImage() waits for a hardware frame that never comes under Robolectric, so
         // draw the window's views into a bitmap in software instead.
         val view = compose.activity.window.decorView
@@ -835,6 +835,21 @@ class TvScreensTest {
         compose.onNodeWithTag("how-to-play").assertIsFocused()
         compose.onNodeWithText("Ama").assertExists() // the lobby's crowd, still there
         check(closed == 0) { "Back from the tutorial must not leave the game" }
+    }
+
+    /** The start-up picture (D40): it pops in on cream, then glides into the launcher. */
+    @Test fun `start-up picture glides into the launcher`() {
+        joinFour()
+        refresh()
+        show(intro = true)
+        settle(800)
+        compose.onNodeWithTag("intro").assertExists()
+        save("0a-intro", wait = 0)
+        settle(1000)
+        save("0b-intro-gliding", wait = 0)
+        settle(3_000)
+        compose.onNodeWithTag("intro").assertDoesNotExist()
+        save("0c-intro-done")
     }
 
     /**

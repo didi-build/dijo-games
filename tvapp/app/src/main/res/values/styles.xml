@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The night background from the first frame, so start-up never flashes white (D24). -->
+    <!-- The launcher's cream from the first frame, so start-up never flashes (D24, D40). -->
     <style name="NativeTheme" parent="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
-        <item name="android:windowBackground">@color/night</item>
+        <item name="android:windowBackground">@color/cream</item>
     </style>
 </resources>

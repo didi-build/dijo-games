@@ -1,5 +1,7 @@
 package build.didi.dijo.tv.ui.sunny
 
+import androidx.compose.runtime.remember
+import android.graphics.BitmapFactory
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -83,25 +85,40 @@ fun SText(
 )
 
 /**
+ * The design size of a drawn image (sticker, preview, stage art): its file's pixels at 1.5 px per
+ * design unit. Read from the file itself, not from the painter: some TVs (a Fire TV Stick) decode
+ * these images scaled, and sizing by the decoded bitmap drew every picture too big.
+ */
+@Composable
+fun artSize(res: Int): Size {
+    val resources = LocalContext.current.resources
+    return remember(res) {
+        synchronized(artSizes) {
+            artSizes.getOrPut(res) {
+                val o = BitmapFactory.Options().apply { inJustDecodeBounds = true; inScaled = false }
+                resources.openRawResource(res).use { BitmapFactory.decodeStream(it, null, o) }
+                Size(o.outWidth / 1.5f, o.outHeight / 1.5f)
+            }
+        }
+    }
+}
+private val artSizes = HashMap<Int, Size>()
+
+/**
  * A rendered sticker image at its drawn size, scaled down (never up) to fit [maxW] x [maxH]
- * design units. The images are drawn at 1.5 px per design unit.
+ * design units.
  */
 @Composable
 fun Sticker(res: Int, maxW: Number, maxH: Number, modifier: Modifier = Modifier, label: String? = null, filter: ColorFilter? = null) {
-    val p = painterResource(res)
-    val w = p.intrinsicSize.width / 1.5f
-    val h = p.intrinsicSize.height / 1.5f
-    val k = min(1f, min(maxW.toFloat() / w, maxH.toFloat() / h))
+    val size = stickerSize(res, maxW, maxH)
     val sem = if (label != null) Modifier.semantics { contentDescription = label } else Modifier
-    Image(p, null, modifier.then(sem).size((w * k).u, (h * k).u), colorFilter = filter)
+    Image(painterResource(res), null, modifier.then(sem).size(size.width.u, size.height.u), colorFilter = filter)
 }
 
 /** The design's drawn size of a sticker image, fitted like [Sticker]. */
 @Composable
 fun stickerSize(res: Int, maxW: Number, maxH: Number): Size {
-    val p = painterResource(res)
-    val w = p.intrinsicSize.width / 1.5f
-    val h = p.intrinsicSize.height / 1.5f
+    val (w, h) = artSize(res)
     val k = min(1f, min(maxW.toFloat() / w, maxH.toFloat() / h))
     return Size(w * k, h * k)
 }

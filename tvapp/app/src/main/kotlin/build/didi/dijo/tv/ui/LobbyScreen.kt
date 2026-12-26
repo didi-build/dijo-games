@@ -1,5 +1,6 @@
 package build.didi.dijo.tv.ui
 
+import build.didi.dijo.tv.ui.sunny.artSize
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -133,8 +134,8 @@ internal fun stageSpots(gameId: String, ids: List<String>): List<Pair<Float, Flo
 private fun Stage(g: TvGame, stageArt: Int?, color: Color, still: Boolean) {
     Box(Modifier.absoluteOffset((STAGE_X - 2).u, (STAGE_Y - 2).u).zIndex(1f)) {
         if (stageArt != null) {
-            val p = painterResource(stageArt)
-            Image(p, null, Modifier.size((p.intrinsicSize.width / 1.5f).u, (p.intrinsicSize.height / 1.5f).u))
+            val (w, h) = artSize(stageArt)
+            Image(painterResource(stageArt), null, Modifier.size(w.u, h.u))
         } else {
             Box(
                 Modifier.size(STAGE_W.u, STAGE_H.u).drop(Sunny.Ink, RoundedCornerShape(44.u), 8.u).clip(RoundedCornerShape(44.u))

@@ -1,5 +1,6 @@
 package build.didi.dijo.tv.ui
 
+import build.didi.dijo.tv.ui.sunny.artSize
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -266,9 +267,7 @@ private fun Hero(game: LoadedGame) {
     Crossfade(game.id, animationSpec = tween(350), label = "hero") { _ ->
         Box(Modifier.fillMaxSize()) {
             if (art != null) {
-                val p = painterResource(art.preview)
-                val w = p.intrinsicSize.width / 1.5f
-                val h = p.intrinsicSize.height / 1.5f
+                val (w, h) = artSize(art.preview)
                 LivingPreview(art.previewLoop, art.preview, Modifier.absoluteOffset((360 - w / 2).u, (254 - h / 2).u).size(w.u, h.u).testTag("launcher-preview"))
             }
             Column(Modifier.absoluteOffset(56.u, 452.u).width(600.u), verticalArrangement = Arrangement.spacedBy(12.u)) {

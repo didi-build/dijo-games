@@ -240,6 +240,13 @@ class TvScreensTest {
         names.forEach { night.optIn(it.lowercase(), true) }
         refresh()
         save("12-crowded-lobby-16")
+        // In the game, the strip fits all 16 and the watch code is never pushed off the screen.
+        night.start("ama")
+        refresh()
+        save("12b-crowded-game-16")
+        val screen = compose.onNodeWithTag("player-strip").fetchSemanticsNode().boundsInRoot
+        val qr = compose.onNodeWithTag("watch-qr").fetchSemanticsNode().boundsInRoot
+        check(qr.right <= screen.right && qr.width > 50f) { "watch code cut off: $qr in $screen" }
     }
 
     /** Wave 1: "most likely to", from voting to the verdicts, with a self-vote and a tie. */

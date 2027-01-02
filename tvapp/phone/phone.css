@@ -178,7 +178,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 .hu-got { background: var(--lime); color: var(--ink); font-weight: 900 !important; }
 
 /* Drawing (D31): the pad, its tools, and drawings made by others */
-canvas.pad { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 18px; background: #fff; border: var(--edge); box-shadow: var(--drop); touch-action: none; }
+canvas.drawpad { display: block; box-sizing: border-box; width: 100%; aspect-ratio: 4 / 3; padding: 0; border-radius: 18px; background: #fff; border: var(--edge); box-shadow: var(--drop); touch-action: none; }
 .pad-tools { display: flex; align-items: center; justify-content: space-between; }
 .ink { width: 32px; height: 32px; border-radius: 50%; border: 2.5px solid var(--ink); padding: 0; }
 .ink.on { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--ink); }

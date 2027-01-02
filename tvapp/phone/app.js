@@ -64,9 +64,23 @@
     };
     ws.onclose = () => {
       offlineEl.hidden = state === null;
-      setTimeout(connect, Math.min(5000, 500 * 2 ** retry++));
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(connect, Math.min(5000, 500 * 2 ** retry++));
     };
   }
+  // Woken from sleep (D42): reconnect at once rather than waiting out the retry delay. A socket
+  // that looks open after a long sleep may be dead, so it's replaced too.
+  let retryTimer = 0;
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    const stale = ws && ws.readyState === 1 && Date.now() - hiddenAt > 15000;
+    if (ws && ws.readyState === 1 && !stale) return;
+    clearTimeout(retryTimer);
+    retry = 0;
+    if (ws) { ws.onclose = null; try { ws.close(); } catch (e) { /* already gone */ } }
+    connect();
+  });
   function send(msg) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); }
 
   let toastTimer = 0;
@@ -125,6 +139,7 @@
     else [name, html] = ['results', results(g)];
     screen = name;
     picker = null;
+    buzzOnTurn(g, you);
     app.innerHTML = html;
     // Players react too (D39): a 🎉 tab on the right edge slides out the emoji. Watchers have them on their screen.
     if (g && g.phase !== 'lobby' && (you.role === 'player' || g.phase === 'results')) app.insertAdjacentHTML('beforeend', reactTab());
@@ -626,9 +641,13 @@
     return `<svg class="sketch ${cls || ''}" viewBox="0 0 ${PAGE_W} ${PAGE_H}" role="img" aria-label="A drawing">${lines}</svg>`;
   }
 
-  /** The pad's place on a screen, with its tools. [live]: send strokes while they're drawn (Pictionary). */
-  function padSlot(key, live) {
-    if (!pad || pad.key !== key) pad = makePad(key, live);
+  /**
+   * The pad's place on a screen, with its tools. [live]: send strokes while they're drawn (Pictionary).
+   * [drawn]: what the TV already has of this drawing. A fresh pad starts from it, so a phone that
+   * reloaded mid-drawing (it slept, it dropped) carries on instead of drawing over its own drawing.
+   */
+  function padSlot(key, live, drawn) {
+    if (!pad || pad.key !== key) pad = makePad(key, live, drawn);
     const dots = INKS.map((c, i) => `<button type="button" class="ink${pad.c === i ? ' on' : ''}" style="background:${c}" data-act="pad-ink" data-i="${i}" aria-label="Colour ${i + 1}" aria-pressed="${pad.c === i}"></button>`).join('');
     return `<div class="pad-slot"></div><div class="pad-tools"><div class="row" style="gap:8px">${dots}</div><div class="row" style="gap:6px">
       <button type="button" class="tool${pad.w ? ' on' : ''}" data-act="pad-thick" aria-label="Thick line" aria-pressed="${!!pad.w}">${pad.w ? '●' : '•'}</button>
@@ -640,14 +659,20 @@
     if (slot && pad) { slot.appendChild(pad.el); paint(); }
   }
 
-  function makePad(key, live) {
+  function makePad(key, live, drawn) {
     const el = document.createElement('canvas');
-    el.className = 'pad';
+    el.className = 'drawpad';
     el.width = PAGE_W * 2; el.height = PAGE_H * 2;
-    const p = { key, live, el, ctx: el.getContext('2d'), strokes: [], c: 0, w: 0, seq: 0, drawing: false, cur: null, sentAt: 0 };
+    // Stroke numbers start somewhere new each time, so a reloaded phone's first stroke can't be
+    // taken for the last one the TV has (same number = "that stroke grew").
+    const strokes = (drawn || []).map((st, i) => ({ id: i + 1, c: st.c, w: st.w, p: st.p.slice() }));
+    const p = { key, live, el, ctx: el.getContext('2d'), strokes, c: 0, w: 0, seq: 1000 + Math.floor(Math.random() * 1e6) * 1000, drawing: false, cur: null, sentAt: 0 };
+    // Where a finger is on the page: measured inside the canvas's border, where the drawing is.
     const at = (e) => {
       const b = el.getBoundingClientRect();
-      return [Math.round(Math.min(PAGE_W, Math.max(0, ((e.clientX - b.left) / b.width) * PAGE_W))), Math.round(Math.min(PAGE_H, Math.max(0, ((e.clientY - b.top) / b.height) * PAGE_H)))];
+      const x = (e.clientX - b.left - el.clientLeft) / el.clientWidth;
+      const y = (e.clientY - b.top - el.clientTop) / el.clientHeight;
+      return [Math.round(Math.min(PAGE_W, Math.max(0, x * PAGE_W))), Math.round(Math.min(PAGE_H, Math.max(0, y * PAGE_H)))];
     };
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
@@ -659,11 +684,15 @@
     });
     el.addEventListener('pointermove', (e) => {
       if (!p.drawing) return;
-      const [x, y] = at(e);
-      const q = p.cur.p;
-      if (Math.abs(x - q[q.length - 2]) + Math.abs(y - q[q.length - 1]) < 2) return;
-      if (q.length >= MAX_STROKE) { sendStroke(p.cur); p.cur = { id: ++p.seq, c: p.c, w: p.w, p: [q[q.length - 2], q[q.length - 1]] }; p.strokes.push(p.cur); }
-      p.cur.p.push(x, y);
+      // Every point the finger passed through since the last event, not just the latest: smooth curves.
+      const moves = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+      for (const m of moves.length ? moves : [e]) {
+        const [x, y] = at(m);
+        const q = p.cur.p;
+        if (Math.abs(x - q[q.length - 2]) + Math.abs(y - q[q.length - 1]) < 2) continue;
+        if (q.length >= MAX_STROKE) { sendStroke(p.cur); p.cur = { id: ++p.seq, c: p.c, w: p.w, p: [q[q.length - 2], q[q.length - 1]] }; p.strokes.push(p.cur); }
+        p.cur.p.push(x, y);
+      }
       paint();
       if (p.live && Date.now() - p.sentAt > 120) sendStroke(p.cur);
     });
@@ -730,7 +759,7 @@
     if (q.drawer === me) {
       const guesses = q.guesses.length ? q.guesses.map((x) => `${esc(nameOf(x.player))}: <b>${esc(x.text)}</b>`).join(' · ') : 'None yet';
       return head + `<div class="row" style="justify-content:space-between;align-items:baseline"><div class="stack" style="gap:2px"><p class="eyebrow" style="color:var(--soft)">Draw</p><h1 style="margin:0">${esc(q.word)}</h1></div><span class="mute">only you see it</span></div>
-        ${padSlot(`pic:${r.index}:${turnNo}`, true)}
+        ${padSlot(`pic:${r.index}:${turnNo}`, true, q.drawn)}
         <p class="mute" style="margin:0">${q.got.length} of ${q.order.length - 1} got it · wrong guesses: ${guesses}</p>`;
     }
     if (q.word) {
@@ -779,7 +808,7 @@
     if (q.phase === 'draw') {
       if (doneMe) return head + waiting('Done!');
       return head + `<div class="stack" style="gap:2px"><p class="eyebrow" style="color:var(--soft)">Draw this</p><h1 style="margin:0">${esc(q.prompt)}</h1></div>
-        ${padSlot(`tel:${r.index}:${q.step}`, false)}${btn('Done', 'flag', '', 'done')}<p class="mute center" style="margin:0">No words or letters. When time runs out, your drawing is passed on as it is.</p>`;
+        ${padSlot(`tel:${r.index}:${q.step}`, false, q.drawn)}${btn('Done', 'flag', '', 'done')}<p class="mute center" style="margin:0">No words or letters. When time runs out, your drawing is passed on as it is.</p>`;
     }
     if (q.phase === 'guess') {
       if (doneMe) return head + waiting('Sent!');
@@ -1358,6 +1387,32 @@
     document.querySelectorAll('[data-deadline]').forEach((el) => {
       el.textContent = `${Math.max(0, Math.ceil((Number(el.dataset.deadline) - now) / 1000))} s`;
     });
+    buzzNearTheEnd(now);
+  }
+
+  // ---- buzzes (D43): the phone vibrates when it's your turn, and near the end if you haven't answered ----
+  // (Android phones; iPhones' browsers can't vibrate.)
+  function buzz(pattern) { try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) { /* not allowed yet */ } }
+  /** It's you the game is waiting on: your drawing, your hot seat, your clue, your Lock. */
+  function myTurn(g, you) {
+    const r = g && g.phase === 'round' && g.round;
+    if (!r || r.state !== 'open' || !you || you.role !== 'player') return false;
+    const q = r.question, me = you.id;
+    return (q.kind === 'pictionary' && q.drawer === me) || (q.kind === 'headsup' && q.seat === me)
+      || (q.kind === 'wavelength' && q.giver === me) || (q.kind === 'lock' && q.role === 'locked');
+  }
+  let wasMyTurn = false;
+  function buzzOnTurn(g, you) {
+    const turn = myTurn(g, you);
+    if (turn && !wasMyTurn) buzz([220]);
+    wasMyTurn = turn;
+  }
+  let buzzedFor = 0;
+  function buzzNearTheEnd(now) {
+    const g = state && state.game, r = g && g.phase === 'round' && g.round;
+    if (!r || r.state !== 'open' || !r.deadline || !state.you || state.you.role !== 'player' || r.yourAnswer) return;
+    const left = r.deadline - now;
+    if (left > 0 && left <= 5000 && buzzedFor !== r.deadline) { buzzedFor = r.deadline; buzz([90, 70, 90]); }
   }
   setInterval(tickTimers, 250);
 

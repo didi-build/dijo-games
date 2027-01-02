@@ -287,6 +287,8 @@ class TelestrationsPlay internal constructor(
                 put("from", t.author)
                 if (t.isDrawing) put("strokes", Drawing.json(t.strokes!!)) else put("prompt", t.text)
                 guesses[me]?.let { put("mine", it) }
+                // Their own drawing so far, so a phone that reloaded carries on from it.
+                if (phase == TelestrationsPhase.DRAW) sketches[me]?.strokes?.takeIf { it.isNotEmpty() }?.let { put("drawn", Drawing.json(it)) }
             }
             TelestrationsPhase.SHOW -> {
                 put("owner", order[chainShown])

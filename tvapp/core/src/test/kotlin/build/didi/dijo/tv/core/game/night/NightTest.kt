@@ -5,6 +5,7 @@ import build.didi.dijo.tv.core.game.LoadedGame
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -12,6 +13,13 @@ import kotlin.test.assertTrue
 class NightTest {
     private var now = 0L
     private val night = Night { now }
+
+    /** [id]'s phone drops and stays away past the grace period. */
+    private fun gone(id: String) {
+        night.disconnect(id)
+        now += Night.DROP_GRACE_MS
+        night.tick()
+    }
     private fun choice(i: Int) = Json.parseToJsonElement("""{"choice":$i}""")
     private val ok = Outcome.Ok
     private fun refused(why: Refusal) = Outcome.Refused(why)
@@ -48,7 +56,7 @@ class NightTest {
 
     @Test fun `picking a game asks everyone connected in-or-watch`() {
         joinAll("Ama", "Leo")
-        night.disconnect("leo")
+        gone("leo")
         assertEquals(ok, night.pickGame(game()))
         assertEquals(listOf("ama"), s.undecided)
         assertNull(s.roleOf("leo"))
@@ -78,7 +86,7 @@ class NightTest {
         night.pickGame(game())
         night.optIn("leo", true)
         night.optIn("ama", true)
-        night.disconnect("leo")
+        gone("leo")
         assertEquals("ama", s.driver)
         night.join("Leo", null)
         assertEquals("leo", s.driver)
@@ -194,8 +202,28 @@ class NightTest {
         night.optIn("ama", true); night.optIn("leo", true)
         night.start("ama")
         night.answer("ama", choice(1))
-        night.disconnect("leo")
+        gone("leo")
         assertEquals(RoundState.LOCKED, s.roundState)
+    }
+
+    @Test fun `a phone that sleeps a while is still here - the round waits and the driver keeps driving`() {
+        joinAll("Ama", "Leo")
+        night.pickGame(game(rounds = "## guess\ntimer: none\nprompt: Q1\n- A\n- B (correct)\n")) // untimed: only the grace period is at play
+        night.optIn("leo", true); night.optIn("ama", true)
+        night.start("leo")
+        night.answer("ama", choice(1))
+        night.disconnect("leo") // the screen went off
+        now += Night.DROP_GRACE_MS - 1_000
+        night.tick()
+        assertTrue(night.isConnected("leo") && night.isAway("leo"))
+        assertEquals(RoundState.OPEN, s.roundState) // not closed without them
+        assertEquals("leo", s.driver)
+        night.join("Leo", null) // woken: back, and nothing was lost
+        assertFalse(night.isAway("leo"))
+        now += 5_000
+        night.tick()
+        assertTrue(night.isConnected("leo"))
+        assertEquals(ok, night.answer("leo", choice(0)))
     }
 
     @Test fun `watchers can't answer and only the driver moves the game on`() {

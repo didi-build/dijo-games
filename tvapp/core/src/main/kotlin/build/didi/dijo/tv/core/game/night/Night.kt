@@ -22,6 +22,12 @@ class Night(
     private val clock: () -> Long,
 ) {
     private val members = linkedMapOf<String, Member>()
+    /**
+     * Phones whose connection closed, and when (D42). A phone whose screen went to sleep drops its
+     * connection and reconnects when woken, so it still counts as here for [DROP_GRACE_MS]: the game
+     * doesn't close a round without them or move the driving on.
+     */
+    private val droppedAt = mutableMapOf<String, Long>()
     private val lastReactionAt = mutableMapOf<String, Long>()
     private var reactionSeq = 0L
     private val _reactions = ArrayDeque<Reaction>()
@@ -54,12 +60,23 @@ class Night(
             connected = true,
         )
         members[id] = member
+        droppedAt.remove(id)
         session?.admit(id)
         changed()
         return Result.success(member)
     }
 
+    /** [id]'s phone lost its connection: they're still counted as here until [DROP_GRACE_MS] passes without them back. */
     fun disconnect(id: String) {
+        if (id !in members) return
+        droppedAt.putIfAbsent(id, clock())
+    }
+
+    /** True while [id]'s phone is away but within its grace period. */
+    fun isAway(id: String) = id in droppedAt
+
+    /** Gone for good (for tonight, until they rejoin): the game carries on without them. */
+    private fun drop(id: String) {
         val m = members[id] ?: return
         members[id] = m.copy(connected = false)
         session?.onDisconnect()
@@ -108,8 +125,10 @@ class Night(
 
     /** Call regularly (or at the session's deadline): timed rounds lock on their own. */
     fun tick() {
+        val now = clock()
+        droppedAt.filterValues { now - it >= DROP_GRACE_MS }.keys.toList().forEach { droppedAt.remove(it); drop(it) }
         val s = session ?: return
-        if (s.tick(clock())) changed()
+        if (s.tick(now)) changed()
     }
 
     private inline fun act(block: Session.() -> Outcome): Outcome {
@@ -125,6 +144,8 @@ class Night(
         const val NAME_MAX = 16
         const val REACTION_GAP_MS = 700L
         const val REACTION_SHOW_MS = 5_000L
+        /** How long a phone may be away (asleep, reconnecting) and still count as here (D42). */
+        const val DROP_GRACE_MS = 90_000L
         private const val REACTION_KEEP = 40
 
         /** Trimmed, inner spaces collapsed, at most [NAME_MAX] characters; null if empty. */

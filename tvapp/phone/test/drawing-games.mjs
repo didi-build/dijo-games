@@ -41,9 +41,11 @@ async function everyoneIn(gameId, pages) {
 }
 
 /** Draws a zigzag on the page's pad with the mouse. */
+let padX = 0, padY = 0; // where the last scribble's first point should land on the 400 x 300 page
 async function scribble(page, strokes = 2) {
-  const pad = page.locator('canvas.pad');
+  const pad = page.locator('canvas.drawpad');
   const box = await pad.boundingBox();
+  [padX, padY] = await pad.evaluate((c) => [Math.round(((30 - c.clientLeft) / c.clientWidth) * 400), Math.round(((30 - c.clientTop) / c.clientHeight) * 300)]);
   for (let s = 0; s < strokes; s++) {
     await page.mouse.move(box.x + 30, box.y + 30 + s * 60);
     await page.mouse.down();
@@ -120,10 +122,30 @@ try {
       for (const n of names) {
         await see(all[n], 'Draw this');
         await scribble(all[n], 1);
-        if (s === 1 && n === 'Jun') await shot(n, 'tel-draw');
+        if (s === 1 && n === 'Jun') {
+          await shot(n, 'tel-draw');
+          // The phone reloads mid-drawing (it slept, the tab was dropped): the pad comes back with
+          // the drawing on it, so they carry on rather than drawing over it blind.
+          await all.Jun.reload();
+          await see(all.Jun, 'Draw this');
+          const inked = await all.Jun.locator('canvas.drawpad').evaluate((c) => {
+            const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+            let dark = 0;
+            for (let i = 0; i < d.length; i += 4) if (d[i] < 100) dark++;
+            return dark;
+          });
+          if (inked < 50) throw new Error(`after a reload the pad should show the drawing so far (${inked} dark pixels)`);
+        }
         await tap(all[n], 'Done');
       }
     } else {
+      if (s === 2) {
+        // A stroke lands where the finger went down (every phone here has the same size pad).
+        await see(all.Kai, 'What is this?');
+        const first = await all.Kai.locator('.sketch polyline').first().getAttribute('points');
+        const [x, y] = first.split(' ')[0].split(',').map(Number);
+        if (Math.abs(x - padX) > 3 || Math.abs(y - padY) > 3) throw new Error(`stroke starts at ${x},${y}, finger was at ${padX},${padY}`);
+      }
       for (const n of names) {
         await see(all[n], 'What is this?');
         if (s === 2 && n === 'Kai') await shot(n, 'tel-guess');

@@ -79,7 +79,7 @@ const DOODLES = {
 
 /** Draws a doodle on the page's pad, stroke by stroke, at drawing speed. */
 async function doodle(page, name, strokePause = 250) {
-  const box = await page.locator('canvas.pad').boundingBox();
+  const box = await page.locator('canvas.drawpad').boundingBox();
   for (const stroke of DOODLES[name]) {
     const [x0, y0] = stroke[0];
     await page.mouse.move(box.x + x0 * box.width, box.y + y0 * box.height);

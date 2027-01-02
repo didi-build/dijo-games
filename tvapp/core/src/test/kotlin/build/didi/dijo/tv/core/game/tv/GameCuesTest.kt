@@ -10,6 +10,8 @@ import java.io.File
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.test.assertNull
 
 /** The game's sounds (D38): what each change of the TV's state sounds like. */
 class GameCuesTest {
@@ -46,5 +48,17 @@ class GameCuesTest {
         assertEquals(listOf(GameCue.REVEAL), heard { listOf("ama", "kojo").forEach { night.answer(it, choice(q().guess.correct)) }; night.reveal("ama") })
         assertEquals(listOf(GameCue.REACTION), heard { night.react("sam", "🎉") })
         assertEquals(listOf(GameCue.WINNER), heard { night.end("ama") })
+    }
+
+    @Test fun `a timer beeps once a second for its last five seconds, the last beep higher`() {
+        val deadline = 60_000L
+        val heard = mutableListOf<Pair<Long, GameCue>>()
+        var t = 40_000L
+        while (t < 61_000) { val next = t + 16; countdownCue(deadline, t, next)?.let { heard += next to it }; t = next }
+        assertEquals(listOf(GameCue.COUNTDOWN, GameCue.COUNTDOWN, GameCue.COUNTDOWN, GameCue.COUNTDOWN, GameCue.COUNTDOWN_LAST), heard.map { it.second })
+        // Each as its second is reached: 5 s left at 55 s, … 1 s left at 59 s.
+        listOf(55_000L, 56_000L, 57_000L, 58_000L, 59_000L).zip(heard).forEach { (at, h) -> assertTrue(h.first - at in 0..16, "beep at ${h.first}, expected $at") }
+        assertNull(countdownCue(null, 55_000, 55_500))
+        assertNull(countdownCue(deadline, 50_000, 57_500)) // a jump (the TV was paused): no catch-up beeps
     }
 }

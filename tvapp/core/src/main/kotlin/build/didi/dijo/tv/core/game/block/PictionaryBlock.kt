@@ -213,6 +213,8 @@ class PictionaryPlay internal constructor(
         put("got", JsonArray(got.map(::JsonPrimitive)))
         if (me != null && me == drawer) {
             if (drawing) put("word", word) else put("options", JsonArray(options.map { o -> buildJsonObject { put("word", o.word); put("byPlayer", o.byPlayer) } }))
+            // Their drawing so far, so a phone that reloaded carries on from it.
+            if (drawing) sketch.strokes.takeIf { it.isNotEmpty() }?.let { put("drawn", Drawing.json(it)) }
             put("guesses", JsonArray(wrong.takeLast(6).map { g -> buildJsonObject { put("player", g.player); put("text", g.text) } }))
         } else if (me != null && me in got) {
             put("word", word)

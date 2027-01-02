@@ -26,7 +26,7 @@ import io.ktor.client.plugins.websocket.WebSockets as ClientWebSockets
 
 /** Phones over a real WebSocket (in-memory server): join, opt in, play a round, drop out. */
 class GameSocketTest {
-    private val now = 0L
+    private var now = 0L
     private val night = Night { now }
     private val hub = GameHub(night) { now }
     private val quiz = GameLoader.load("quiz", "# Quiz\nplayers: 2-4\n## guess\nprompt: Q\n- A\n- B (correct)\n## poll\n- X\n- Y")
@@ -107,7 +107,12 @@ class GameSocketTest {
         ama.send("""{"t":"join","name":"Ama"}""")
         ama.await { it.str("t") == "joined" }
         ama.ws.close()
-        withTimeout(5_000) { while (hub.act { it.isConnected("ama") }) kotlinx.coroutines.delay(10) }
+        // Away, but still here through the grace period (D42); then shown as disconnected.
+        withTimeout(5_000) { while (!hub.act { it.isAway("ama") }) kotlinx.coroutines.delay(10) }
+        assertTrue(hub.act { it.isConnected("ama") })
+        now += Night.DROP_GRACE_MS
+        hub.act { it.tick() }
+        assertTrue(hub.act { !it.isConnected("ama") })
 
         val again = phone()
         again.send("""{"t":"join","name":"AMA"}""")

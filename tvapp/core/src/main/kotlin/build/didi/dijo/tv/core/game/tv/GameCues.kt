@@ -22,6 +22,26 @@ enum class GameCue {
     REACTION,
     /** The final results drop in: a sparkle. */
     WINNER,
+    /** A timer's last seconds (5, 4, 3, 2 left): a short beep (D43). */
+    COUNTDOWN,
+    /** A timer's last second: a higher beep. */
+    COUNTDOWN_LAST,
+}
+
+/** Beeps start this many seconds before a timer ends (D43). */
+const val COUNTDOWN_FROM = 5
+
+/**
+ * The beep, if any, for the clock moving from [before] to [now] against [deadline] (ms): one as each
+ * whole second from [COUNTDOWN_FROM] down is reached, the last one higher. Nothing for a jump of
+ * more than a second (the TV caught up after a pause) or past the end.
+ */
+fun countdownCue(deadline: Long?, before: Long, now: Long): GameCue? {
+    if (deadline == null || now <= before || now - before > 1_000 || now >= deadline) return null
+    val left = ((deadline - now + 999) / 1000).toInt() // whole seconds left, as the timer shows
+    val leftBefore = ((deadline - before + 999) / 1000).toInt()
+    if (left == leftBefore || left > COUNTDOWN_FROM) return null
+    return if (left == 1) GameCue.COUNTDOWN_LAST else GameCue.COUNTDOWN
 }
 
 /**

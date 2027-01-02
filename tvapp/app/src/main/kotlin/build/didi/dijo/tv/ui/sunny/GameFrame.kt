@@ -1,5 +1,6 @@
 package build.didi.dijo.tv.ui.sunny
 
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -162,44 +163,64 @@ sealed interface StripMark {
     data object Plain : StripMark
 }
 
-/** The players' strip along the bottom, and a phone hint at its right. */
+/**
+ * The players' strip along the bottom, a phone hint, and the watch code at its right. The watch
+ * code's space is kept first, so however many play it's never pushed off the screen; players get
+ * smaller as there are more of them: names up to 9, faces only (ticks and points as badges) past that.
+ */
 @Composable
 fun BoxScope.PlayerStrip(players: List<Pair<Member, StripMark>>, hint: String) {
     val edge = 5.u
+    val n = players.size
+    val facesOnly = n > 9
+    val small = n > 6
     Row(
         Modifier.align(Alignment.BottomStart).fillMaxWidth().height((720 - STRIP_TOP).u).background(Sunny.Cream)
             .drawBehind { drawRect(Sunny.Ink, size = Size(size.width, edge.toPx())) }
             .padding(start = 44.u, end = 44.u, top = 5.u).testTag("player-strip"),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(if (players.size > 8) 12.u else 22.u),
     ) {
-        val small = players.size > 8
-        players.forEach { (p, mark) ->
-            val faded = mark is StripMark.Waiting
-            Row(Modifier.alpha(if (faded) 0.5f else 1f), verticalAlignment = Alignment.CenterVertically) {
-                Box {
-                    Avatar(p.character, (if (small) 40 else 54).u, label = p.name)
-                    if (mark is StripMark.In) Box(
-                        Modifier.align(Alignment.TopEnd).absoluteOffset(8.u, (-8).u).size(26.u).clip(CircleShape).background(Sunny.Lime).border(3.u, Sunny.Ink, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) { SText("✓", 14, weight = FontWeight.Black) }
-                }
-                Spacer(Modifier.width(8.u))
-                SText(p.name, if (small) 16 else 20, weight = FontWeight.Black)
-                when (mark) {
-                    StripMark.Waiting -> SText(" •••", 16, color = Sunny.InkMute, weight = FontWeight.Black)
-                    is StripMark.Role -> { Spacer(Modifier.width(6.u)); Chip(mark.label, Sunny.Sun, 13) }
-                    is StripMark.Points -> { Spacer(Modifier.width(6.u)); Chip("+${mark.n}", if (mark.n > 0) Sunny.Lime else Color.White, 18, display = true) }
-                    else -> {}
+        Row(
+            Modifier.weight(1f).clipToBounds(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(if (facesOnly) 10.u else if (small) 12.u else 22.u),
+        ) {
+            players.forEach { (p, mark) ->
+                val faded = mark is StripMark.Waiting
+                Row(Modifier.alpha(if (faded) 0.5f else 1f), verticalAlignment = Alignment.CenterVertically) {
+                    Box {
+                        Avatar(p.character, (if (facesOnly) 38 else if (small) 40 else 54).u, label = p.name)
+                        val badge: Pair<String, Color>? = when {
+                            mark is StripMark.In -> "✓" to Sunny.Lime
+                            facesOnly && mark is StripMark.Points -> "+${mark.n}" to (if (mark.n > 0) Sunny.Lime else Color.White)
+                            facesOnly && mark is StripMark.Role -> "★" to Sunny.Sun
+                            else -> null
+                        }
+                        if (badge != null) Box(
+                            Modifier.align(Alignment.TopEnd).absoluteOffset(8.u, (-8).u).height(26.u).widthIn(min = 26.u).clip(CircleShape).background(badge.second)
+                                .border(3.u, Sunny.Ink, CircleShape).padding(horizontal = 3.u),
+                            contentAlignment = Alignment.Center,
+                        ) { SText(badge.first, 14, weight = FontWeight.Black) }
+                    }
+                    if (!facesOnly) {
+                        Spacer(Modifier.width(8.u))
+                        SText(p.name, if (small) 16 else 20, Modifier.widthIn(max = if (small) 96.u else 200.u), weight = FontWeight.Black)
+                        when (mark) {
+                            StripMark.Waiting -> SText(" •••", 16, color = Sunny.InkMute, weight = FontWeight.Black)
+                            is StripMark.Role -> { Spacer(Modifier.width(6.u)); Chip(mark.label, Sunny.Sun, 13) }
+                            is StripMark.Points -> { Spacer(Modifier.width(6.u)); Chip("+${mark.n}", if (mark.n > 0) Sunny.Lime else Color.White, 18, display = true) }
+                            else -> {}
+                        }
+                    }
                 }
             }
-        }
-        // The hint takes what's left (wrapping to two lines if it must), so the join code always fits.
-        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.End) {
-            if (hint.isNotEmpty()) {
-            StrokeIcon(Icons.PHONE, 22.u, Sunny.InkSoft)
-            Spacer(Modifier.width(8.u))
-            SText(hint, if (players.size > 6) 15 else 18, color = Sunny.InkSoft, weight = FontWeight.ExtraBold, maxLines = 2)
+            // The hint takes what's left (wrapping to two lines if it must).
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.End) {
+                if (hint.isNotEmpty()) {
+                    StrokeIcon(Icons.PHONE, 22.u, Sunny.InkSoft)
+                    Spacer(Modifier.width(8.u))
+                    SText(hint, if (n > 6) 15 else 18, color = Sunny.InkSoft, weight = FontWeight.ExtraBold, maxLines = 2)
+                }
             }
         }
         if (LocalJoinUrl.current != null) { Spacer(Modifier.width(20.u)); WatchQr() }

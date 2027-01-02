@@ -1,5 +1,8 @@
 package build.didi.dijo.tv.ui
 
+import build.didi.dijo.tv.core.game.night.RoundState
+import build.didi.dijo.tv.core.game.tv.countdownCue
+import androidx.compose.runtime.SideEffect
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.ui.graphics.TransformOrigin
@@ -123,6 +126,13 @@ private fun TvAppBody(
     LaunchedEffect(tv) {
         lastTv[0]?.let { before -> cuesBetween(before, tv).forEach { gameSounds?.cue(it) } }
         lastTv[0] = tv
+    }
+    // A timer's last five seconds beep (D43), whichever game and timer it is.
+    val lastNow = remember { longArrayOf(now) }
+    SideEffect {
+        val r = tv.game?.round
+        if (r != null && r.state == RoundState.OPEN) countdownCue(r.deadline, lastNow[0], now)?.let { gameSounds?.cue(it) }
+        lastNow[0] = now
     }
     var showUpdate by remember { mutableStateOf(false) }
     var confirmLeave by remember { mutableStateOf(false) }

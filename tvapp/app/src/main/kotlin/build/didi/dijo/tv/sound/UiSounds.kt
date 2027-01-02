@@ -28,6 +28,8 @@ fun GameCue.sound(): String = when (this) {
     GameCue.BUSTED -> "sfx_buzz"
     GameCue.REACTION -> "sfx_pop_hi"
     GameCue.WINNER -> "sfx_sparkle"
+    GameCue.COUNTDOWN -> "sfx_beep"
+    GameCue.COUNTDOWN_LAST -> "sfx_beep_last"
 }
 
 /** No sounds (tests, previews, or muted). */
@@ -52,7 +54,7 @@ class PoolUiSounds(context: Context, private val enabled: () -> Boolean) : UiSou
     private val cues = mapOf(
         GameCue.START to R.raw.sfx_whoosh_big, GameCue.ROUND_IN to R.raw.sfx_whoosh, GameCue.ANSWER_IN to R.raw.sfx_pop,
         GameCue.REVEAL to R.raw.sfx_ding, GameCue.BUSTED to R.raw.sfx_buzz, GameCue.REACTION to R.raw.sfx_pop_hi,
-        GameCue.WINNER to R.raw.sfx_sparkle,
+        GameCue.WINNER to R.raw.sfx_sparkle, GameCue.COUNTDOWN to R.raw.sfx_beep, GameCue.COUNTDOWN_LAST to R.raw.sfx_beep_last,
     ).mapValues { (_, res) -> pool.load(context, res, 1) }
 
     private fun play(id: Int) { if (enabled()) pool.play(id, VOLUME, VOLUME, 1, 0, 1f) }

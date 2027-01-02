@@ -666,6 +666,22 @@ Design "Wave 2b", approved:
   - Tutorial beats 1–3 updated (close hint; everyone writes at once; two rounds); two voice lines
     re-recorded. Vote, steal and scoring are unchanged.
 
+### D42. A phone that sleeps isn't dropped (2027-01-02)
+- **Why:** at a game night, phones whose screens turned off were dropped: a round could close
+  without them and the driving moved on, and one drawing was drawn twice over after a phone reloaded.
+- **What (locked):** when a phone's connection closes, its player still counts as here for
+  **90 seconds** (the TV's grace period): rounds wait for them and they keep driving. Back within
+  it, nothing changed; gone longer, the game carries on without them as before, and they get their
+  seat back when they return. A woken phone reconnects at once. A phone that reloads mid-drawing
+  gets its drawing so far back from the TV, so it carries on instead of drawing over it. (Keeping the
+  screen awake needs HTTPS, which a home-network page doesn't have, so it isn't used.)
+
+### D43. Timers warn before they end (2027-01-02)
+- **What (locked):** every game's timer beeps on the TV at 5, 4, 3 and 2 seconds left, with a
+  higher beep at 1 (muted with the music button, like the other sounds). An Android phone
+  vibrates when it becomes your turn (your drawing, hot seat, Wavelength clue or Lock), and buzzes
+  twice at 5 seconds left if you haven't answered. iPhones' browsers can't vibrate.
+
 ## Proposed (awaiting approval)
 
 _None right now._

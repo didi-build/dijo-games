@@ -1,4 +1,4 @@
-// End-to-end: Wavelength, Imposter and Heads Up (Wave 3, D31) on three simulated phones
+// End-to-end: Wavelength, Imposter and Heads Up (Wave 3, D31; Imposter's clues D41) on three simulated phones
 // against the real game server. Exits non-zero on failure.
 //
 //   BASE=http://127.0.0.1:8095 SHOTS=/tmp/shots node tvapp/phone/test/turn-games.mjs
@@ -66,50 +66,46 @@ try {
   await tap(mira, 'End game now');
   await see(pia, 'Final results');
 
-  // ---- Imposter: 3 turns of clues one at a time, a vote, a caught imposter steals it ----
+  // ---- Imposter (D41): everyone writes at once, twice; a vote; a caught imposter steals it ----
   await everyoneIn('imposter', [mira, otto, pia]);
   await see(mira, 'Case 1 of 3');
   let imposter = null;
   for (const [n, p] of Object.entries(all)) if (await shows(p, "You're the imposter")) imposter = n;
   if (!imposter) throw new Error('nobody is the imposter');
-  if (!(await shows(all[imposter], 'Your hint'))) throw new Error('the imposter should see the hint on turn 1');
-  for (const [n, p] of Object.entries(all)) if (n !== imposter && !(await shows(p, 'Turkey'))) throw new Error(`${n} should see the word`);
-  let clue = 0;
-  for (let turn = 1; turn <= 3; turn++) {
-    for (let said = 0; said < 3; said++) {
-      // Whose go it is, once every phone agrees (one says "Your turn", the others name them).
-      let speaker = null;
-      for (let tries = 0; tries < 50 && !speaker; tries++) {
-        const mine = [];
-        for (const [n, p] of Object.entries(all)) if (await shows(p, 'Your turn')) mine.push(n);
-        if (mine.length === 1) {
-          let agreed = true;
-          for (const [n, p] of Object.entries(all)) if (n !== mine[0] && !(await shows(p, `${mine[0]} is giving a clue`))) agreed = false;
-          if (agreed) speaker = mine[0];
-        }
-        if (!speaker) await mira.waitForTimeout(100);
-      }
-      if (!speaker) throw new Error(`nobody's turn (turn ${turn})`);
-      if (turn === 1 && said === 0 && speaker === imposter) throw new Error('the imposter went first');
-      if (turn === 1 && said === 0 && speaker !== imposter) {
-        // A clue that says the word is refused.
-        await all[speaker].fill('#answer', 'turkey dinner');
-        await tap(all[speaker], 'Send clue');
-        await see(all[speaker], 'No saying the word');
-        await shot(speaker, 'imp-your-turn');
-      }
-      if (process.env.DEBUG) console.error('speaker', speaker, 'imposter', imposter);
-      await all[speaker].fill('#answer', `clue${++clue}`);
-      await tap(all[speaker], 'Send clue');
-      await see(mira, `clue${clue}`);
-      // Every clue sent so far is listed, and nobody was skipped for running out of time.
-      const list = await mira.locator('.clues').innerText();
-      if ((list.match(/clue\d+/g) || []).length !== clue || /(^|[^\w])·\s*($|·)/m.test(list)) throw new Error(`clues so far: ${list}`);
-    }
-    await see(mira, 'Talk it over');
-    if (turn === 1) await shot('Wren', 'imp-talk');
-    await tap(mira, turn < 3 ? 'Next turn' : 'Start the vote');
-  }
+  if (!(await shows(all[imposter], 'Your hint'))) throw new Error('the imposter should see the hint in round 1');
+  const [a, b] = Object.keys(all).filter((n) => n !== imposter);
+  const secret = (await all[a].locator('.secret .big').innerText()).trim();
+  if ((await all[b].locator('.secret .big').innerText()).trim() !== secret) throw new Error('both players should see the same word');
+  if ((await all[imposter].locator('.secret').innerText()).includes(secret)) throw new Error("the imposter's phone shows the word");
+  // Round 1: all three boxes are open at once. A clue that says the word is refused.
+  for (const p of Object.values(all)) await see(p, 'Everyone writes now');
+  await all[a].fill('#answer', `${secret.toLowerCase()} time`);
+  await tap(all[a], 'Send clue');
+  await see(all[a], 'No saying the word');
+  await shot(a, 'imp-writing');
+  await all[a].fill('#answer', 'clue-a1');
+  await tap(all[a], 'Send clue');
+  await see(all[a], 'Waiting for 2 more');
+  await shot(a, 'imp-sent');
+  // The imposter sends; b only types. Time runs out (the dev route), and b's typing still counts.
+  await all[imposter].fill('#answer', 'clue-i1');
+  await tap(all[imposter], 'Send clue');
+  await all[b].locator('#answer').pressSequentially('half-b1', { delay: 20 });
+  await all[b].waitForTimeout(900); // the draft goes a moment after typing stops
+  if (await shows(mira, 'clue-a1')) throw new Error('a clue showed before the round closed');
+  await tv('/__dev/timeup');
+  await see(mira, 'Talk it over');
+  for (const c of ['clue-a1', 'clue-i1', 'half-b1']) await see(mira, c);
+  await shot('Wren', 'imp-talk');
+  await tap(mira, 'Next round');
+  // Round 2: no hint for the imposter now; everyone sends, and the round closes by itself.
+  await see(all[imposter], 'Everyone writes now');
+  if (await shows(all[imposter], 'Your hint')) throw new Error('the hint is only for round 1');
+  for (const [n, p] of Object.entries(all)) { await p.fill('#answer', `clue-${n}2`); await tap(p, 'Send clue'); }
+  await see(mira, 'Talk it over');
+  const list = await mira.locator('.clues').innerText();
+  for (const c of ['clue-a1', 'half-b1', 'clue-i1', `clue-${a}2`, `clue-${b}2`, `clue-${imposter}2`]) if (!list.includes(c)) throw new Error(`clues: ${list}`);
+  await tap(mira, 'Start the vote');
   await see(mira, "Who's the imposter?");
   await shot(imposter === 'Wren' ? 'Otto' : 'Wren', 'imp-vote');
   for (const [n, p] of Object.entries(all)) {
@@ -118,7 +114,7 @@ try {
   }
   await see(all[imposter], 'You were caught!');
   await shot(imposter, 'imp-steal');
-  await all[imposter].fill('#answer', 'the Turkey!');
+  await all[imposter].fill('#answer', `the ${secret}!`);
   await tap(all[imposter], 'Steal it');
   await see(mira, 'The guess is in');
   await tap(mira, 'Reveal the imposter');

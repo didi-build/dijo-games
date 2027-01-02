@@ -59,7 +59,7 @@
       const msg = JSON.parse(e.data);
       if (msg.t === 'state') { state = msg; clockOffset = msg.now - Date.now(); render(); }
       else if (msg.t === 'joined') { joining = false; me = { name: msg.you.name, character: msg.you.character }; store.set(me); }
-      else if (msg.t === 'refused') { if (!escRefused()) toast(REFUSALS[msg.why] || "That didn't work."); }
+      else if (msg.t === 'refused') { if (!escRefused() && !draftRefused(msg.why)) toast(REFUSALS[msg.why] || "That didn't work."); }
       else if (msg.t === 'error') { toast(msg.message); if (joining) { joining = false; render(); } }
     };
     ws.onclose = () => {
@@ -312,8 +312,8 @@
     if (['hivemind', 'quip', 'fill', 'input', 'wavelength', 'wlguess', 'impsteal'].includes(q.kind)) return `type:${r.index}:${q.kind}`;
     if (q.kind === 'pictionary' && q.drawing && q.drawer !== (state.you && state.you.id) && !q.word) return `type:${r.index}:pic:${q.drawer}`;
     if (q.kind === 'telestrations' && (q.phase === 'write' || q.phase === 'guess')) return `type:${r.index}:tel:${q.phase}:${q.step}`;
-    // Imposter: a fresh box each time it's someone's go.
-    if (q.kind === 'impclue') return `type:${r.index}:impclue:${q.turn}:${q.speaker}`;
+    // Imposter (D41): everyone writes at once, a fresh box each clue round.
+    if (q.kind === 'impclue') return `type:${r.index}:impclue:${q.turn}`;
     return '';
   }
 
@@ -492,7 +492,7 @@
       <section class="card stack">${rows || '<p class="mute">Nobody turned their dial.</p>'}</section>` + driverNext(g);
   }
 
-  // ---- Imposter (D31): clues one at a time, a vote, and a caught imposter's steal ----
+  // ---- Imposter (D31, D41): everyone writes a clue at once, twice; a vote; a caught imposter's steal ----
   function caseHead(r, label) {
     return `<div class="top"><span class="mute" style="font-weight:600">Case ${r.index + 1} of ${r.count}${label ? ` · ${label}` : ''}</span>${r.state === 'open' ? timerChip(r) : `<span class="mute">Your score <b style="color:var(--ink)">${state.game.scores[state.you.id] || 0}</b></span>`}</div>`;
   }
@@ -500,7 +500,7 @@
   function secretCard(q) {
     if (q.imposter) {
       return `<div class="secret imp"><span class="big">You're the imposter</span><span class="soft">Category: <b style="color:var(--ink)">${esc(q.category)}</b></span>
-        ${q.hint ? `<span class="imp-hint">Your hint: <b>${esc(q.hint)}</b></span><span class="mute">The hint is only for turn 1</span>` : '<span class="mute">Blend in. Listen for the word.</span>'}</div>`;
+        ${q.hint ? `<span class="imp-hint">Your hint: <b>${esc(q.hint)}</b></span><span class="mute">It's close to the word, not the word. Only for round 1.</span>` : '<span class="mute">Blend in. Listen for the word.</span>'}</div>`;
     }
     if (q.word) return `<div class="secret"><span class="soft">Category: ${esc(q.category)}</span><span class="mute">The secret word is</span><span class="big">${esc(q.word)}</span></div>`;
     return `<div class="secret"><span class="soft">Category: ${esc(q.category)}</span></div>`;
@@ -514,20 +514,23 @@
 
   function impClue(g, r) {
     const q = r.question;
-    const me = state.you.id;
+    const label = `round ${q.turn} of ${q.turns}`;
     if (r.state !== 'open') { // talk it over
       const last = q.turn >= q.turns;
-      return caseHead(r, `turn ${q.turn} of ${q.turns}`) + secretCard(q) + `<div class="stack center" style="gap:4px"><h1>Talk it over</h1><p class="soft">Who doesn't know the word?</p></div>` + clueList(q) +
-        (state.you.driving ? `<div class="drive" style="margin-top:auto"><p>You're driving</p>${btn(last ? 'Start the vote' : 'Next turn', 'next')}</div>` : `<p class="mute center" style="margin-top:auto">${esc(nameOf(g.driver))} moves on when you're ready.</p>`);
+      return caseHead(r, label) + secretCard(q) + `<div class="stack center" style="gap:4px"><h1>Talk it over</h1><p class="soft">Who doesn't know the word?</p></div>` + clueList(q) +
+        (state.you.driving ? `<div class="drive" style="margin-top:auto"><p>You're driving</p>${btn(last ? 'Start the vote' : 'Next round', 'next')}</div>` : `<p class="mute center" style="margin-top:auto">${esc(nameOf(g.driver))} moves on when you're ready.</p>`);
     }
-    const head = caseHead(r, `turn ${q.turn} of ${q.turns}`);
-    if (q.speaker === me) {
-      return head + secretCard(q) + `<div class="row"><span style="font:900 22px/1 Nunito,sans-serif">Your turn</span><span class="soft">${q.imposter ? 'Sound like you know it' : "Prove you know it, but don't give it away"}</span></div>
-        <label class="stack" style="gap:6px"><span class="sr">Your clue</span><input type="text" id="answer" class="blank typing-input" maxlength="${q.maxLength}" placeholder="One word is best" value="${esc(draft)}" autocomplete="off"></label>${btn('Send clue', 'send')}` + clueList(q);
+    const head = caseHead(r, label);
+    const sent = r.yourAnswer ? r.yourAnswer.text : null;
+    const waiting = (q.order || []).length - (q.done || []).length;
+    if (sent !== null && !editing) {
+      return head + secretCard(q) + `<div class="stack center" style="gap:10px"><p class="eyebrow" style="color:var(--soft)">Your clue</p><p class="sent">${esc(sent)}</p>${btn('Edit', 'edit-answer', 'ghost')}</div>
+        <p class="mute center">${waiting ? `Waiting for ${waiting} more. ` : ''}Everyone's clues appear together.</p>` + clueList(q);
     }
-    const order = q.order || [];
-    const next = order[order.indexOf(q.speaker) + 1];
-    return head + secretCard(q) + `<div class="card row">${av((person(q.speaker) || {}).character, 36)}<span><b>${esc(nameOf(q.speaker))}</b> <span class="soft">is giving a clue.${next === me ? " You're next." : ''}</span></span></div>` + clueList(q);
+    const value = editing && !draft ? sent || '' : draft;
+    return head + secretCard(q) + `<div class="row"><span style="font:900 22px/1 Nunito,sans-serif">Everyone writes now</span><span class="soft">${q.imposter ? 'Sound like you know it' : "Prove you know it, but don't give it away"}</span></div>
+      <label class="stack" style="gap:6px"><span class="sr">Your clue</span><input type="text" id="answer" class="blank typing-input" maxlength="${q.maxLength}" placeholder="One word is best" value="${esc(value)}" autocomplete="off" data-draft="1"></label>${btn('Send clue', 'send')}
+      <p class="mute center">Out of time? Whatever you've typed is sent for you.</p>` + clueList(q);
   }
 
   function impVote(g, r) {
@@ -887,6 +890,24 @@
     if (esc$.key !== key) esc$ = { key, code: '', tiles: [], wrong: false, sent: false, run: new Set((r.yourAnswer && r.yourAnswer.picks) || []) };
   }
   /** A wrong order for an Unscramble Lock is refused: shake it off and let them try again. */
+  // Fake Out (D41): what's typed in the clue box goes to the TV as a draft (not a clue), so it
+  // counts if time runs out before it's sent. Sent a moment after typing stops.
+  let draftTimer = null;
+  let draftSentAt = 0;
+  function saveDraft() {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(() => {
+      const r = state.game && state.game.round;
+      if (!r || r.state !== 'open' || r.question.kind !== 'impclue') return;
+      draftSentAt = Date.now();
+      send({ t: 'answer', answer: { draft } });
+    }, 400);
+  }
+  /** A draft that arrived just after the round closed: nothing to tell anyone. */
+  function draftRefused(why) {
+    return Date.now() - draftSentAt < 2000 && (why === 'WRONG_PHASE' || why === 'INVALID_ANSWER');
+  }
+
   function escRefused() {
     const r = state.game && state.game.round;
     if (!r || r.question.kind !== 'lock' || r.question.type !== 'scramble' || !esc$.sent) return false;
@@ -1316,6 +1337,7 @@
     }
     if (e.target.id !== 'answer') return;
     draft = e.target.value;
+    if (e.target.dataset.draft) saveDraft();
     const count = document.getElementById('count');
     if (count) count.textContent = `${draft.length} / ${e.target.maxLength}`;
   });

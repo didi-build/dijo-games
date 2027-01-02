@@ -31,6 +31,6 @@ object RoundPicker {
     /** A round's category: its `subject:` (empty for rounds without one). */
     fun categoryOf(group: List<RoundContent>): String = (group.first() as? GuessContent)?.subject.orEmpty()
 
-    /** How a round is remembered in the history: its category and question. */
-    fun keyOf(group: List<RoundContent>): String = categoryOf(group) + "|" + matchKey(group.first().prompt)
+    /** How a round is remembered in the history: its category and question (or its own [RoundContent.memoryKey]). */
+    fun keyOf(group: List<RoundContent>): String = categoryOf(group) + "|" + matchKey(group.first().memoryKey)
 }

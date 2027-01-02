@@ -230,6 +230,7 @@ class Session internal constructor(
         if (roundState != RoundState.OPEN) return
         roundState = RoundState.LOCKED
         deadline = null
+        play?.closed()
         (play as? InputPlay)?.let { input ->
             playerPrompts.addAll(input.prompts())
             input.byPlayer().forEach { (who, words) -> playerWords[who] = playerWords[who].orEmpty() + words }

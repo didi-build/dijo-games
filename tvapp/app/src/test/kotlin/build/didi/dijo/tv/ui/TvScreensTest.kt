@@ -441,27 +441,30 @@ class TvScreensTest {
         save("30-wl-reveal")
         compose.onNodeWithText("Ama scores the average: +", substring = true).assertExists()
 
-        // Imposter: clues one at a time, talk, vote, caught, steal.
+        // Imposter (D41): everyone writes at once (clues hidden until the round closes), talk, a second round, vote, caught, steal.
         night.closeGame()
         night.pickGame(games.first { it.id == "imposter" }); everyone(); night.start("ama")
         val first = night.session!!.play as build.didi.dijo.tv.core.game.block.ImposterCluePlay
         val imp = first.imposterCase.imposter!!
-        val clues = mutableListOf("gravy", "roast", "crispy", "Christmas", "oven", "feathers", "carve", "golden", "stuffing", "wishbone", "leftovers", "basted")
-        fun say() { val p = night.session!!.play as build.didi.dijo.tv.core.game.block.ImposterCluePlay; night.answer(p.speaker!!, js("""{"text":"${clues.removeAt(0)}"}""")) }
-        say(); say()
+        val secret = first.content.case.word
+        val clues = mutableListOf("gravy", "roast", "crispy", "Christmas", "oven", "feathers", "carve", "golden")
+        fun say(who: String) { night.answer(who, js("""{"text":"${clues.removeAt(0)}"}""")) }
+        val order = first.imposterCase.order
+        say(order[0]); say(order[1])
         refresh()
         save("31-imp-clues")
-        compose.onNodeWithText("Who doesn't know the word?").assertExists()
-        compose.onNodeWithText("Turkey").assertDoesNotExist() // the word never shows on the TV
-        say(); say()
+        compose.onNodeWithText("Everyone, write a clue!").assertExists()
+        compose.onNodeWithText("gravy").assertDoesNotExist() // hidden until everyone's in
+        compose.onNodeWithText(secret).assertDoesNotExist() // the word never shows on the TV
+        say(order[2]); say(order[3])
         refresh()
         save("32-imp-talk")
         compose.onNodeWithText("Talk it over!").assertExists()
-        repeat(2) { night.next("ama"); repeat(4) { say() } }
+        night.next("ama"); order.forEach(::say)
         refresh()
         save("32b-imp-every-clue")
-        // Every clue from all three turns is on the TV, the long ones and the last ones too.
-        listOf("gravy", "Christmas", "stuffing", "leftovers", "basted").forEach { compose.onNodeWithText(it, substring = true).assertExists() }
+        // Every clue from both rounds is on the TV, the long ones and the last ones too.
+        listOf("gravy", "Christmas", "oven", "golden").forEach { compose.onNodeWithText(it, substring = true).assertExists() }
         night.next("ama")
         val others = listOf("ama", "kwesi", "leo", "maya").filter { it != imp }
         others.take(2).forEach { night.answer(it, js("""{"choice":"$imp"}""")) }
@@ -473,12 +476,12 @@ class TvScreensTest {
         refresh()
         save("34-imp-caught")
         compose.onNodeWithText("CAUGHT!").assertExists()
-        compose.onNodeWithText("Turkey").assertDoesNotExist()
-        night.answer(imp, js("""{"text":"turkey"}"""))
+        compose.onNodeWithText(secret).assertDoesNotExist()
+        night.answer(imp, js("""{"text":"${secret.lowercase()}"}""")) // lower case: the guess shows apart from the word
         night.reveal("ama")
         refresh()
         save("35-imp-reveal")
-        compose.onNodeWithText("Turkey").assertExists()
+        compose.onNodeWithText(secret).assertExists()
 
         // Heads Up: the hot seat's turn (no word on the TV), between turns, the round's summary.
         night.closeGame()

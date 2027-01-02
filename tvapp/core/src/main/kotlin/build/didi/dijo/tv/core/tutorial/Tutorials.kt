@@ -176,25 +176,29 @@ object Tutorials {
         },
     )
 
+    /** Fake Out's word in its tutorial; never one the game deals (a test checks), so the tutorial gives nothing away. */
+    const val TUTORIAL_WORD = "Turkey"
+
     private val clues = listOf(Bubble(AMA, "gravy"), Bubble(KWESI, "roast"), Bubble(LEO, "tasty", wobbly = true), Bubble(MAYA, "gobble"))
 
     private val imposter = Tutorial(
         "imposter",
         listOf(
             Beat(
-                "One of you is the imposter. Everyone else knows the secret word.", "The word is on your phone. The imposter only gets a hint.",
-                Scene(listOf(Title("Category: Food"), Card(AMA, "Turkey"), Card(KWESI, "Turkey"), Card(MAYA, "Turkey"), Card(LEO, "?", note = "hint: delicious", tone = Tone.BAD)))
-                    .cued(1 to "Everyone else", 4 to "hint"),
-                narration = "Each round, one of you is secretly the imposter. Everyone else sees the secret word on their phone. The imposter only gets a hint.",
+                "One of you is the imposter. Everyone else knows the secret word.", "The word is on your phone. The imposter gets a close one.",
+                Scene(listOf(Title("Category: Food"), Card(AMA, TUTORIAL_WORD), Card(KWESI, TUTORIAL_WORD), Card(MAYA, TUTORIAL_WORD), Card(LEO, "?", note = "hint: Chicken", tone = Tone.BAD)))
+                    .cued(1 to "Everyone else", 4 to "close"),
+                narration = "Each round, one of you is secretly the imposter. Everyone else sees the secret word on their phone. The imposter gets a close, but wrong, word.",
             ),
             Beat(
-                "Take turns giving a one-word clue. Don't make it too easy.", "When it's your go, type your clue.",
-                Scene(clues, Pose(faces = mapOf(LEO to "wink")), stepMillis = 750, poseCue = "catches on")
-                    .cued(0 to "one-word"),
-                narration = "Going around the room, everyone types a one-word clue about the word. Make it too obvious, and the imposter catches on.",
+                "Everyone writes a clue at once. Don't make it too easy.", "Type your clue before the timer runs out.",
+                // A tick as each one sends, then every clue at once (D41).
+                Scene(listOf(Tick(AMA), Tick(KWESI), Tick(LEO), Tick(MAYA)) + clues, Pose(faces = mapOf(LEO to "wink")), stepMillis = 160, poseCue = "catches on")
+                    .cued(0 to "writes", 1 to "same", 2 to "ninety", 3 to "clock", 4 to "together"),
+                narration = "Everyone writes a clue at the same time, with ninety seconds on the clock. The clues appear together. Make one too obvious, and the imposter catches on.",
             ),
             Beat(
-                "Talk it over. Who doesn't really know the word?", "Three turns of clues, then…",
+                "Talk it over. Who doesn't really know the word?", "Two rounds of clues, then…",
                 // The clues stay up while they talk, until everyone starts insisting they know it.
                 Scene(
                     clues + listOf(Bubble(AMA, "I know it!"), Bubble(KWESI, "Easy one!"), Bubble(MAYA, "Obviously!"), Bubble(LEO, "Me too!", wobbly = true), Badge(LEO, "?", Tone.BAD)),
@@ -210,7 +214,7 @@ object Tutorials {
             Beat(
                 "Caught? The imposter can still steal the win by guessing the word.", "The imposter gets one guess.",
                 Scene(
-                    listOf(Badge(AMA, "+1"), Badge(KWESI, "+1"), Badge(MAYA, "+1"), Bubble(LEO, "Turkey?"), Stamp("Stolen! +2", over = LEO)),
+                    listOf(Badge(AMA, "+1"), Badge(KWESI, "+1"), Badge(MAYA, "+1"), Bubble(LEO, "$TUTORIAL_WORD?"), Stamp("Stolen! +2", over = LEO)),
                     Pose(spotlight = LEO, wobble = LEO, faces = mapOf(LEO to "wow")).dimAllBut(LEO), stepMillis = 300, poseCue = "But",
                 ).cued(0 to "scores", 3 to "guess", 4 to "steal"),
                 narration = "Catch the imposter, and everyone who voted for them scores a point. But if the imposter can guess the secret word, they steal the round.",

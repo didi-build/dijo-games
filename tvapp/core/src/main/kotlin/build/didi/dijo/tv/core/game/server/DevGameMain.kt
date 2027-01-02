@@ -15,8 +15,9 @@ import java.io.File
  * Runs the game server on a desktop JVM, for the phone pages' end-to-end test and for trying
  * the phone pages in a browser: `./gradlew :core:runGame -Pport=8095`.
  *
- * The TV's remote is stood in for by two dev-only routes (never in the app):
- * `POST /__dev/pick/{id}` picks a game, `POST /__dev/close` closes it.
+ * The TV's remote is stood in for by dev-only routes (never in the app):
+ * `POST /__dev/pick/{id}` picks a game, `POST /__dev/close` closes it, and `POST /__dev/timeup`
+ * closes the open round's answers as its timer running out would (so a test needn't wait).
  */
 fun main(args: Array<String>) {
     val phone = File(args.getOrElse(0) { "phone" })
@@ -38,6 +39,9 @@ fun main(args: Array<String>) {
         post("/__dev/close") {
             hub.act { it.closeGame() }
             call.respondText("ok")
+        }
+        post("/__dev/timeup") {
+            call.respondText(hub.act { n -> n.session?.driver?.let(n::reveal) }.toString())
         }
     })
     server.start()

@@ -78,8 +78,8 @@ fun BoxScope.SunnyTurnBody(g: TvGame, r: TvRound, names: Map<String, Member>) {
     val reveal = r.state == RoundState.REVEAL
     when (val p = r.live) {
         is ImposterCluePlay -> {
-            SlantBanner(if (reveal) "Talk it over!" else "Who doesn't know the word?")
-            Suspects(p.imposterCase.order, p.imposterCase.clues, if (r.state == RoundState.OPEN) p.speaker else null, names, voted = null)
+            SlantBanner(if (reveal) "Talk it over!" else "Everyone, write a clue!")
+            Suspects(p.imposterCase.order, p.imposterCase.clues, if (r.state == RoundState.OPEN) p.done else null, names, voted = null)
             CategoryChip(p.content.case.category)
             Magnifier()
         }
@@ -126,7 +126,7 @@ fun BoxScope.SunnyTurnBody(g: TvGame, r: TvRound, names: Map<String, Member>) {
 
 /** How the strip shows each player during a turn-taking round, or null for the usual ticks. */
 fun turnMark(r: TvRound, p: Member): StripMark? = when (val play = r.live) {
-    is ImposterCluePlay -> if (play.speaker == p.id && r.state == RoundState.OPEN) StripMark.Role("their go") else StripMark.Plain
+    is ImposterCluePlay -> if (p.id in play.done && r.state == RoundState.OPEN) StripMark.Role("sent") else StripMark.Plain
     is ImposterStealPlay -> if (r.state == RoundState.REVEAL) StripMark.Points(play.points()[p.id] ?: 0) else if (p.id == play.imposter && play.caught) StripMark.Role("guessing") else StripMark.Plain
     is HeadsUpPlay -> if (r.state == RoundState.REVEAL) StripMark.Points(play.points()[p.id] ?: 0) else if (p.id == play.hotSeat) StripMark.Role("hot seat") else StripMark.Plain
     is WavelengthCluePlay -> if (p.id == play.giver) StripMark.Role("clue giver") else StripMark.Plain
@@ -144,7 +144,7 @@ fun turnHint(r: TvRound, names: Map<String, Member>, driver: Member?): String? {
     fun name(id: String?) = id?.let { names[it]?.name ?: it } ?: "Someone"
     val drives = driver?.let { "${it.name} moves on from their phone" } ?: ""
     return when (val p = r.live) {
-        is ImposterCluePlay -> if (r.state == RoundState.REVEAL) drives else "One word each, in turn · the word is never shown here"
+        is ImposterCluePlay -> if (r.state == RoundState.REVEAL) drives else "Round ${p.content.turn} of ${p.content.case.turns} · everyone writes at once · clues appear together"
         is ImposterVotePlay -> "Vote on your phone · not for yourself"
         is ImposterStealPlay -> when (r.state) { RoundState.REVEAL -> drives; RoundState.OPEN -> "One guess at the word steals the case"; else -> driver?.let { "${it.name} reveals it from their phone" } ?: "" }
         is HeadsUpPlay -> when { r.state == RoundState.REVEAL -> drives; p.running -> "Only ${name(p.hotSeat)} taps Got it or Pass"; else -> "${name(p.hotSeat)} starts from their phone" }
@@ -156,9 +156,12 @@ fun turnHint(r: TvRound, names: Map<String, Member>, driver: Member?): String? {
 
 // ---- Fake Out ----
 
-/** Everyone in a row with their clues in speech bubbles (they typed them); whose go it is shows "…". */
+/**
+ * Everyone in a row with their clues in speech bubbles (they typed them). While everyone writes
+ * ([writing] is who has sent so far), this round's clue is hidden: "…" until they send, then a tick.
+ */
 @Composable
-private fun BoxScope.Suspects(order: List<String>, clues: Map<String, List<String?>>, speaker: String?, names: Map<String, Member>, voted: Set<String>?) {
+private fun BoxScope.Suspects(order: List<String>, clues: Map<String, List<String?>>, writing: Set<String>?, names: Map<String, Member>, voted: Set<String>?) {
     val n = order.size.coerceAtLeast(1)
     val perRow = if (n > 6) (n + 1) / 2 else n
     val size = if (n > 6) 90 else if (n > 4) 120 else 150
@@ -169,9 +172,13 @@ private fun BoxScope.Suspects(order: List<String>, clues: Map<String, List<Strin
         val x = 70 + (i % perRow) * step
         val y = (if (n > 6) 180 else 200) + row * 210
         val said = clues[id].orEmpty().filterNotNull()
-        val talking = id == speaker
+        val sent = writing != null && id in writing
+        val lines = when {
+            writing == null -> said.ifEmpty { listOf("?") }
+            else -> said + (if (sent) "✓" else "…")
+        }
         Column(Modifier.absoluteOffset(x.u, y.u).width(step.u), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.u)) {
-            Bubble(if (talking) listOf("…") else said.ifEmpty { listOf("?") }, fill = if (talking) Sunny.Sun else Color.White, empty = said.isEmpty() && !talking, small = n > 6, maxWidth = step - 20)
+            Bubble(lines, fill = if (sent) Sunny.Lime else if (writing != null) Sunny.Sun else Color.White, empty = writing == null && said.isEmpty(), small = n > 6, maxWidth = step - 20)
             Avatar(m.character, size.u, label = m.name)
             SText(m.name, if (n > 6) 18 else 22, weight = FontWeight.Black)
             if (voted != null) SText(if (id in voted) "Voted ✓" else "…", 16, color = if (id in voted) Sunny.Ink else Sunny.InkMute, weight = FontWeight.ExtraBold)

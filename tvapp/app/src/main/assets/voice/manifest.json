@@ -376,8 +376,8 @@
       "durationMs": 5619
     },
     "imposter-1.mp3": {
-      "text": "Each round, one of you is secretly the imposter. Everyone else sees the secret word on their phone. The imposter only gets a hint.",
-      "fingerprint": "304e9a2cd0af2f0b",
+      "text": "Each round, one of you is secretly the imposter. Everyone else sees the secret word on their phone. The imposter gets a close, but wrong, word.",
+      "fingerprint": "b76ef7cb5a40074f",
       "words": [
         [
           0,
@@ -385,47 +385,47 @@
         ],
         [
           5,
-          348
+          337
         ],
         [
           12,
-          766
+          882
         ],
         [
           16,
-          940
+          1091
         ],
         [
           19,
-          1057
+          1196
         ],
         [
           23,
-          1277
+          1370
         ],
         [
           26,
-          1440
+          1509
         ],
         [
           35,
-          1974
+          2043
         ],
         [
           39,
-          2101
+          2171
         ],
         [
           49,
-          3460
+          3448
         ],
         [
           58,
-          3866
+          3855
         ],
         [
           63,
-          4075
+          4040
         ],
         [
           68,
@@ -437,7 +437,7 @@
         ],
         [
           79,
-          4772
+          4760
         ],
         [
           84,
@@ -449,125 +449,157 @@
         ],
         [
           93,
-          5236
+          5248
         ],
         [
           100,
-          6281
+          6397
         ],
         [
           104,
-          6455
+          6571
         ],
         [
           113,
-          7001
+          7070
         ],
         [
           118,
-          7233
+          7268
         ],
         [
-          123,
-          7430
+          120,
+          7361
         ],
         [
-          125,
-          7512
+          127,
+          7825
+        ],
+        [
+          131,
+          8034
+        ],
+        [
+          138,
+          8464
         ]
       ],
-      "durationMs": 8176
+      "durationMs": 9195
     },
     "imposter-2.mp3": {
-      "text": "Going around the room, everyone types a one-word clue about the word. Make it too obvious, and the imposter catches on.",
-      "fingerprint": "151c1731eb04bf40",
+      "text": "Everyone writes a clue at the same time, with ninety seconds on the clock. The clues appear together. Make one too obvious, and the imposter catches on.",
+      "fingerprint": "c2555f12b7beb1e0",
       "words": [
         [
           0,
           0
         ],
         [
-          6,
-          325
+          9,
+          430
         ],
         [
-          13,
-          546
-        ],
-        [
-          17,
+          16,
           662
         ],
         [
+          18,
+          731
+        ],
+        [
           23,
-          1033
+          929
         ],
         [
-          32,
-          1416
+          26,
+          1022
         ],
         [
-          38,
-          1707
+          30,
+          1138
         ],
         [
-          40,
-          1823
+          35,
+          1405
         ],
         [
-          49,
-          2287
+          41,
+          1997
         ],
         [
-          54,
-          2589
+          46,
+          2276
         ],
         [
-          60,
-          2810
+          53,
+          2647
+        ],
+        [
+          61,
+          3007
         ],
         [
           64,
-          2914
+          3111
         ],
         [
-          70,
-          3831
+          68,
+          3204
         ],
         [
           75,
-          4063
+          4191
         ],
         [
-          78,
-          4145
+          79,
+          4365
         ],
         [
-          82,
-          4331
+          85,
+          4667
         ],
         [
-          91,
-          4807
-        ],
-        [
-          95,
+          92,
           4911
         ],
         [
-          99,
-          5016
+          102,
+          5817
         ],
         [
-          108,
-          5550
+          107,
+          6049
         ],
         [
-          116,
-          5921
+          111,
+          6211
+        ],
+        [
+          115,
+          6397
+        ],
+        [
+          124,
+          6885
+        ],
+        [
+          128,
+          7012
+        ],
+        [
+          132,
+          7117
+        ],
+        [
+          141,
+          7570
+        ],
+        [
+          149,
+          7918
         ]
       ],
-      "durationMs": 6531
+      "durationMs": 8452
     },
     "imposter-3.mp3": {
       "text": "Between rounds of clues, talk it over. Everyone's trying to prove they know the word, without giving it away. Who's bluffing?",

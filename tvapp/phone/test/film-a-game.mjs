@@ -56,8 +56,10 @@ async function join(name) {
   return page;
 }
 
-const CLUES = ['gravy', 'roast', 'Christmas', 'oven', 'stuffing', 'feathers', 'carve', 'leftovers', 'wishbone'];
-const FAKE_CLUES = ['tasty', 'dinner', 'golden'];
+// Fake Out's word is random (D41): clues that fit most words, and the imposter's vaguer ones.
+const CLUES = ['classic', 'everyday', 'popular', 'fun', 'weekend', 'colourful'];
+const FAKE_CLUES = ['nice', 'normal'];
+let secretWord = '';
 
 /** A doodle a person might draw, as pen strokes on a 0..1 square, drawn on the phone's pad. */
 const DOODLES = {
@@ -168,29 +170,26 @@ const PLAYS = {
 
 
   async imposter(all) {
-    // One case: the secret word (or the imposter's hint), three turns of clues, a vote, a steal.
+    // One case (D41): the secret word (or the imposter's hint), two rounds where everyone writes
+    // at once, a vote, a steal. The word is random, so the clues are ones that fit most words.
     await see(all.Ama, 'Case 1 of 3');
     await pause(4000);
     let imposter = null;
     for (const [n, p] of Object.entries(all)) if (await shows(p, "You're the imposter")) imposter = n;
+    const knower = Object.keys(all).find((n) => n !== imposter);
+    secretWord = (await all[knower].locator('.secret .big').innerText()).trim();
     let clue = 0, fake = 0;
-    for (let turn = 1; turn <= 3; turn++) {
-      for (let said = 0; said < 3; said++) {
-        let speaker = null;
-        for (let tries = 0; tries < 100 && !speaker; tries++) {
-          for (const [n, p] of Object.entries(all)) if (await shows(p, 'Your turn')) speaker = n;
-          if (!speaker) await pause(100);
-        }
-        if (!speaker) throw new Error(`nobody's turn (turn ${turn})`);
-        await pause(1500);
-        const word = speaker === imposter ? FAKE_CLUES[fake++ % FAKE_CLUES.length] : CLUES[clue++ % CLUES.length];
-        await type(all[speaker], '#answer', word);
-        await tap(all[speaker], 'Send clue');
-        await pause(1800);
+    for (let turn = 1; turn <= 2; turn++) {
+      await see(all.Ama, 'Everyone writes now');
+      for (const [n, p] of Object.entries(all)) {
+        await pause(1400);
+        const word = n === imposter ? FAKE_CLUES[fake++ % FAKE_CLUES.length] : CLUES[clue++ % CLUES.length];
+        await type(p, '#answer', word);
+        await tap(p, 'Send clue');
       }
       await see(all.Ama, 'Talk it over');
-      await pause(3500);
-      await tap(all.Ama, turn < 3 ? 'Next turn' : 'Start the vote');
+      await pause(4000);
+      await tap(all.Ama, turn < 2 ? 'Next round' : 'Start the vote');
     }
     await see(all.Ama, "Who's the imposter?");
     await pause(2500);
@@ -201,7 +200,7 @@ const PLAYS = {
     }
     await see(all[imposter], 'You were caught!');
     await pause(3500);
-    await type(all[imposter], '#answer', 'turkey');
+    await type(all[imposter], '#answer', secretWord.toLowerCase());
     await tap(all[imposter], 'Steal it');
     await see(all.Ama, 'The guess is in');
     await pause(2500);

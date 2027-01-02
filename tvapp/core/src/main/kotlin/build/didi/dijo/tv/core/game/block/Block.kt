@@ -48,6 +48,9 @@ interface RoundContent {
     /** True for a step with nothing to reveal: once answers close, the next step opens. */
     val advancesWhenLocked: Boolean get() = false
 
+    /** How a game with `rounds:` remembers having dealt this round (D32): its question, unless it says otherwise. */
+    val memoryKey: String get() = prompt
+
     /**
      * A fresh playing of this round, by the game's [players] (ids, in opt-in order).
      * [previous] is the previous step's play, for steps that [followsPrevious].
@@ -145,6 +148,9 @@ interface RoundPlay {
 
     /** Time passing inside the round. True if anything changed. */
     fun tick(now: Long): Boolean = false
+
+    /** Answers have closed (time ran out, everyone answered, or the driver closed them). */
+    fun closed() {}
 
     /** [player]'s own answer, for their phone (null if they haven't answered). */
     fun ownAnswerView(player: String): JsonElement?

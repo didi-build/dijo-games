@@ -92,7 +92,8 @@ try {
   await tap(all[imposter], 'Send clue');
   await all[b].locator('#answer').pressSequentially('half-b1', { delay: 20 });
   await all[b].waitForTimeout(900); // the draft goes a moment after typing stops
-  if (await shows(mira, 'clue-a1')) throw new Error('a clue showed before the round closed');
+  // (Checked on the imposter's phone: whoever wrote clue-a1 rightly sees it as "Your clue".)
+  if (await shows(all[imposter], 'clue-a1')) throw new Error('a clue showed before the round closed');
   await tv('/__dev/timeup');
   await see(mira, 'Talk it over');
   for (const c of ['clue-a1', 'clue-i1', 'half-b1']) await see(mira, c);
